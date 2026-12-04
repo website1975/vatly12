@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng Cấu tạo & Nguyên lý Đinamô Xe đạp (2D & 3D)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)']],
+        displayMath: [['\\[', '\\]']]
+      },
+      chtml: {
+        fontURL: 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/output/chtml/fonts/woff-v2'
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <style>
+    body {
+      background-color: #f4f7f9;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0, 0, 128, 0.06);
+      border: 1px solid #e2e8f0;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800 p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <!-- Header -->
+    <header class="card overflow-hidden">
+      <div class="px-6 py-4 text-white flex flex-wrap items-center justify-between gap-4" style="background-color: #000080;">
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight">
+            MÔ PHỎNG ĐINAMÔ XE ĐẠP (2D &amp; 3D)
+          </h1>
+          <p class="text-sm text-blue-100 mt-0.5">
+            Cấu tạo (Núm, Trục quay, Nam châm Rôto, Lõi sắt non, Cuộn dây Stato, Mạch điện &amp; Bóng đèn)
+          </p>
+        </div>
+        <div class="flex items-center gap-2 bg-white/10 p-1 rounded-lg">
+          <button id="btnMode2D" onclick="switchMode('2D')" class="px-4 py-1.5 rounded-md text-sm font-semibold text-white hover:bg-white/20 transition">
+            Mô phỏng 2D
+          </button>
+          <button id="btnMode3D" onclick="switchMode('3D')" class="px-4 py-1.5 rounded-md text-sm font-semibold bg-white text-[#000080] transition">
+            Mô phỏng 3D
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Viewport Column -->
+      <div class="lg:col-span-8 space-y-5">
+        <div class="card p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span id="viewTitle" class="font-bold text-[#000080] text-base">
+              Mô hình không gian 3D Đinamô, Mạch điện &amp; Dòng điện xoay chiều
+            </span>
+            <span id="statusBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+              Dòng điện xoay chiều (AC) đang hoạt động
+            </span>
+          </div>
+
+          <!-- 2D Canvas Container -->
+          <div id="container2D" class="hidden space-y-3">
+            <canvas id="canvas2D" width="820" height="430" class="w-full h-auto rounded-xl border border-slate-200 bg-white"></canvas>
+            <canvas id="canvasGraph" width="820" height="150" class="w-full h-auto rounded-xl border border-slate-200 bg-slate-50"></canvas>
+          </div>
+
+          <!-- 3D Canvas Container -->
+          <div id="container3D">
+            <div id="canvas3DHost" class="w-full h-[530px] rounded-xl border border-slate-200 overflow-hidden bg-slate-900 relative"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mt-2">
+              <span>Kéo chuột trái để xoay góc nhìn, cuộn chuột để phóng to/thu nhỏ.</span>
+              <div class="flex items-center gap-4">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Hạt mang điện (dao động AC)
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span> Cực N
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span> Cực S
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls & Theory Column -->
+      <div class="lg:col-span-4 space-y-5">
+        <div class="card p-5 space-y-4">
+          <h2 class="font-bold text-base text-[#000080] border-b pb-2">Điều khiển thí nghiệm</h2>
+
+          <div>
+            <div class="flex justify-between text-sm font-medium mb-1">
+              <label for="speedSlider">Tốc độ quay của nam châm (\(\omega\))</label>
+              <span id="speedValue" class="font-bold text-[#800000]">4.0 rad/s</span>
+            </div>
+            <input id="speedSlider" type="range" min="0" max="14" step="0.2" value="4" class="w-full accent-[#000080] cursor-pointer" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button id="btnTogglePlay" onclick="togglePlay()" class="flex-1 py-2 px-3 rounded-lg bg-[#000080] hover:bg-blue-900 text-white text-sm font-semibold transition">
+              Tạm dừng
+            </button>
+            <button id="btnReverse" onclick="reverseDir()" class="flex-1 py-2 px-3 rounded-lg bg-[#800000] hover:bg-red-900 text-white text-sm font-semibold transition">
+              Đảo chiều quay
+            </button>
+          </div>
+
+          <label class="flex items-center justify-between text-sm pt-1 cursor-pointer select-none">
+            <span class="font-medium text-slate-700">Hiển thị vỏ bán trụ đinamô</span>
+            <input id="toggleShell" type="checkbox" checked class="w-4 h-4 accent-[#000080]" />
+          </label>
+
+          <div class="grid grid-cols-2 gap-3 pt-2 text-center">
+            <div class="p-3 rounded-xl bg-[#f4f7f9] border border-slate-200">
+              <div class="text-xs text-slate-500">Từ thông \( \Phi \)</div>
+              <div id="valPhi" class="text-base font-bold text-[#000080] mt-0.5">0.00 Wb</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#f4f7f9] border border-slate-200">
+              <div class="text-xs text-slate-500">Cường độ dòng điện \( i \)</div>
+              <div id="valI" class="text-base font-bold text-[#800000] mt-0.5">0.00 A</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-5 space-y-2.5 text-sm leading-relaxed">
+          <h2 class="font-bold text-base text-[#660000] border-b pb-2">Nguyên lý vật lý</h2>
+          <p>
+            Khi núm và trục quay làm <strong class="text-slate-900">nam châm (Rôto)</strong> quay trước <strong class="text-slate-900">cuộn dây có lõi sắt non (Stato)</strong>, từ thông qua cuộn dây biến thiên:
+          </p>
+          <p class="text-center font-semibold text-[#000080] py-1">
+            \( \Phi = \Phi_0 \cos(\omega t) \Rightarrow e_c = -\frac{d\Phi}{dt} = E_0 \sin(\omega t) \)
+          </p>
+          <p>
+            Dòng điện xoay chiều chạy qua mạch kín và bóng đèn, làm các hạt điện tích dao động qua lại và bóng đèn phát sáng theo độ lớn \( |i| \).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let mode = '3D';
+    let isPlaying = true;
+    let omega = 4.0;
+    let dir = 1;
+    let angle = 0;
+    let simTime = 0;
+    let chargePhase = 0;
+    const history = [];
+
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValue = document.getElementById('speedValue');
+    const valPhi = document.getElementById('valPhi');
+    const valI = document.getElementById('valI');
+    const statusBadge = document.getElementById('statusBadge');
+    const toggleShell = document.getElementById('toggleShell');
+
+    speedSlider.addEventListener('input', () => {
+      omega = parseFloat(speedSlider.value);
+      speedValue.textContent = `${(omega * dir).toFixed(1)} rad/s`;
+    });
+
+    toggleShell.addEventListener('change', () => {
+      if (shellGroup) shellGroup.visible = toggleShell.checked;
+    });
+
+    function switchMode(newMode) {
+      mode = newMode;
+      const btn2D = document.getElementById('btnMode2D');
+      const btn3D = document.getElementById('btnMode3D');
+      const c2D = document.getElementById('container2D');
+      const c3D = document.getElementById('container3D');
+      const viewTitle = document.getElementById('viewTitle');
+
+      if (mode === '2D') {
+        btn2D.className = 'px-4 py-1.5 rounded-md text-sm font-semibold bg-white text-[#000080] transition';
+        btn3D.className = 'px-4 py-1.5 rounded-md text-sm font-semibold text-white hover:bg-white/20 transition';
+        c2D.classList.remove('hidden');
+        c3D.classList.add('hidden');
+        viewTitle.innerHTML = 'Sơ đồ nguyên lý 2D &amp; Đồ thị biến thiên \\( \\Phi(t), i(t) \\)';
+      } else {
+        btn3D.className = 'px-4 py-1.5 rounded-md text-sm font-semibold bg-white text-[#000080] transition';
+        btn2D.className = 'px-4 py-1.5 rounded-md text-sm font-semibold text-white hover:bg-white/20 transition';
+        c3D.classList.remove('hidden');
+        c2D.classList.add('hidden');
+        viewTitle.innerHTML = 'Mô hình không gian 3D Đinamô, Mạch điện &amp; Dòng điện xoay chiều';
+        init3DIfNeeded();
+        onResize3D();
+      }
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        window.MathJax.typesetPromise([viewTitle]);
+      }
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('btnTogglePlay').textContent = isPlaying ? 'Tạm dừng' : 'Tiếp tục';
+    }
+
+    function reverseDir() {
+      dir *= -1;
+      speedValue.textContent = `${(omega * dir).toFixed(1)} rad/s`;
+    }
+
+    // --- 2D RENDERING ---
+    const canvas2D = document.getElementById('canvas2D');
+    const ctx2D = canvas2D.getContext('2d');
+    const canvasGraph = document.getElementById('canvasGraph');
+    const ctxGraph = canvasGraph.getContext('2d');
+
+    function draw2D(phi, current) {
+      ctx2D.clearRect(0, 0, canvas2D.width, canvas2D.height);
+
+      // Núm & Trục quay
+      ctx2D.fillStyle = '#475569';
+      ctx2D.fillRect(210, 25, 60, 32);
+      ctx2D.fillStyle = '#64748b';
+      ctx2D.fillRect(234, 57, 12, 125);
+
+      ctx2D.strokeStyle = '#fbbf24';
+      ctx2D.lineWidth = 2;
+      const notchX = 240 + Math.sin(angle) * 22;
+      ctx2D.beginPath();
+      ctx2D.moveTo(notchX, 27);
+      ctx2D.lineTo(notchX, 55);
+      ctx2D.stroke();
+
+      // Lõi sắt non chữ U
+      ctx2D.strokeStyle = '#0284c7';
+      ctx2D.lineWidth = 14;
+      ctx2D.lineJoin = 'round';
+      ctx2D.beginPath();
+      ctx2D.moveTo(155, 165);
+      ctx2D.lineTo(155, 255);
+      ctx2D.lineTo(325, 255);
+      ctx2D.lineTo(325, 165);
+      ctx2D.stroke();
+
+      // Cuộn dây
+      for (let i = 0; i < 12; i++) {
+        const x = 185 + i * 11;
+        ctx2D.strokeStyle = i % 2 === 0 ? '#ea580c' : '#c2410c';
+        ctx2D.lineWidth = 3;
+        ctx2D.beginPath();
+        ctx2D.moveTo(x, 244);
+        ctx2D.lineTo(x, 266);
+        ctx2D.stroke();
+      }
+
+      // Nam châm quay
+      const cx = 240, cy = 205, r = 34;
+      ctx2D.save();
+      ctx2D.translate(cx, cy);
+      ctx2D.rotate(angle);
+
+      ctx2D.fillStyle = '#dc2626';
+      ctx2D.beginPath();
+      ctx2D.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+      ctx2D.closePath();
+      ctx2D.fill();
+
+      ctx2D.fillStyle = '#1e3a8a';
+      ctx2D.beginPath();
+      ctx2D.arc(0, 0, r, Math.PI / 2, (3 * Math.PI) / 2);
+      ctx2D.closePath();
+      ctx2D.fill();
+
+      ctx2D.fillStyle = '#ffffff';
+      ctx2D.font = 'bold 13px sans-serif';
+      ctx2D.textAlign = 'center';
+      ctx2D.textBaseline = 'middle';
+      ctx2D.fillText('N', r * 0.52, 0);
+      ctx2D.fillText('S', -r * 0.52, 0);
+      ctx2D.restore();
+
+      // Dây dẫn nối tới bóng đèn
+      ctx2D.strokeStyle = '#334155';
+      ctx2D.lineWidth = 2.5;
+      ctx2D.beginPath();
+      ctx2D.moveTo(185, 266);
+      ctx2D.lineTo(185, 365);
+      ctx2D.lineTo(540, 365);
+      ctx2D.moveTo(316, 266);
+      ctx2D.lineTo(316, 345);
+      ctx2D.lineTo(540, 345);
+      ctx2D.stroke();
+
+      // Bóng đèn
+      const brightness = Math.min(1, Math.abs(current));
+      const bulbX = 565, bulbY = 355;
+
+      if (brightness > 0.03) {
+        const grad = ctx2D.createRadialGradient(bulbX, bulbY, 4, bulbX, bulbY, 22 + brightness * 42);
+        grad.addColorStop(0, `rgba(255, 250, 160, ${0.95 * brightness})`);
+        grad.addColorStop(0.5, `rgba(250, 204, 21, ${0.55 * brightness})`);
+        grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx2D.fillStyle = grad;
+        ctx2D.beginPath();
+        ctx2D.arc(bulbX, bulbY, 22 + brightness * 42, 0, Math.PI * 2);
+        ctx2D.fill();
+      }
+
+      ctx2D.fillStyle = brightness > 0.05 ? `rgb(255, ${245 - brightness * 30}, ${130 + brightness * 90})` : '#e2e8f0';
+      ctx2D.strokeStyle = '#475569';
+      ctx2D.lineWidth = 2;
+      ctx2D.beginPath();
+      ctx2D.arc(bulbX, bulbY, 18, 0, Math.PI * 2);
+      ctx2D.fill();
+      ctx2D.stroke();
+
+      ctx2D.fillStyle = '#0f172a';
+      ctx2D.font = '600 13px sans-serif';
+      ctx2D.textAlign = 'left';
+      [
+        { x: 285, y: 42, text: 'Núm xoay' },
+        { x: 285, y: 115, text: 'Trục quay' },
+        { x: 350, y: 205, text: 'Nam châm (Rôto)' },
+        { x: 40, y: 210, text: 'Lõi sắt non' },
+        { x: 40, y: 260, text: 'Cuộn dây (Stato)' },
+        { x: 595, y: 360, text: 'Bóng đèn' }
+      ].forEach(l => ctx2D.fillText(l.text, l.x, l.y));
+    }
+
+    function drawGraph() {
+      ctxGraph.clearRect(0, 0, canvasGraph.width, canvasGraph.height);
+      const midY = canvasGraph.height / 2;
+
+      ctxGraph.strokeStyle = '#cbd5e1';
+      ctxGraph.lineWidth = 1.5;
+      ctxGraph.beginPath();
+      ctxGraph.moveTo(0, midY);
+      ctxGraph.lineTo(canvasGraph.width, midY);
+      ctxGraph.stroke();
+
+      if (history.length < 2) return;
+
+      ctxGraph.strokeStyle = '#0284c7';
+      ctxGraph.lineWidth = 2;
+      ctxGraph.beginPath();
+      history.forEach((pt, idx) => {
+        const x = (idx / 260) * canvasGraph.width;
+        const y = midY - pt.phi * 48;
+        if (idx === 0) ctxGraph.moveTo(x, y);
+        else ctxGraph.lineTo(x, y);
+      });
+      ctxGraph.stroke();
+
+      ctxGraph.strokeStyle = '#dc2626';
+      ctxGraph.lineWidth = 2.2;
+      ctxGraph.beginPath();
+      history.forEach((pt, idx) => {
+        const x = (idx / 260) * canvasGraph.width;
+        const y = midY - pt.i * 48;
+        if (idx === 0) ctxGraph.moveTo(x, y);
+        else ctxGraph.lineTo(x, y);
+      });
+      ctxGraph.stroke();
+
+      ctxGraph.font = 'bold 12px sans-serif';
+      ctxGraph.fillStyle = '#0284c7';
+      ctxGraph.fillText('— Từ thông Φ(t)', 14, 20);
+      ctxGraph.fillStyle = '#dc2626';
+      ctxGraph.fillText('— Dòng điện i(t)', 140, 20);
+    }
+
+    // --- 3D RENDERING (THREE.JS) ---
+    let scene3D, camera3D, renderer3D, rotorGroup, shellGroup, bulbMat, filamentMat, pointLight3D, inited3D = false;
+    let circuitCurve, chargeDots = [];
+
+    function init3DIfNeeded() {
+      if (inited3D) return;
+      inited3D = true;
+
+      const host = document.getElementById('canvas3DHost');
+      scene3D = new THREE.Scene();
+      scene3D.background = new THREE.Color(0x0b1220);
+
+      camera3D = new THREE.PerspectiveCamera(45, host.clientWidth / host.clientHeight, 0.1, 100);
+
+      renderer3D = new THREE.WebGLRenderer({ antialias: true });
+      renderer3D.setSize(host.clientWidth, host.clientHeight);
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      host.appendChild(renderer3D.domElement);
+
+      // Lưới nền nhẹ nhàng
+      const grid = new THREE.GridHelper(12, 24, 0x1e293b, 0x131c2e);
+      grid.position.y = -1.25;
+      scene3D.add(grid);
+
+      // Ánh sáng
+      scene3D.add(new THREE.AmbientLight(0xffffff, 0.75));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+      keyLight.position.set(5, 8, 6);
+      scene3D.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+      rimLight.position.set(-5, 3, -5);
+      scene3D.add(rimLight);
+
+      pointLight3D = new THREE.PointLight(0xfacc15, 0, 9);
+      pointLight3D.position.set(3.2, -0.55, 0.6);
+      scene3D.add(pointLight3D);
+
+      // Đế máy & giá đỡ
+      const basePlate = new THREE.Mesh(
+        new THREE.BoxGeometry(7.6, 0.16, 3.2),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.5 })
+      );
+      basePlate.position.set(0.6, -1.17, 0);
+      scene3D.add(basePlate);
+
+      // Vỏ bán trụ bao quanh đinamô (có thể bật/tắt để quan sát bên trong)
+      shellGroup = new THREE.Group();
+      const shellMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        metalness: 0.65,
+        roughness: 0.28,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.32
+      });
+      const halfCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.42, 1.42, 1.9, 28, 1, true, Math.PI * 0.15, Math.PI * 0.75),
+        shellMat
+      );
+      halfCyl.position.set(-1.3, 0.15, 0);
+
+      const topCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 1.42, 0.35, 28),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.3 })
+      );
+      topCap.position.set(-1.3, 1.25, 0);
+
+      // Núm xoay có rãnh khía ở đỉnh
+      const knob = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.42, 0.32, 24),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 })
+      );
+      knob.position.set(-1.3, 2.25, 0);
+      shellGroup.add(halfCyl, topCap, knob);
+      scene3D.add(shellGroup);
+
+      // Lõi sắt non chữ U (Stato)
+      const coreMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.35, roughness: 0.35 });
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 0.32), coreMat);
+      leftArm.position.set(-2.15, 0.05, 0);
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 0.32), coreMat);
+      rightArm.position.set(-0.45, 0.05, 0);
+      const baseBar = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.28, 0.32), coreMat);
+      baseBar.position.set(-1.3, -0.58, 0);
+      scene3D.add(leftArm, rightArm, baseBar);
+
+      // Cuộn dây quấn quanh đáy lõi sắt non
+      const coilMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.55, roughness: 0.28 });
+      for (let i = -4; i <= 4; i++) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 12, 22), coilMat);
+        ring.rotation.y = Math.PI / 2;
+        ring.position.set(-1.3 + i * 0.14, -0.58, 0);
+        scene3D.add(ring);
+      }
+
+      // Rôto: Trục quay + Nam châm vĩnh cửu N/S
+      rotorGroup = new THREE.Group();
+      rotorGroup.position.set(-1.3, 0.15, 0);
+
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 2.45, 18),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.2 })
+      );
+      shaft.position.y = 0.95;
+      rotorGroup.add(shaft);
+
+      const magN = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.56, 0.68),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 })
+      );
+      magN.position.x = 0.28;
+
+      const magS = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.56, 0.68),
+        new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 })
+      );
+      magS.position.x = -0.28;
+
+      rotorGroup.add(magN, magS);
+      scene3D.add(rotorGroup);
+
+      // Đui đèn & bóng đèn bên phải
+      const socket = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.32, 0.42, 20),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 })
+      );
+      socket.position.set(3.2, -0.88, 0.6);
+      scene3D.add(socket);
+
+      bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xfef9c3,
+        emissive: 0xfacc15,
+        emissiveIntensity: 0,
+        transparent: true,
+        opacity: 0.92,
+        roughness: 0.15
+      });
+      const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.46, 28, 28), bulbMat);
+      bulbGlass.position.set(3.2, -0.32, 0.6);
+      scene3D.add(bulbGlass);
+
+      filamentMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const filament = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 8, 18), filamentMat);
+      filament.position.set(3.2, -0.35, 0.6);
+      scene3D.add(filament);
+
+      // Mạch dây dẫn khép kín nối từ 2 đầu cuộn dây -> bóng đèn -> quay về
+      const wirePoints = [
+        new THREE.Vector3(-1.82, -0.58, 0.18),
+        new THREE.Vector3(-1.82, -1.04, 0.95),
+        new THREE.Vector3(1.2, -1.04, 1.05),
+        new THREE.Vector3(3.05, -1.04, 0.68),
+        new THREE.Vector3(3.05, -0.75, 0.6),
+        new THREE.Vector3(3.35, -0.75, 0.6),
+        new THREE.Vector3(3.35, -1.04, 0.52),
+        new THREE.Vector3(1.2, -1.04, -0.45),
+        new THREE.Vector3(-0.78, -1.04, -0.35),
+        new THREE.Vector3(-0.78, -0.58, -0.18)
+      ];
+      circuitCurve = new THREE.CatmullRomCurve3(wirePoints, true);
+      const wireTube = new THREE.Mesh(
+        new THREE.TubeGeometry(circuitCurve, 120, 0.038, 12, true),
+        new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.4, roughness: 0.35 })
+      );
+      scene3D.add(wireTube);
+
+      // Các hạt dòng điện chạy dọc mạch kín
+      const dotGeo = new THREE.SphereGeometry(0.075, 14, 14);
+      const dotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      chargeDots = [];
+      for (let k = 0; k < 18; k++) {
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.userData.baseT = k / 18;
+        scene3D.add(dot);
+        chargeDots.push(dot);
+      }
+
+      // Điều khiển xoay camera bằng chuột
+      let dragging = false, prevX = 0, prevY = 0, yaw = 0.65, pitch = 0.42;
+      const updateCam = () => {
+        const dist = 7.4;
+        camera3D.position.x = 0.4 + dist * Math.cos(pitch) * Math.sin(yaw);
+        camera3D.position.y = dist * Math.sin(pitch) - 0.1;
+        camera3D.position.z = dist * Math.cos(pitch) * Math.cos(yaw);
+        camera3D.lookAt(0.2, -0.25, 0.15);
+      };
+      updateCam();
+
+      host.addEventListener('mousedown', e => { dragging = true; prevX = e.clientX; prevY = e.clientY; });
+      window.addEventListener('mouseup', () => dragging = false);
+      window.addEventListener('mousemove', e => {
+        if (!dragging) return;
+        yaw -= (e.clientX - prevX) * 0.008;
+        pitch = Math.max(-0.35, Math.min(1.25, pitch + (e.clientY - prevY) * 0.008));
+        prevX = e.clientX;
+        prevY = e.clientY;
+        updateCam();
+      });
+
+      window.addEventListener('resize', onResize3D);
+    }
+
+    function onResize3D() {
+      if (!inited3D) return;
+      const host = document.getElementById('canvas3DHost');
+      if (!host || host.clientWidth === 0) return;
+      camera3D.aspect = host.clientWidth / host.clientHeight;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(host.clientWidth, host.clientHeight);
+    }
+
+    // Khởi tạo ngay 3D vì đang mở mặc định ở chế độ 3D
+    init3DIfNeeded();
+
+    // --- MAIN LOOP ---
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (isPlaying) {
+        angle += omega * dir * dt;
+        simTime += dt;
+      }
+
+      const phi = Math.cos(angle);
+      const current = (omega / 10) * dir * Math.sin(angle);
+
+      if (isPlaying) {
+        chargePhase += current * dt * 2.2;
+      }
+
+      valPhi.textContent = `${phi.toFixed(2)} Wb`;
+      valI.textContent = `${current.toFixed(2)} A`;
+
+      if (Math.abs(omega) < 0.05 || !isPlaying) {
+        statusBadge.textContent = 'Đang dừng / Không có dòng điện biến thiên';
+        statusBadge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-slate-200 text-slate-700';
+      } else {
+        statusBadge.textContent = 'Dòng điện xoay chiều (AC) đang hoạt động';
+        statusBadge.className = 'text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
+      }
+
+      if (isPlaying) {
+        history.push({ phi, i: current });
+        if (history.length > 260) history.shift();
+      }
+
+      if (mode === '2D') {
+        draw2D(phi, current);
+        drawGraph();
+      } else if (inited3D) {
+        rotorGroup.rotation.y = angle;
+        const glow = Math.min(2.6, Math.abs(current) * 2.3);
+        bulbMat.emissiveIntensity = glow;
+        pointLight3D.intensity = glow * 1.6;
+
+        // Cập nhật vị trí các hạt dòng điện dọc mạch kín
+        const activeAmp = isPlaying ? Math.min(1, Math.abs(current) * 1.4) : 0;
+        chargeDots.forEach(dot => {
+          const t = ((dot.userData.baseT + chargePhase) % 1 + 1) % 1;
+          const pos = circuitCurve.getPointAt(t);
+          dot.position.copy(pos);
+          const s = 0.45 + activeAmp * 0.75;
+          dot.scale.setScalar(s);
+        });
+
+        renderer3D.render(scene3D, camera3D);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
