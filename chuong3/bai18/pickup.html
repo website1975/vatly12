@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mô Phỏng Nguyên Lý Làm Việc Pickup Đàn Guitar Điện (Hình 12.6)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]});"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+  body { background-color: #f4f7f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  canvas { touch-action: none; display: block; }
+  input[type=range] { accent-color: #000080; }
+</style>
+</head>
+<body class="text-slate-800 p-3 md:p-5">
+
+<div class="max-w-7xl mx-auto bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200">
+  <!-- Header -->
+  <div class="bg-[#000080] text-white px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div>
+      <h1 class="text-lg md:text-2xl font-bold tracking-tight uppercase">MÔ PHỎNG BỘ CẢM ỨNG (PICKUP) TRONG ĐÀN GUITAR ĐIỆN</h1>
+      <p class="text-blue-200 text-xs md:text-sm">Trực quan hóa sự biến thiên mật độ đường sức từ qua lòng ống dây &amp; dòng điện cảm ứng</p>
+    </div>
+    <div class="flex items-center gap-2 text-xs bg-blue-950/80 px-3 py-1.5 rounded-lg border border-blue-700 self-start md:self-auto">
+      <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span>Phím tắt: <b>Space</b> để gảy dây đàn</span>
+    </div>
+  </div>
+
+  <!-- 2-PANEL MAIN LAYOUT -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 p-5">
+    
+    <!-- PANEL 1: MÔ PHỎNG 2D & 3D (7 cột) -->
+    <div class="lg:col-span-7 flex flex-col gap-3">
+      <div class="bg-slate-900 rounded-xl border border-slate-300 shadow-inner overflow-hidden flex flex-col">
+        
+        <!-- Top Bar of Simulation Panel: 2D / 3D Switcher -->
+        <div class="bg-slate-800 px-4 py-2.5 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-700">
+            <button id="btnTab2D" class="px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold bg-[#000080] text-white shadow cursor-pointer transition">
+              Mô phỏng 2D (Mặt cắt X-ray)
+            </button>
+            <button id="btnTab3D" class="px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-slate-300 hover:text-white cursor-pointer transition flex items-center gap-1.5">
+              <span>Mô hình 3D</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Three.js</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btnPluckTop" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 shadow cursor-pointer transition">
+              🎸 Gảy dây đàn
+            </button>
+            <button id="btnSlowMo" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 cursor-pointer transition">
+              Chuyển động chậm: BẬT
+            </button>
+          </div>
+        </div>
+
+        <!-- 2D VIEWPORT -->
+        <div id="view2D" class="relative w-full bg-slate-950">
+          <canvas id="canvas2D" width="740" height="440" class="w-full h-auto"></canvas>
+          <div class="px-4 py-2 bg-slate-900/95 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span class="flex items-center gap-1.5"><i class="w-3 h-0.5 bg-cyan-400 inline-block"></i> Đường sức từ \(\vec{B}\) xuyên ống dây</span>
+              <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></i> Electron / dòng cảm ứng \(i_c\)</span>
+              <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></i> Tín hiệu \(e_c(t)\) đến Ampli</span>
+            </div>
+            <span class="text-slate-400 italic">Kéo thả dây đàn trực tiếp để thử!</span>
+          </div>
+        </div>
+
+        <!-- 3D VIEWPORT -->
+        <div id="view3D" class="hidden relative w-full bg-slate-950" style="height: 440px;">
+          <div id="threeContainer" class="w-full h-full"></div>
+          
+          <!-- 3D Camera Angles -->
+          <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
+            <button onclick="setCam3D('iso')" class="px-2.5 py-1 rounded bg-slate-800/85 hover:bg-slate-700 text-white text-xs border border-slate-600 backdrop-blur-sm cursor-pointer">
+              Góc phối cảnh
+            </button>
+            <button onclick="setCam3D('front')" class="px-2.5 py-1 rounded bg-slate-800/85 hover:bg-slate-700 text-cyan-300 text-xs border border-slate-600 backdrop-blur-sm cursor-pointer">
+              Chính diện Hình 12.6
+            </button>
+            <button onclick="setCam3D('pole')" class="px-2.5 py-1 rounded bg-slate-800/85 hover:bg-slate-700 text-amber-300 text-xs border border-slate-600 backdrop-blur-sm cursor-pointer">
+              Soi đầu cực N &amp; dây
+            </button>
+          </div>
+
+          <div class="absolute bottom-2.5 left-3 right-3 bg-slate-900/85 backdrop-blur-sm border border-slate-700 rounded-lg px-3 py-1.5 flex flex-wrap items-center justify-between text-[11px] text-slate-300 pointer-events-none">
+            <span>Lõi ống dây bán trong suốt cho phép quan sát bó đường sức từ bên trong</span>
+            <span class="text-slate-400">Chuột trái: Xoay • Cuộn: Phóng to</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OSCILLOSCOPE PANEL (Bottom of Panel 1) -->
+      <div class="bg-slate-900 rounded-xl border border-slate-300 p-3 text-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Dao động ký: Li độ dây \(y(t)\), Từ thông \(\Phi(t)\) &amp; Suất điện động \(e_c(t)\)</span>
+          <div class="flex items-center gap-3 text-[11px]">
+            <span class="text-sky-400 font-semibold">━ \(y(t)\) Dây đàn</span>
+            <span class="text-cyan-300 font-semibold">━ \(\Phi(t)\) Từ thông ống dây</span>
+            <span class="text-emerald-400 font-semibold">━ \(e_c(t)\) Tín hiệu Ampli</span>
+          </div>
+        </div>
+        <canvas id="scopeCanvas" width="740" height="125" class="w-full h-auto rounded-lg bg-slate-950 border border-slate-800"></canvas>
+      </div>
+    </div>
+
+    <!-- PANEL 2: BẢNG ĐIỀU KHIỂN & TÌM HIỂU NGUYÊN LÝ LÀM VIỆC (5 cột) -->
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      
+      <!-- Bảng điều khiển -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-900 text-base">Bảng điều khiển thí nghiệm</h2>
+          <span id="phaseIndicator" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Dây đang đứng yên</span>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <button id="btnPluckMain" class="py-2.5 px-3 rounded-xl font-bold text-sm text-white bg-[#000080] hover:bg-blue-900 active:scale-[0.99] transition shadow cursor-pointer">
+            🎸 Gảy dây (Tắt dần)
+          </button>
+          <button id="btnSustain" class="py-2.5 px-3 rounded-xl font-bold text-sm bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200 transition cursor-pointer">
+            Rung duy trì: TẮT
+          </button>
+        </div>
+
+        <!-- Sliders -->
+        <div class="space-y-3 text-sm">
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+              <span>Biên độ gảy dây (\(A\)):</span>
+              <span id="lblAmp" class="text-[#000080] font-bold">100%</span>
+            </div>
+            <input id="sldAmp" type="range" min="30" max="140" value="100" class="w-full cursor-pointer">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+              <span>Tần số dao động dây (\(f\)):</span>
+              <span id="lblFreq" class="text-[#000080] font-bold">2.0 Hz (Quan sát)</span>
+            </div>
+            <input id="sldFreq" type="range" min="0.8" max="4.5" step="0.1" value="2.0" class="w-full cursor-pointer">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+              <span>Khoảng cách tĩnh dây – cực N (\(d_0\)):</span>
+              <span id="lblDist" class="text-[#000080] font-bold">3.0 mm</span>
+            </div>
+            <input id="sldDist" type="range" min="2.0" max="5.0" step="0.2" value="3.0" class="w-full cursor-pointer">
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+              <span>Số vòng cuộn dây (\(N\)):</span>
+              <span id="lblTurns" class="text-[#000080] font-bold">6000 vòng</span>
+            </div>
+            <input id="sldTurns" type="range" min="3000" max="10000" step="500" value="6000" class="w-full cursor-pointer">
+          </div>
+
+          <div class="pt-1 flex items-center justify-between text-xs">
+            <label class="flex items-center gap-2 cursor-pointer select-none font-medium text-slate-700">
+              <input id="chkAudio" type="checkbox" class="w-4 h-4 accent-[#000080]">
+              <span>Bật âm thanh mô phỏng qua Ampli</span>
+            </label>
+            <button id="btnStopString" class="text-rose-600 hover:underline font-semibold cursor-pointer">Chặn dừng dây</button>
+          </div>
+        </div>
+
+        <!-- Live Telemetry Mini Cards -->
+        <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-200 text-center">
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <div class="text-[10px] text-slate-500">Khe hở \(d(t)\)</div>
+            <div id="valGap" class="text-sm font-bold text-slate-800">3.00 mm</div>
+          </div>
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <div class="text-[10px] text-slate-500">Từ thông \(\Phi\)</div>
+            <div id="valFlux" class="text-sm font-bold text-cyan-700">68 %</div>
+          </div>
+          <div class="bg-white p-2 rounded-lg border border-slate-200">
+            <div class="text-[10px] text-slate-500">Tín hiệu \(e_c\)</div>
+            <div id="valEmf" class="text-sm font-bold text-emerald-700">0.0 mV</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tìm hiểu nguyên lý làm việc -->
+      <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex-1 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-2.5">
+            <span class="w-2.5 h-5 bg-[#000080] rounded-sm inline-block"></span>
+            <h2 class="font-bold text-[#000080] text-base">Tìm hiểu nguyên lý làm việc (Hình 12.6)</h2>
+          </div>
+
+          <div class="space-y-2.5 text-xs md:text-[13px] leading-relaxed text-slate-700">
+            <div class="bg-blue-50/70 border border-blue-100 rounded-lg p-2.5">
+              <p class="font-bold text-slate-900 mb-1">1. Cấu tạo bộ cảm ứng (Pickup):</p>
+              <p>Gồm một <b>nam châm vĩnh cửu</b> (cực Bắc <b>N</b> ở trên, cực Nam <b>S</b> ở dưới) đặt lồng bên trong một <b>cuộn dây dẫn</b> gồm hàng nghìn vòng dây mảnh nối với thiết bị tăng âm (<b>Ampli</b>). Phía trên đầu cực N là <b>dây guitar bằng kim loại</b> có từ tính (thép/niken).</p>
+            </div>
+
+            <div class="bg-amber-50/70 border border-amber-100 rounded-lg p-2.5">
+              <p class="font-bold text-slate-900 mb-1">2. Sự từ hóa dây đàn &amp; Đường sức từ:</p>
+              <p>Từ trường của nam châm làm đoạn dây kim loại phía trên bị <b>nhiễm từ</b> (mặt dưới của dây thành cực <b>S</b>, mặt trên thành cực <b>N</b>). Vì dây kim loại hút đường sức từ, bó đường sức đi từ cực N lên sẽ hướng thẳng đứng vào đoạn dây đàn.</p>
+            </div>
+
+            <div class="bg-emerald-50/70 border border-emerald-100 rounded-lg p-2.5">
+              <p class="font-bold text-slate-900 mb-1">3. Cảm ứng điện từ tạo ra âm thanh:</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li>Khi gảy đàn, dây dao động lên xuống làm khoảng cách tới cực N thay đổi liên tục.</li>
+                <li>Khi dây <b>lại gần cực N</b>, đường sức từ tập trung mạnh xuyên qua lòng ống dây \(\Rightarrow\) <b>từ thông \(\Phi\) tăng</b>. Khi dây <b>ra xa cực N</b>, đường sức từ tản rộng ra ngoài \(\Rightarrow\) <b>từ thông \(\Phi\) giảm</b>.</li>
+                <li>Theo định luật Faraday, sự biến thiên từ thông qua cuộn dây sinh ra <b>suất điện động cảm ứng</b>:
+                  \[e_c = -N\frac{\Delta \Phi}{\Delta t}\]
+                </li>
+                <li>Dòng điện cảm ứng biến thiên cùng tần số dao động của dây đàn được đưa tới <b>Ampli</b> khuếch đại và phát ra loa thành âm thanh.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+          <span>Vật lí 12 — Hiện tượng cảm ứng điện từ</span>
+          <span class="font-semibold text-[#000080]">CT GDPT 2018</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 1. STATE & UI CONTROLS
+// ==========================================
+let currentTab = '2d';
+const btnTab2D = document.getElementById('btnTab2D');
+const btnTab3D = document.getElementById('btnTab3D');
+const view2D = document.getElementById('view2D');
+const view3D = document.getElementById('view3D');
+
+btnTab2D.addEventListener('click', () => {
+  currentTab = '2d';
+  view2D.classList.remove('hidden');
+  view3D.classList.add('hidden');
+  btnTab2D.className = 'px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold bg-[#000080] text-white shadow cursor-pointer transition';
+  btnTab3D.className = 'px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-slate-300 hover:text-white cursor-pointer transition flex items-center gap-1.5';
+});
+
+btnTab3D.addEventListener('click', () => {
+  currentTab = '3d';
+  view2D.classList.add('hidden');
+  view3D.classList.remove('hidden');
+  btnTab3D.className = 'px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold bg-[#000080] text-white shadow cursor-pointer transition flex items-center gap-1.5';
+  btnTab2D.className = 'px-3.5 py-1.5 rounded-md text-xs md:text-sm font-bold text-slate-300 hover:text-white cursor-pointer transition';
+  resizeThree();
+});
+
+const state = {
+  time: 0,
+  amplitude: 1.0,       // Current decaying amplitude (0..1.4)
+  targetAmp: 1.0,       // Slider amplitude
+  freq: 2.0,            // Visual oscillation Hz
+  baseDist: 3.0,        // mm
+  turns: 6000,
+  sustain: false,
+  slowMo: true,
+  isDraggingString: false,
+  dragOffsetY: 0,       // Normalized -1..1
+  y: 0,                 // Normalized displacement (-1..1)
+  vy: 0,
+  fluxNorm: 0.5,        // 0..1 normalized flux inside coil
+  emfNorm: 0,           // -1..1 normalized induced EMF
+  history: []           // For oscilloscope
+};
+
+for (let i = 0; i < 240; i++) {
+  state.history.push({ y: 0, flux: 0.5, emf: 0 });
+}
+
+// Controls binding
+const sldAmp = document.getElementById('sldAmp');
+const sldFreq = document.getElementById('sldFreq');
+const sldDist = document.getElementById('sldDist');
+const sldTurns = document.getElementById('sldTurns');
+const lblAmp = document.getElementById('lblAmp');
+const lblFreq = document.getElementById('lblFreq');
+const lblDist = document.getElementById('lblDist');
+const lblTurns = document.getElementById('lblTurns');
+const chkAudio = document.getElementById('chkAudio');
+
+const btnPluckMain = document.getElementById('btnPluckMain');
+const btnPluckTop = document.getElementById('btnPluckTop');
+const btnSustain = document.getElementById('btnSustain');
+const btnSlowMo = document.getElementById('btnSlowMo');
+const btnStopString = document.getElementById('btnStopString');
+
+const phaseIndicator = document.getElementById('phaseIndicator');
+const valGap = document.getElementById('valGap');
+const valFlux = document.getElementById('valFlux');
+const valEmf = document.getElementById('valEmf');
+
+sldAmp.addEventListener('input', (e) => {
+  state.targetAmp = parseFloat(e.target.value) / 100;
+  lblAmp.textContent = e.target.value + '%';
+  if (state.sustain || state.amplitude < 0.15) state.amplitude = state.targetAmp;
+});
+
+sldFreq.addEventListener('input', (e) => {
+  state.freq = parseFloat(e.target.value);
+  lblFreq.textContent = state.freq.toFixed(1) + ' Hz (Quan sát)';
+});
+
+sldDist.addEventListener('input', (e) => {
+  state.baseDist = parseFloat(e.target.value);
+  lblDist.textContent = state.baseDist.toFixed(1) + ' mm';
+});
+
+sldTurns.addEventListener('input', (e) => {
+  state.turns = parseInt(e.target.value);
+  lblTurns.textContent = state.turns + ' vòng';
+});
+
+function pluckString(customAmp) {
+  state.amplitude = customAmp !== undefined ? customAmp : state.targetAmp;
+  state.time = 0;
+  triggerGuitarSound();
+}
+
+btnPluckMain.addEventListener('click', () => pluckString());
+btnPluckTop.addEventListener('click', () => pluckString());
+
+btnSustain.addEventListener('click', () => {
+  state.sustain = !state.sustain;
+  if (state.sustain) {
+    btnSustain.textContent = 'Rung duy trì: BẬT';
+    btnSustain.className = 'py-2.5 px-3 rounded-xl font-bold text-sm bg-emerald-600 text-white border border-emerald-700 transition cursor-pointer shadow';
+    if (state.amplitude < 0.2) state.amplitude = state.targetAmp;
+  } else {
+    btnSustain.textContent = 'Rung duy trì: TẮT';
+    btnSustain.className = 'py-2.5 px-3 rounded-xl font-bold text-sm bg-emerald-100 text-emerald-900 border border-emerald-300 hover:bg-emerald-200 transition cursor-pointer';
+  }
+});
+
+btnSlowMo.addEventListener('click', () => {
+  state.slowMo = !state.slowMo;
+  btnSlowMo.textContent = state.slowMo ? 'Chuyển động chậm: BẬT' : 'Chuyển động chậm: TẮT';
+  btnSlowMo.className = state.slowMo
+    ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 cursor-pointer transition'
+    : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-700 hover:bg-cyan-600 text-white border border-cyan-500 cursor-pointer transition';
+});
+
+btnStopString.addEventListener('click', () => {
+  state.amplitude = 0;
+  state.y = 0;
+  state.vy = 0;
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) pluckString();
+  }
+});
+
+// ==========================================
+// 2. WEB AUDIO SYNTHESIS (OPTIONAL)
+// ==========================================
+let audioCtx = null;
+function triggerGuitarSound() {
+  if (!chkAudio.checked) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    const basePitch = 110 * (0.7 + state.freq * 0.25); // Musical pitch scaled smoothly
+    osc1.type = 'triangle';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(basePitch, now);
+    osc2.frequency.setValueAtTime(basePitch * 2, now);
+
+    const vol = Math.min(0.28, 0.12 * state.amplitude * (state.turns / 6000));
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.4);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + 2.5);
+    osc2.stop(now + 2.5);
+  } catch (err) {}
+}
+
+// ==========================================
+// 3. 2D CANVAS & INTERACTIVE STRING DRAGGING
+// ==========================================
+const canvas2D = document.getElementById('canvas2D');
+const ctx = canvas2D.getContext('2d');
+const scopeCanvas = document.getElementById('scopeCanvas');
+const sctx = scopeCanvas.getContext('2d');
+
+// Interactive drag on 2D string
+canvas2D.addEventListener('pointerdown', (e) => {
+  const rect = canvas2D.getBoundingClientRect();
+  const scaleY = canvas2D.height / rect.height;
+  const py = (e.clientY - rect.top) * scaleY;
+  if (py >= 35 && py <= 155) {
+    state.isDraggingString = true;
+    state.amplitude = 0;
+    canvas2D.setPointerCapture(e.pointerId);
+  }
+});
+
+canvas2D.addEventListener('pointermove', (e) => {
+  if (!state.isDraggingString) return;
+  const rect = canvas2D.getBoundingClientRect();
+  const scaleY = canvas2D.height / rect.height;
+  const py = (e.clientY - rect.top) * scaleY;
+  const restY = 85;
+  // Positive y = upward, Negative y = downward toward magnet
+  const norm = Math.max(-1.25, Math.min(1.25, (restY - py) / 34));
+  state.dragOffsetY = norm;
+});
+
+canvas2D.addEventListener('pointerup', (e) => {
+  if (state.isDraggingString) {
+    state.isDraggingString = false;
+    const releaseAmp = Math.abs(state.dragOffsetY);
+    state.amplitude = Math.max(0.15, releaseAmp);
+    state.time = state.dragOffsetY >= 0 ? 0 : Math.PI / (2 * Math.PI * state.freq);
+    triggerGuitarSound();
+  }
+});
+
+function drawArrowHead(c, x, y, angle, size, color) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.fillStyle = color;
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(-size, -size * 0.55);
+  c.lineTo(-size, size * 0.55);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+function render2D() {
+  const W = canvas2D.width;
+  const H = canvas2D.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Subtle dark engineering grid
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 25) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += 25) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // Geometry coordinates matching Hình 12.6
+  const cx = 310;            // Center X of pickup
+  const stringRestY = 84;    // Rest height of guitar string
+  const stringMidY = stringRestY - state.y * 30; // +y is UP, -y is DOWN closer to N
+
+  const magTopY = 166;       // Top of North Pole (Red)
+  const magBotY = 398;       // Bottom of South Pole (Blue)
+  const magW = 104;          // Magnet core width
+  const coilTopY = 204;      // Bobbin top flange
+  const coilBotY = 360;      // Bobbin bottom flange
+  const coilW = 136;         // Coil outer width
+
+  // Flux intensity drives visual density & brightness inside the coil
+  const fNorm = state.fluxNorm; // ~0.15 (far) to ~0.98 (close)
+
+  // ---------------------------------------------------
+  // 1. X-RAY MAGNETIC FLUX GLOW INSIDE COIL CORE
+  // ---------------------------------------------------
+  const coreGlow = ctx.createLinearGradient(cx, magBotY, cx, stringMidY);
+  coreGlow.addColorStop(0, `rgba(56, 189, 248, ${0.08 + fNorm * 0.18})`);
+  coreGlow.addColorStop(0.5, `rgba(34, 211, 238, ${0.14 + fNorm * 0.34})`);
+  coreGlow.addColorStop(1, `rgba(103, 232, 249, ${0.12 + fNorm * 0.32})`);
+  ctx.fillStyle = coreGlow;
+  ctx.fillRect(cx - magW / 2 + 4, magTopY, magW - 8, magBotY - magTopY);
+
+  // ---------------------------------------------------
+  // 2. MAGNET POLES (N Top - Red, S Bottom - Blue)
+  // ---------------------------------------------------
+  // North Pole block
+  ctx.fillStyle = '#dc2626';
+  ctx.strokeStyle = '#fca5a5';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(cx - magW / 2, magTopY, magW, coilTopY - magTopY, [6, 6, 0, 0]);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', cx, magTopY + 26);
+
+  // South Pole block
+  ctx.fillStyle = '#2563eb';
+  ctx.strokeStyle = '#93c5fd';
+  ctx.beginPath();
+  ctx.roundRect(cx - magW / 2, coilBotY, magW, magBotY - coilBotY, [0, 0, 6, 6]);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('S', cx, coilBotY + 26);
+
+  // Inner Core Phantom Outline (X-Ray view through bobbin)
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(cx - magW / 2, coilTopY, magW, coilBotY - coilTopY);
+  ctx.restore();
+
+  // ---------------------------------------------------
+  // 3. COIL BOBBIN & CUTAWAY COPPER WINDINGS
+  // ---------------------------------------------------
+  // Bobbin flanges (top & bottom dark grey collars)
+  ctx.fillStyle = '#334155';
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(cx - coilW / 2 - 6, coilTopY - 8, coilW + 12, 10);
+  ctx.strokeRect(cx - coilW / 2 - 6, coilTopY - 8, coilW + 12, 10);
+
+  ctx.fillRect(cx - coilW / 2 - 6, coilBotY - 2, coilW + 12, 10);
+  ctx.strokeRect(cx - coilW / 2 - 6, coilBotY - 2, coilW + 12, 10);
+
+  // Semi-transparent copper coil cylinder body (so field lines inside are crystal clear!)
+  const coilBodyGrad = ctx.createLinearGradient(cx - coilW / 2, 0, cx + coilW / 2, 0);
+  coilBodyGrad.addColorStop(0, 'rgba(180, 83, 9, 0.55)');
+  coilBodyGrad.addColorStop(0.2, 'rgba(217, 119, 6, 0.14)');
+  coilBodyGrad.addColorStop(0.8, 'rgba(217, 119, 6, 0.14)');
+  coilBodyGrad.addColorStop(1, 'rgba(180, 83, 9, 0.55)');
+  ctx.fillStyle = coilBodyGrad;
+  ctx.fillRect(cx - coilW / 2, coilTopY + 2, coilW, coilBotY - coilTopY - 4);
+
+  // Cutaway Copper Wire Cross-Sections along Left & Right walls
+  const numRows = 13;
+  const rowStep = (coilBotY - coilTopY - 14) / (numRows - 1);
+  for (let r = 0; r < numRows; r++) {
+    const wy = coilTopY + 7 + r * rowStep;
+
+    // Subtle front wire strand hints
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.22)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - coilW / 2, wy);
+    ctx.lineTo(cx + coilW / 2, wy + 4);
+    ctx.stroke();
+
+    // Left & Right cross-section wire bundles (2 columns each side)
+    for (let col = 0; col < 2; col++) {
+      const lx = cx - coilW / 2 + 5 + col * 8;
+      const rx = cx + coilW / 2 - 5 - col * 8;
+
+      [lx, rx].forEach(wx => {
+        ctx.beginPath();
+        ctx.arc(wx, wy, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#d97706';
+        ctx.fill();
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+
+        // Induced current dots/crosses glowing when e_c != 0
+        if (Math.abs(state.emfNorm) > 0.08) {
+          const isLeft = wx < cx;
+          const dirSign = (isLeft ? 1 : -1) * Math.sign(state.emfNorm);
+          const alpha = Math.min(1, Math.abs(state.emfNorm) * 1.4);
+          ctx.fillStyle = `rgba(52, 211, 153, ${alpha})`;
+          if (dirSign > 0) {
+            // Dot (current out of page)
+            ctx.beginPath();
+            ctx.arc(wx, wy, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Cross (current into page)
+            ctx.strokeStyle = `rgba(52, 211, 153, ${alpha})`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(wx - 1.8, wy - 1.8); ctx.lineTo(wx + 1.8, wy + 1.8);
+            ctx.moveTo(wx + 1.8, wy - 1.8); ctx.lineTo(wx - 1.8, wy + 1.8);
+            ctx.stroke();
+          }
+        }
+      });
+    }
+  }
+
+  // ---------------------------------------------------
+  // 4. MAGNETIC FIELD LINES (NATURAL STRAIGHT / GENTLE CONVERGENCE)
+  // ---------------------------------------------------
+  // Realistic pole-to-string geometry:
+  // Inside magnet/coil: straight parallel vertical lines from S (bottom) to N (top).
+  // In air gap (N to string): slight outward flare at edges, pulling straight into ferromagnetic string!
+  const totalLines = 11;
+  const halfLines = (totalLines - 1) / 2; // 5
+
+  // Distance factor: 1 when string is closest (fNorm high), 0 when string is farthest
+  const pullFactor = Math.max(0, Math.min(1, (fNorm - 0.12) / 0.85));
+
+  for (let i = -halfLines; i <= halfLines; i++) {
+    const ratio = i / halfLines; // -1 .. +1
+    const absR = Math.abs(ratio);
+
+    // Outer lines dynamically enter/exit the coil & string capture zone as string vibrates
+    const threshold = (absR - 0.32) / 0.68; // 0 for inner 3 lines, up to 1 for outermost
+    const lineActivity = absR <= 0.32 ? 1.0 : Math.max(0.15, Math.min(1.0, (pullFactor - threshold * 0.65) * 2.2));
+
+    // Inside coil: straight vertical tracks, slightly tighter when flux increases
+    const coreHalfSpan = (magW * 0.44) * (1.06 - pullFactor * 0.14);
+    const xBase = cx + ratio * coreHalfSpan;
+
+    // At pole N top face: slight natural spread
+    const xPoleTop = cx + ratio * (magW * 0.47);
+
+    // At guitar string: ferromagnetic string attracts lines straight up with gentle flare
+    // When string is far, outer lines flare wider; when close, lines gather neatly onto string
+    const flareFactor = 1.12 + (1 - pullFactor) * 0.36;
+    const xStringHit = cx + ratio * (magW * 0.47 * flareFactor);
+
+    // Mid-gap gentle bulge (smooth subtle curve, NOT big closed loops!)
+    const bulgeOut = ratio * (4 + (1 - pullFactor) * 9);
+    const midGapY = (magTopY + stringMidY) * 0.5;
+
+    ctx.save();
+    const alpha = 0.18 + lineActivity * 0.82;
+    ctx.strokeStyle = absR <= 0.35
+      ? `rgba(103, 232, 249, ${alpha})`
+      : `rgba(34, 211, 238, ${alpha})`;
+    ctx.lineWidth = 1.3 + lineActivity * 1.9;
+
+    ctx.beginPath();
+    // 1. Straight vertical path through South pole, Coil interior, and North pole
+    ctx.moveTo(xBase, magBotY + 14);
+    ctx.lineTo(xPoleTop, magTopY);
+
+    // 2. Smooth natural path across air gap from North pole directly into the magnetized string
+    ctx.quadraticCurveTo(xPoleTop + bulgeOut, midGapY, xStringHit, stringMidY + 5);
+
+    // 3. Subtle continuation slightly above string (showing lines entering induced S and exiting induced N)
+    ctx.lineTo(xStringHit + ratio * 3, stringMidY - 12);
+    ctx.stroke();
+
+    // Upward arrows inside the coil & air gap (South -> North -> String)
+    if (lineActivity > 0.35) {
+      const arrowColor = `rgba(165, 243, 252, ${alpha})`;
+      // Arrow inside coil core
+      drawArrowHead(ctx, xBase, (coilTopY + coilBotY) * 0.5 - 8, -Math.PI / 2, 6.5, arrowColor);
+      // Arrow in air gap
+      const gapArrowX = xPoleTop + bulgeOut * 0.5;
+      drawArrowHead(ctx, gapArrowX, midGapY - 4, -Math.PI / 2 + ratio * 0.08, 6.5, arrowColor);
+    }
+
+    ctx.restore();
+  }
+
+  // Dynamic Flux Badge inside Coil
+  ctx.save();
+  const isIncreasing = state.vy < -0.02;
+  const isDecreasing = state.vy > 0.02;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  if (isIncreasing) {
+    ctx.fillStyle = '#67e8f9';
+    ctx.fillText('Φ ↑ (Đường sức tập trung)', cx, coilBotY - 14);
+  } else if (isDecreasing) {
+    ctx.fillStyle = '#fde047';
+    ctx.fillText('Φ ↓ (Đường sức tản ra)', cx, coilBotY - 14);
+  } else {
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('Từ thông Φ ổn định', cx, coilBotY - 14);
+  }
+  ctx.restore();
+
+  // ---------------------------------------------------
+  // 5. VIBRATING METAL GUITAR STRING (WITH INDUCED N / S)
+  // ---------------------------------------------------
+  const strLeft = 60;
+  const strRight = 560;
+
+  // Equilibrium dashed reference line
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(strLeft, stringRestY);
+  ctx.lineTo(strRight, stringRestY);
+  ctx.stroke();
+  ctx.restore();
+
+  // Bridge / Nut anchor posts at ends of string
+  [strLeft, strRight].forEach(px => {
+    ctx.fillStyle = '#475569';
+    ctx.beginPath();
+    ctx.arc(px, stringRestY, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  });
+
+  // Curved Vibrating Guitar String (Standing wave half-wavelength)
+  ctx.save();
+  const strGrad = ctx.createLinearGradient(strLeft, 0, strRight, 0);
+  strGrad.addColorStop(0, '#78716c');
+  strGrad.addColorStop(0.42, '#a8a29e');
+  strGrad.addColorStop(0.5, '#f8fafc'); // Magnetized bright spot right above N pole
+  strGrad.addColorStop(0.58, '#a8a29e');
+  strGrad.addColorStop(1, '#78716c');
+
+  ctx.strokeStyle = strGrad;
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(strLeft, stringRestY);
+  ctx.quadraticCurveTo(cx, stringRestY - state.y * 60, strRight, stringRestY);
+  ctx.stroke();
+
+  // Metallic highlight center thread
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(strLeft, stringRestY - 1.5);
+  ctx.quadraticCurveTo(cx, stringRestY - state.y * 60 - 1.5, strRight, stringRestY - 1.5);
+  ctx.stroke();
+  ctx.restore();
+
+  // Induced Poles N (top) and S (bottom) on the guitar string just like Hình 12.6
+  ctx.save();
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', cx, stringMidY - 12);
+  ctx.fillText('S', cx, stringMidY + 19);
+  ctx.restore();
+
+  // ---------------------------------------------------
+  // 6. OUTPUT LEADS TO AMPLIFIER ("Đến Ampli") & CALLOUTS
+  // ---------------------------------------------------
+  const leadStartX = cx + coilW / 2;
+  const leadEndX = 565;
+  const topLeadY = coilTopY + 26;
+  const botLeadY = coilBotY - 26;
+
+  ctx.save();
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(leadStartX, topLeadY);
+  ctx.lineTo(leadEndX, topLeadY);
+  ctx.moveTo(leadStartX, botLeadY);
+  ctx.lineTo(leadEndX, botLeadY);
+  ctx.stroke();
+
+  // Animated induced current pulses along leads to Ampli
+  if (Math.abs(state.emfNorm) > 0.04) {
+    const dir = Math.sign(state.emfNorm);
+    const pulseAlpha = Math.min(1, Math.abs(state.emfNorm) * 1.5);
+    const phase = (state.time * 160 * dir) % 40;
+
+    ctx.fillStyle = `rgba(52, 211, 153, ${pulseAlpha})`;
+    for (let px = leadStartX + 20; px < leadEndX - 15; px += 40) {
+      const xTop = px + ((phase + 40) % 40);
+      const xBot = px + ((-phase + 40) % 40);
+      if (xTop < leadEndX - 8) {
+        ctx.beginPath(); ctx.arc(xTop, topLeadY, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      if (xBot < leadEndX - 8) {
+        ctx.beginPath(); ctx.arc(xBot, botLeadY, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  // Output Terminals (circles)
+  [topLeadY, botLeadY].forEach(ty => {
+    ctx.beginPath();
+    ctx.arc(leadEndX + 6, ty, 6, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // Label "Đến Ampli"
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Đến Ampli', leadEndX + 20, (topLeadY + botLeadY) * 0.5 + 5);
+
+  // Callout Labels matching Hình 12.6
+  // 1) Dây guitar bằng kim loại
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(475, stringRestY - 4);
+  ctx.lineTo(495, 34);
+  ctx.lineTo(525, 34);
+  ctx.stroke();
+  ctx.fillStyle = '#f1f5f9';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText('Dây guitar bằng kim loại', 530, 39);
+
+  // 2) Nam châm
+  ctx.beginPath();
+  ctx.moveTo(cx + magW / 2 + 2, magTopY + 18);
+  ctx.lineTo(cx + magW / 2 + 30, magTopY - 12);
+  ctx.lineTo(cx + magW / 2 + 65, magTopY - 12);
+  ctx.stroke();
+  ctx.fillText('Nam châm', cx + magW / 2 + 70, magTopY - 7);
+
+  // 3) Cuộn dây
+  ctx.beginPath();
+  ctx.moveTo(cx - coilW / 2 - 2, (coilTopY + coilBotY) * 0.5);
+  ctx.lineTo(cx - coilW / 2 - 35, (coilTopY + coilBotY) * 0.5 + 15);
+  ctx.lineTo(cx - coilW / 2 - 60, (coilTopY + coilBotY) * 0.5 + 15);
+  ctx.stroke();
+  ctx.textAlign = 'right';
+  ctx.fillText('Cuộn', cx - coilW / 2 - 65, (coilTopY + coilBotY) * 0.5 + 12);
+  ctx.fillText('dây', cx - coilW / 2 - 65, (coilTopY + coilBotY) * 0.5 + 30);
+
+  // Flux Bar Meter on Far Left
+  drawFluxMeter(28, 175, 22, 210, fNorm);
+
+  ctx.restore();
+}
+
+function drawFluxMeter(x, y, w, h, norm) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  const fillH = Math.max(6, (h - 6) * norm);
+  const grad = ctx.createLinearGradient(0, y + h, 0, y);
+  grad.addColorStop(0, '#0284c7');
+  grad.addColorStop(1, '#22d3ee');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(x + 3, y + h - 3 - fillH, w - 6, fillH, 4);
+  ctx.fill();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Φ', x + w / 2, y - 8);
+  ctx.restore();
+}
+
+// ==========================================
+// 4. OSCILLOSCOPE RENDERING
+// ==========================================
+function renderScope() {
+  const W = scopeCanvas.width;
+  const H = scopeCanvas.height;
+  sctx.clearRect(0, 0, W, H);
+
+  // Center zero axis
+  sctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+  sctx.lineWidth = 1;
+  sctx.beginPath();
+  sctx.moveTo(0, H / 2);
+  sctx.lineTo(W, H / 2);
+  sctx.stroke();
+
+  const len = state.history.length;
+  const stepX = W / (len - 1);
+
+  // 1. String Displacement y(t) - Sky Blue
+  sctx.strokeStyle = '#38bdf8';
+  sctx.lineWidth = 2;
+  sctx.beginPath();
+  for (let i = 0; i < len; i++) {
+    const px = i * stepX;
+    const py = H / 2 - state.history[i].y * (H * 0.36);
+    if (i === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+  }
+  sctx.stroke();
+
+  // 2. Magnetic Flux Phi(t) - Cyan Dashed
+  sctx.save();
+  sctx.setLineDash([4, 3]);
+  sctx.strokeStyle = '#22d3ee';
+  sctx.lineWidth = 2;
+  sctx.beginPath();
+  for (let i = 0; i < len; i++) {
+    const px = i * stepX;
+    const py = H - 14 - state.history[i].flux * (H - 28);
+    if (i === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+  }
+  sctx.stroke();
+  sctx.restore();
+
+  // 3. Induced EMF e_c(t) - Emerald Green
+  sctx.strokeStyle = '#34d399';
+  sctx.lineWidth = 2.5;
+  sctx.beginPath();
+  for (let i = 0; i < len; i++) {
+    const px = i * stepX;
+    const py = H / 2 - state.history[i].emf * (H * 0.42);
+    if (i === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+  }
+  sctx.stroke();
+}
+
+// ==========================================
+// 5. 3D THREE.JS SCENE SETUP (NATURAL POLE FIELD)
+// ==========================================
+const threeContainer = document.getElementById('threeContainer');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b14);
+
+const camera = new THREE.PerspectiveCamera(40, 740 / 440, 0.1, 100);
+camera.position.set(4.5, 2.8, 6.4);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(740, 440);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+threeContainer.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.target.set(0, 0.35, 0);
+
+// Lights
+scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.15);
+dirLight1.position.set(5, 9, 7);
+scene.add(dirLight1);
+const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.45);
+dirLight2.position.set(-6, -3, -5);
+scene.add(dirLight2);
+
+// Subtle floor grid
+const grid = new THREE.GridHelper(14, 20, 0x1e293b, 0x0f172a);
+grid.position.y = -2.2;
+scene.add(grid);
+
+// 1. Permanent Magnet Core (North Top - Red, South Bottom - Blue)
+const magnetGroup = new THREE.Group();
+scene.add(magnetGroup);
+
+const northMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, metalness: 0.35, roughness: 0.35 });
+const northCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.45, 36), northMat);
+northCyl.position.y = 0.22;
+magnetGroup.add(northCyl);
+
+const southMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.35, roughness: 0.35 });
+const southCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.45, 36), southMat);
+southCyl.position.y = -1.22;
+magnetGroup.add(southCyl);
+
+// 2. X-Ray Translucent Copper Coil & Bobbin Flanges
+const bobbinMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.4 });
+const topFlange = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.1, 40), bobbinMat);
+topFlange.position.y = 0.48;
+magnetGroup.add(topFlange);
+
+const botFlange = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.1, 40), bobbinMat);
+botFlange.position.y = -1.48;
+magnetGroup.add(botFlange);
+
+// Translucent Copper Coil Shell so inner flux is visible
+const coilShellMat = new THREE.MeshStandardMaterial({
+  color: 0xd97706,
+  metalness: 0.75,
+  roughness: 0.25,
+  transparent: true,
+  opacity: 0.34,
+  side: THREE.DoubleSide
+});
+const coilShell = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 1.88, 40, 1, true), coilShellMat);
+coilShell.position.y = -0.5;
+magnetGroup.add(coilShell);
+
+// Thin decorative copper wire rings around shell
+const wireRingMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.55 });
+for (let wy = -1.38; wy <= 0.38; wy += 0.14) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.965, 0.014, 8, 40), wireRingMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = wy;
+  magnetGroup.add(ring);
+}
+
+// Output leads to Amplifier in 3D
+const leadMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8, roughness: 0.2 });
+const lead1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 12), leadMat);
+lead1.rotation.z = Math.PI / 2;
+lead1.position.set(2.05, 0.1, 0);
+magnetGroup.add(lead1);
+
+const lead2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 12), leadMat);
+lead2.rotation.z = Math.PI / 2;
+lead2.position.set(2.05, -1.1, 0);
+magnetGroup.add(lead2);
+
+// Glowing Flux Core Cylinder inside Coil
+const fluxCoreMat = new THREE.MeshBasicMaterial({
+  color: 0x22d3ee,
+  transparent: true,
+  opacity: 0.22
+});
+const fluxCoreCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.74, 2.9, 28), fluxCoreMat);
+fluxCoreCyl.position.y = -0.5;
+scene.add(fluxCoreCyl);
+
+// 3. Vibrating Metal Guitar String above North Pole (at y ~ 1.65)
+const stringSegments = 48;
+const stringSpan = 6.4;
+const stringGeo = new THREE.CylinderGeometry(0.065, 0.065, stringSpan, 16, stringSegments);
+stringGeo.rotateZ(Math.PI / 2); // Align along X axis
+const basePositions = Float32Array.from(stringGeo.attributes.position.array);
+
+const stringMat = new THREE.MeshStandardMaterial({
+  color: 0xd6d3d1,
+  metalness: 0.88,
+  roughness: 0.2
+});
+const stringMesh = new THREE.Mesh(stringGeo, stringMat);
+stringMesh.position.y = 1.65;
+scene.add(stringMesh);
+
+// Bridge posts at string ends
+[-stringSpan / 2, stringSpan / 2].forEach(px => {
+  const post = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.14, 0.6, 16),
+    new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 })
+  );
+  post.position.set(px, 1.45, 0);
+  scene.add(post);
+});
+
+// 4. Natural Straight / Gently Converging 3D Magnetic Field Lines
+const fieldLines3D = [];
+const ringConfigs = [
+  { r: 0.0, count: 1 },   // Center axial line
+  { r: 0.30, count: 6 },  // Inner ring inside core
+  { r: 0.56, count: 10 }  // Outer ring near magnet rim
+];
+
+ringConfigs.forEach((cfg, ringIdx) => {
+  for (let i = 0; i < cfg.count; i++) {
+    const theta = (i / cfg.count) * Math.PI * 2;
+    const dx = Math.cos(theta);
+    const dz = Math.sin(theta);
+
+    const lineMat = new THREE.LineBasicMaterial({
+      color: ringIdx < 2 ? 0x67e8f9 : 0x22d3ee,
+      transparent: true,
+      opacity: 0.8
+    });
+    const lineGeo = new THREE.BufferGeometry();
+    const line = new THREE.Line(lineGeo, lineMat);
+    scene.add(line);
+
+    // Upward directional arrow cone in air gap
+    const coneMat = new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.85 });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 8), coneMat);
+    scene.add(cone);
+
+    fieldLines3D.push({ line, lineGeo, lineMat, cone, coneMat, r: cfg.r, dx, dz, ringIdx });
+  }
+});
+
+function update3DFieldLines(stringCenterY, fNorm) {
+  const pullFactor = Math.max(0, Math.min(1, (fNorm - 0.12) / 0.85));
+  const yBot = -2.0;
+  const yPoleTop = 0.945;
+
+  fieldLines3D.forEach(item => {
+    const threshold = item.ringIdx < 2 ? 0 : 0.45;
+    const activity = item.ringIdx < 2 ? 1.0 : Math.max(0.18, Math.min(1.0, (pullFactor - threshold * 0.5) * 2.1));
+
+    // Straight vertical inside magnet & coil
+    const rCore = item.r * (1.05 - pullFactor * 0.14);
+    const rPole = item.r * 1.02;
+    // Slight natural outward flare across air gap straight into the magnetized string
+    const flare = 1.08 + (1 - pullFactor) * 0.34;
+    const rTop = item.r * flare;
+
+    const pts = [
+      new THREE.Vector3(item.dx * rCore, yBot, item.dz * rCore),
+      new THREE.Vector3(item.dx * rPole, yPoleTop, item.dz * rPole),
+      new THREE.Vector3(
+        item.dx * (rPole + (rTop - rPole) * 0.55 + item.r * 0.06),
+        (yPoleTop + stringCenterY) * 0.5,
+        item.dz * (rPole + (rTop - rPole) * 0.55 + item.r * 0.06)
+      ),
+      new THREE.Vector3(item.dx * rTop, stringCenterY + 0.18, item.dz * rTop)
+    ];
+
+    const curve = new THREE.CatmullRomCurve3(pts);
+    item.lineGeo.setFromPoints(curve.getPoints(16));
+    item.lineMat.opacity = 0.18 + activity * 0.8;
+
+    // Position upward arrow cone in middle of air gap
+    const midPt = curve.getPoint(0.72);
+    item.cone.position.copy(midPt);
+    item.coneMat.opacity = activity > 0.3 ? 0.25 + activity * 0.7 : 0;
+  });
+}
+
+window.setCam3D = function(mode) {
+  if (mode === 'iso') {
+    camera.position.set(4.5, 2.8, 6.4);
+    controls.target.set(0, 0.35, 0);
+  } else if (mode === 'front') {
+    camera.position.set(0.5, 0.6, 7.2);
+    controls.target.set(0.4, 0.45, 0);
+  } else if (mode === 'pole') {
+    camera.position.set(1.8, 1.5, 2.6);
+    controls.target.set(0, 1.25, 0);
+  }
+  controls.update();
+};
+
+function resizeThree() {
+  const w = threeContainer.clientWidth || 740;
+  const h = threeContainer.clientHeight || 440;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', () => {
+  if (currentTab === '3d') resizeThree();
+});
+
+function update3DScene() {
+  // Update vibrating string geometry
+  const pos = stringGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = basePositions[i * 3];
+    const y0 = basePositions[i * 3 + 1];
+    const z0 = basePositions[i * 3 + 2];
+    const envelope = Math.cos((x / stringSpan) * Math.PI);
+    const dy = state.y * 0.42 * Math.max(0, envelope);
+    pos.setXYZ(i, x, y0 + dy, z0);
+  }
+  pos.needsUpdate = true;
+
+  const stringCenterY = 1.65 + state.y * 0.42;
+  fluxCoreMat.opacity = 0.1 + state.fluxNorm * 0.34;
+  update3DFieldLines(stringCenterY, state.fluxNorm);
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+// ==========================================
+// 6. PHYSICS & MAIN ANIMATION LOOP
+// ==========================================
+let lastTime = performance.now();
+
+function animate(now) {
+  const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  const dt = state.slowMo ? rawDt * 0.55 : rawDt;
+
+  if (state.isDraggingString) {
+    state.y = state.dragOffsetY;
+    state.vy = 0;
+  } else {
+    state.time += dt;
+    if (!state.sustain && state.amplitude > 0) {
+      state.amplitude *= Math.exp(-0.42 * dt);
+      if (state.amplitude < 0.005) state.amplitude = 0;
+    }
+    const omega = 2 * Math.PI * state.freq;
+    state.y = state.amplitude * Math.cos(omega * state.time);
+    state.vy = -state.amplitude * omega * Math.sin(omega * state.time);
+  }
+
+  // Instantaneous gap distance d(t) in mm (y > 0 is farther, y < 0 is closer)
+  const dInstant = Math.max(1.2, state.baseDist + state.y * 1.15);
+
+  // Magnetic flux through coil inversely related to gap distance
+  // Normalized between 0 and 1 for clear visual feedback
+  const rawFlux = 1 / (1 + Math.pow(dInstant / 3.4, 1.65));
+  state.fluxNorm = Math.max(0.08, Math.min(0.98, rawFlux));
+
+  // Induced EMF e_c = -N * dPhi/dt (proportional to -vy and turns N)
+  const turnsScale = state.turns / 6000;
+  const rawEmf = (-state.vy / (2 * Math.PI * 2.5)) * turnsScale * 0.85;
+  state.emfNorm = Math.max(-1.0, Math.min(1.0, rawEmf));
+
+  // Push to oscilloscope history
+  state.history.push({ y: state.y / 1.3, flux: state.fluxNorm, emf: state.emfNorm });
+  if (state.history.length > 240) state.history.shift();
+
+  // Update Readouts
+  valGap.textContent = dInstant.toFixed(2) + ' mm';
+  valFlux.textContent = Math.round(state.fluxNorm * 100) + ' %';
+  const emfMv = state.emfNorm * 145;
+  valEmf.textContent = (emfMv >= 0 ? '+' : '') + emfMv.toFixed(1) + ' mV';
+
+  if (state.amplitude < 0.01 && !state.isDraggingString) {
+    phaseIndicator.textContent = 'Dây đang đứng yên (e_c = 0)';
+    phaseIndicator.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700';
+  } else if (state.vy < -0.05) {
+    phaseIndicator.textContent = 'Dây tiến lại gần N → Φ tăng';
+    phaseIndicator.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-600 text-white';
+  } else if (state.vy > 0.05) {
+    phaseIndicator.textContent = 'Dây bật ra xa N → Φ giảm';
+    phaseIndicator.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950';
+  }
+
+  // Render active viewport + oscilloscope
+  if (currentTab === '2d') {
+    render2D();
+  } else {
+    update3DScene();
+  }
+  renderScope();
+
+  requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
