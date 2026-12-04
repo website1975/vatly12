@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sóng Điện Từ & Ứng Dụng - Vật Lí THPT (Kết Nối Tri Thức)</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- MathJax 3 Configuration (No polyfill.io) -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)']],
+        displayMath: [['$$', '$$']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.05);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+
+    /* Custom Range Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      margin-top: -6px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.4);
+      border: 2px solid #ffffff;
+      transition: transform 0.15s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .dark input[type=range]::-webkit-slider-runnable-track {
+      background: #334155;
+    }
+
+    /* Spectrum Slider Special Track */
+    #spectrumSlider::-webkit-slider-runnable-track {
+      height: 14px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, 
+        #64748b 0%,      /* Radio */
+        #94a3b8 16%,     /* Microwave */
+        #ef4444 33%,     /* Infrared */
+        #ff0000 47%,     /* Visible Red */
+        #eab308 50%,     /* Yellow */
+        #22c55e 52%,     /* Green */
+        #3b82f6 54%,     /* Blue */
+        #8b5cf6 56%,     /* Violet */
+        #a855f7 68%,     /* UV */
+        #06b6d4 84%,     /* X-ray */
+        #10b981 100%     /* Gamma */
+      );
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    #spectrumSlider::-webkit-slider-thumb {
+      height: 24px;
+      width: 24px;
+      margin-top: -6px;
+      background: #ffffff;
+      border: 4px solid #0f172a;
+    }
+
+    .canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100 lg:h-screen lg:overflow-hidden flex flex-col transition-colors duration-200">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-sm z-30">
+    <!-- Brand & Title -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md shrink-0">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">SÓNG ĐIỆN TỪ & ỨNG DỤNG</h1>
+          <span class="hidden sm:inline-block px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">Vật lí THPT • KNTT</span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Mô phỏng tương tác trực quan phục vụ giảng dạy trên lớp</p>
+      </div>
+    </div>
+
+    <!-- Main 4 Tabs Navigation -->
+    <nav class="flex flex-wrap items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 gap-1" id="main-nav">
+      <button type="button" data-tab="emfield" class="tab-btn px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm cursor-pointer">
+        1. Điện từ trường & Hình thành sóng
+      </button>
+      <button type="button" data-tab="sim3d" class="tab-btn px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">
+        2. Mô phỏng 3D Sóng điện từ
+      </button>
+      <button type="button" data-tab="spectrum" class="tab-btn px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">
+        3. Thang sóng & Ứng dụng
+      </button>
+      <button type="button" data-tab="quiz" class="tab-btn px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5 cursor-pointer">
+        <span>4. Luyện tập trắc nghiệm</span>
+        <span id="nav-score-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-500 text-white font-bold">0/6</span>
+      </button>
+    </nav>
+
+    <!-- Theme Toggle -->
+    <button type="button" id="btn-theme-toggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer" title="Chuyển giao diện Sáng (Máy chiếu) / Tối">
+      <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+      <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+      <span class="hidden md:inline" id="theme-label">Chế độ tối</span>
+    </button>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 lg:overflow-hidden relative">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: ĐIỆN TỪ TRƯỜNG & SỰ TẠO THÀNH SÓNG ĐIỆN TỪ                     -->
+    <!-- ===================================================================== -->
+    <section id="view-emfield" class="tab-view h-full p-3 lg:overflow-y-auto">
+      <div class="max-w-7xl mx-auto space-y-4 pb-6">
+
+        <!-- PHẦN 1: TỪ TRƯỜNG BIẾN THIÊN VÀ ĐIỆN TRƯỜNG XOÁY (HÌNH 19.1) -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-blue-600 text-white text-xs font-bold">Phần I</span>
+              <span>1. Từ trường biến thiên và điện trường xoáy</span>
+            </h2>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Mô phỏng Hình 19.1 • SGK Kết nối tri thức</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 items-stretch">
+            <!-- Left Theory & Controls (5 cols) -->
+            <div class="lg:col-span-5 flex flex-col justify-between gap-3">
+              <div class="space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                <p>
+                  <strong class="text-slate-900 dark:text-white">Thí nghiệm:</strong> Khi cho nam châm rơi qua ống dây kín, từ thông qua ống dây biến thiên làm xuất hiện dòng điện cảm ứng (kim điện kế \(G\) bị lệch). Điều này chứng tỏ trong dây dẫn xuất hiện một điện trường có đường sức là các <strong>đường cong kín</strong> (điện trường xoáy).
+                </p>
+                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-xs sm:text-sm italic text-amber-950 dark:text-amber-200">
+                  <strong>Kết luận của Maxwell:</strong> Điện trường xoáy vẫn xuất hiện ngay cả khi <strong>không có ống dây</strong>. Bất kì nơi nào có từ trường biến thiên theo thời gian thì nơi đó xuất hiện một điện trường xoáy.
+                </div>
+              </div>
+
+              <!-- Interactive Controls for Magnet & Coil -->
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-drop-magnet" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer">
+                    <span>🧲 Thả nam châm rơi</span>
+                  </button>
+                  <button type="button" id="btn-reset-magnet" class="py-2 px-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs sm:text-sm border border-slate-300 dark:border-slate-600 transition cursor-pointer">
+                    ↺ Đặt lại
+                  </button>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-semibold mb-1">
+                    <span class="text-slate-600 dark:text-slate-300">Kéo / Đẩy nam châm thủ công:</span>
+                    <span id="magnet-state-label" class="text-blue-600 dark:text-blue-400 font-bold">Đứng yên trên cao</span>
+                  </div>
+                  <input type="range" id="slider-magnet-y" min="0" max="100" value="12" class="w-full" />
+                </div>
+
+                <div class="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-700">
+                  <label class="flex items-center gap-2 cursor-pointer text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+                    <input type="checkbox" id="chk-show-coil" checked class="w-4 h-4 accent-blue-600 rounded cursor-pointer" />
+                    <span>Hiển thị ống dây & Điện kế \(G\)</span>
+                  </label>
+                  <span class="text-[11px] text-slate-500 dark:text-slate-400">(Tắt để kiểm chứng Maxwell)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Interactive Canvas (7 cols) -->
+            <div class="lg:col-span-7 flex flex-col">
+              <div class="relative w-full h-[330px] sm:h-[360px] bg-slate-950 rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 shadow-inner">
+                <canvas id="vortexCanvas" class="w-full h-full block"></canvas>
+                
+                <!-- Legend Overlay -->
+                <div class="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-2.5 text-[11px] text-slate-200 space-y-1 pointer-events-none">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-0.5 bg-sky-400 inline-block"></span>
+                    <span>Đường sức từ \(\vec{B}\) của nam châm</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full border-2 border-amber-400 inline-block"></span>
+                    <span>Đường sức điện trường xoáy \(\vec{E}_{\text{xoáy}}\)</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span>
+                    <span>Chiều dòng điện cảm ứng \(i_c\)</span>
+                  </div>
+                </div>
+
+                <!-- Dynamic Status Pill -->
+                <div id="vortex-hud" class="absolute bottom-3 right-3 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-semibold text-amber-300 shadow">
+                  Từ thông \(\Phi\) không đổi \(\Rightarrow E_{\text{xoáy}} = 0\)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PHẦN 2: MÔ HÌNH SÓNG ĐIỆN TỪ - SỰ TẠO THÀNH SÓNG ĐIỆN TỪ -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Phần II</span>
+              <span>1. Sự tạo thành sóng điện từ (Mô hình lan truyền \(\vec{E} \leftrightarrow \vec{B}\))</span>
+            </h2>
+            <div class="text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-3 py-1 rounded-lg border border-blue-200 dark:border-blue-800">
+              \(\vec{E}\text{ biến thiên} \longrightarrow \vec{B}\text{ biến thiên} \longrightarrow \vec{E}\text{ biến thiên} \dots\)
+            </div>
+          </div>
+
+          <div class="p-4 space-y-3">
+            <!-- Explanation & Controls Bar -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center bg-slate-50 dark:bg-slate-800/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+              <p class="lg:col-span-6 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                Khi tại điểm \(O\) có một điện trường biến thiên \(\vec{E}_1\), nó sinh ra một từ trường xoáy biến thiên \(\vec{B}_2\) ở vùng lân cận; từ trường này lại sinh ra điện trường xoáy biến thiên \(\vec{E}_2\) tiếp theo. Quá trình lan truyền liên tiếp này tạo thành <strong>sóng điện từ</strong>.
+              </p>
+
+              <div class="lg:col-span-6 flex flex-wrap items-center justify-end gap-2.5">
+                <button type="button" id="btn-form-play" class="py-2 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition active:scale-95 cursor-pointer">
+                  ⏸ Tạm dừng
+                </button>
+                <button type="button" id="btn-form-step" class="py-2 px-3 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs sm:text-sm border border-slate-300 dark:border-slate-600 transition active:scale-95 cursor-pointer" title="Chuyển từng nhịp lan truyền E -> B -> E">
+                  ⏭ Bước từng nhịp
+                </button>
+                <div class="flex items-center gap-2 min-w-[150px] bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                  <span class="text-xs font-semibold text-slate-600 dark:text-slate-300 shrink-0">Tốc độ:</span>
+                  <input type="range" id="slider-form-speed" min="0.2" max="2.0" step="0.2" value="1.0" class="w-24" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Formation Canvas -->
+            <div class="relative w-full h-[310px] sm:h-[340px] bg-slate-950 rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 shadow-inner">
+              <canvas id="formationCanvas" class="w-full h-full block"></canvas>
+
+              <!-- Stage Indicator Badge (Top Left) -->
+              <div class="absolute top-3 left-3 bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-xl px-3 py-2 text-xs text-white space-y-1 pointer-events-none">
+                <div class="font-bold text-slate-400 uppercase text-[10px]">Cơ chế lan truyền liên hoàn</div>
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="flex items-center gap-1.5 text-amber-400 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> \(\vec{E}_1, \vec{E}_2\): Điện trường biến thiên</span>
+                  <span class="flex items-center gap-1.5 text-sky-400 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> \(\vec{B}_2\): Từ trường xoáy nằm ngang</span>
+                </div>
+              </div>
+
+              <!-- Current Step Description (Bottom Center) -->
+              <div id="formation-stage-text" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/90 border border-indigo-500/50 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold text-indigo-200 whitespace-nowrap shadow-lg max-w-[95%] truncate">
+                Nhịp 1: Điện trường \(\vec{E}_1\) tại nguồn \(O\) biến thiên sinh ra từ trường xoáy \(\vec{B}_2\) xung quanh
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: MÔ PHỎNG 3D SÓNG ĐIỆN TỪ                                       -->
+    <!-- ===================================================================== -->
+    <section id="view-sim3d" class="tab-view hidden h-full flex flex-col lg:flex-row gap-3 p-3 lg:overflow-hidden">
+      
+      <!-- LEFT COLUMN: 3D VIEWPORT & CONTROLS (65% width on desktop) -->
+      <div class="lg:w-[65%] flex flex-col gap-3 h-full min-h-[520px]">
+        
+        <!-- 3D Canvas Container -->
+        <div class="relative flex-1 bg-slate-900 rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 shadow-inner canvas-container" id="three-container">
+          
+          <!-- Legend Overlay (Top Left) -->
+          <div class="absolute top-3 left-3 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-2.5 text-xs text-white space-y-1.5 pointer-events-none z-10 shadow-lg">
+            <div class="font-bold text-slate-300 uppercase tracking-wider text-[10px] mb-1">Chú thích không gian 3D</div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-sm bg-rose-500 inline-block shadow"></span>
+              <span>Điện trường \(\vec{E}\) (Dao động thẳng đứng - trục \(Oy\))</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-sm bg-sky-400 inline-block shadow"></span>
+              <span>Từ trường \(\vec{B}\) (Dao động nằm ngang - trục \(Oz\))</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-sm bg-emerald-400 inline-block shadow"></span>
+              <span>Phương truyền sóng \(\vec{v}\) (Trục \(Ox\), \(v = c\))</span>
+            </div>
+          </div>
+
+          <!-- Camera Preset Buttons (Top Right) -->
+          <div class="absolute top-3 right-3 flex flex-wrap justify-end gap-1.5 z-10 max-w-[260px] sm:max-w-none">
+            <button type="button" data-cam="3d" class="cam-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-blue-600 text-white text-xs font-semibold border border-slate-600 backdrop-blur-sm transition shadow cursor-pointer">
+              Toàn cảnh 3D
+            </button>
+            <button type="button" data-cam="ev" class="cam-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-rose-600 text-white text-xs font-semibold border border-slate-600 backdrop-blur-sm transition shadow cursor-pointer">
+              Mặt phẳng E-v
+            </button>
+            <button type="button" data-cam="bv" class="cam-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-sky-600 text-white text-xs font-semibold border border-slate-600 backdrop-blur-sm transition shadow cursor-pointer">
+              Mặt phẳng B-v
+            </button>
+            <button type="button" data-cam="axis" class="cam-preset-btn px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-emerald-600 text-white text-xs font-semibold border border-slate-600 backdrop-blur-sm transition shadow cursor-pointer">
+              Dọc trục truyền v
+            </button>
+          </div>
+
+          <!-- Interactive Hint (Bottom Left) -->
+          <div class="absolute bottom-3 left-3 text-[11px] text-slate-300 bg-slate-900/75 px-3 py-1 rounded-full border border-slate-700/70 pointer-events-none">
+            🖱️ Kéo chuột / Chạm để xoay 360° • Cuộn chuột để thu phóng
+          </div>
+
+          <!-- Live Calculated Readout (Bottom Right) -->
+          <div class="absolute bottom-3 right-3 bg-slate-900/85 backdrop-blur-md border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 flex items-center gap-3 shadow-lg">
+            <div><span class="text-slate-400">Tần số:</span> <strong id="hud-freq" class="text-amber-400">100 MHz</strong></div>
+            <div class="h-3 w-[1px] bg-slate-700"></div>
+            <div><span class="text-slate-400">Bước sóng \(\lambda\):</span> <strong id="hud-wave" class="text-emerald-400">3.00 m</strong></div>
+          </div>
+        </div>
+
+        <!-- Simulation Control Panel -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm shrink-0">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            
+            <!-- Playback Controls (4 cols) -->
+            <div class="md:col-span-4 flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-play-pause" class="flex-1 min-w-[110px] py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95 cursor-pointer">
+                <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/></svg>
+                <span id="text-play-pause">Tạm dừng</span>
+              </button>
+
+              <button type="button" id="btn-step-3d" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs sm:text-sm border border-slate-300 dark:border-slate-700 flex items-center gap-1 transition active:scale-95 cursor-pointer" title="Tiến thêm 1 bước pha để phân tích quy tắc bàn tay phải">
+                <span>⏭ Bước</span>
+              </button>
+
+              <button type="button" id="btn-slowmo" class="py-2.5 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-slate-700 dark:text-slate-300 font-semibold text-xs border border-slate-300 dark:border-slate-700 transition cursor-pointer" title="Chế độ quay chậm">
+                🐢 Chậm
+              </button>
+            </div>
+
+            <!-- Sliders: Frequency & Amplitude (5 cols) -->
+            <div class="md:col-span-5 grid grid-cols-2 gap-3">
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span class="text-slate-600 dark:text-slate-300">Tần số \(f\)</span>
+                  <span id="val-freq" class="text-blue-600 dark:text-blue-400">100 MHz</span>
+                </div>
+                <input type="range" id="slider-freq" min="50" max="250" step="10" value="100" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-semibold mb-1">
+                  <span class="text-slate-600 dark:text-slate-300">Biên độ \(E_0, B_0\)</span>
+                  <span id="val-amp" class="text-blue-600 dark:text-blue-400">1.0x</span>
+                </div>
+                <input type="range" id="slider-amp" min="0.4" max="1.6" step="0.1" value="1.0" class="w-full" />
+              </div>
+            </div>
+
+            <!-- Visibility Checkboxes (3 cols) -->
+            <div class="md:col-span-3 flex flex-wrap md:flex-col gap-1.5 text-xs font-medium pl-1 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 pt-2 md:pt-0 md:pl-3">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="chk-e" checked class="w-4 h-4 accent-rose-500 rounded cursor-pointer">
+                <span class="text-rose-600 dark:text-rose-400 font-semibold">Vectơ điện trường \(\vec{E}\)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="chk-b" checked class="w-4 h-4 accent-sky-500 rounded cursor-pointer">
+                <span class="text-sky-600 dark:text-sky-400 font-semibold">Vectơ từ trường \(\vec{B}\)</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="chk-env" checked class="w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                <span class="text-slate-700 dark:text-slate-300">Đường bao hình sin</span>
+              </label>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: THEORY SUMMARY & PEDAGOGICAL QUESTIONS (35% width on desktop) -->
+      <div class="lg:w-[35%] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-full overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between shrink-0">
+          <h2 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-blue-600 inline-block"></span>
+            Kiến thức trọng tâm (KNTT)
+          </h2>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">Bài học trên lớp</span>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4 text-sm leading-relaxed">
+          
+          <!-- Core Properties Card -->
+          <div class="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60 space-y-2">
+            <h3 class="font-bold text-blue-900 dark:text-blue-300 text-xs uppercase tracking-wider">1. Đặc điểm của sóng điện từ</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 text-[13px] list-disc pl-4">
+              <li>Là <strong>sóng ngang</strong>: Tại mỗi điểm, \(\vec{E} \perp \vec{B}\) và cả hai cùng vuông góc với phương truyền sóng \(\vec{v}\).</li>
+              <li><strong>Đồng pha</strong>: Dao động của điện trường và từ trường tại một điểm luôn cùng pha với nhau.</li>
+              <li><strong>Môi trường truyền</strong>: Truyền được trong chân không và các điện môi. Trong chân không, tốc độ truyền sóng là \(c = 3\cdot 10^8\text{ m/s}\).</li>
+              <li>Mang năng lượng và tuân theo các quy luật: phản xạ, khúc xạ, giao thoa, nhiễu xạ.</li>
+            </ul>
+          </div>
+
+          <!-- Formula Box -->
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider mb-1.5">2. Công thức bước sóng trong chân không</h3>
+            <div class="bg-white dark:bg-slate-900 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-center font-semibold text-base text-indigo-600 dark:text-indigo-400">
+              $$c = \lambda \cdot f \implies \lambda = \frac{c}{f}$$
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+              Trong đó: \(\lambda\) là bước sóng (\(\text{m}\)), \(f\) là tần số (\(\text{Hz}\)), \(c \approx 3\cdot 10^8\text{ m/s}\).
+            </p>
+          </div>
+
+          <!-- Right-hand Rule Box -->
+          <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/50">
+            <h3 class="font-bold text-amber-900 dark:text-amber-300 text-xs uppercase tracking-wider mb-1">3. Quy tắc bàn tay phải (\(\vec{E}, \vec{B}, \vec{v}\))</h3>
+            <p class="text-[13px] text-slate-700 dark:text-slate-300">
+              Đặt bàn tay phải sao cho các ngón tay hướng theo chiều của \(\vec{E}\), khum các ngón tay về phía chiều của \(\vec{B}\) (góc nhỏ \(90^\circ\)), khi đó <strong>ngón cái choãi ra</strong> chỉ chiều truyền sóng \(\vec{v}\).
+            </p>
+            <p class="text-xs text-amber-700 dark:text-amber-400 mt-1 italic">
+              💡 Mẹo giảng dạy: Bấm nút <strong>"Tạm dừng"</strong> và xoay góc nhìn 3D để kiểm chứng trực tiếp quy tắc này trên hình!
+            </p>
+          </div>
+
+          <!-- Interactive Discussion Questions (3 Questions) -->
+          <div class="space-y-2.5 pt-1">
+            <h3 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider">4. Câu hỏi gợi mở tương tác trên lớp</h3>
+            
+            <!-- Q1 -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+              <button type="button" data-toggle-ans="ans-1" class="ans-toggle-btn w-full text-left p-3 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-xs sm:text-[13px] flex items-center justify-between gap-2 transition cursor-pointer">
+                <span>❓ Câu 1: Khi vectơ \(\vec{E}\) đạt độ lớn cực đại thì vectơ \(\vec{B}\) có giá trị như thế nào?</span>
+                <span class="text-blue-600 dark:text-blue-400 shrink-0 text-xs font-bold">Xem đáp án ▾</span>
+              </button>
+              <div id="ans-1" class="hidden p-3 bg-white dark:bg-slate-900 text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 border-t border-slate-200 dark:border-slate-700">
+                <strong class="text-emerald-600 dark:text-emerald-400">Trả lời:</strong> Vì dao động của điện trường và từ trường tại một điểm luôn <strong>cùng pha</strong> nên khi \(E\) đạt cực đại (\(E_0\)) thì \(B\) cũng đồng thời đạt cực đại (\(B_0\)); khi \(E = 0\) thì \(B = 0\).
+              </div>
+            </div>
+
+            <!-- Q2 -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+              <button type="button" data-toggle-ans="ans-2" class="ans-toggle-btn w-full text-left p-3 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-xs sm:text-[13px] flex items-center justify-between gap-2 transition cursor-pointer">
+                <span>❓ Câu 2: Sóng điện từ truyền từ không khí vào nước thì đại lượng nào không đổi, đại lượng nào giảm?</span>
+                <span class="text-blue-600 dark:text-blue-400 shrink-0 text-xs font-bold">Xem đáp án ▾</span>
+              </button>
+              <div id="ans-2" class="hidden p-3 bg-white dark:bg-slate-900 text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 border-t border-slate-200 dark:border-slate-700">
+                <strong class="text-emerald-600 dark:text-emerald-400">Trả lời:</strong> <strong>Tần số \(f\)</strong> (và chu kì \(T\)) luôn không đổi. Tốc độ truyền sóng giảm (\(v = c/n < c\)) nên bước sóng cũng giảm (\(\lambda = \lambda_0 / n\)).
+              </div>
+            </div>
+
+            <!-- Q3 -->
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+              <button type="button" data-toggle-ans="ans-3" class="ans-toggle-btn w-full text-left p-3 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-xs sm:text-[13px] flex items-center justify-between gap-2 transition cursor-pointer">
+                <span>❓ Câu 3: Tại sao ánh sáng Mặt Trời truyền được tới Trái Đất qua khoảng không vũ trụ gần như chân không?</span>
+                <span class="text-blue-600 dark:text-blue-400 shrink-0 text-xs font-bold">Xem đáp án ▾</span>
+              </button>
+              <div id="ans-3" class="hidden p-3 bg-white dark:bg-slate-900 text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 border-t border-slate-200 dark:border-slate-700">
+                <strong class="text-emerald-600 dark:text-emerald-400">Trả lời:</strong> Vì ánh sáng là <strong>sóng điện từ</strong>, được duy trì nhờ sự chuyển hóa qua lại liên tiếp giữa điện trường biến thiên và từ trường biến thiên nên không cần môi trường vật chất đàn hồi để lan truyền.
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: THANG SÓNG ĐIỆN TỪ & ỨNG DỤNG                                  -->
+    <!-- ===================================================================== -->
+    <section id="view-spectrum" class="tab-view hidden h-full p-3 lg:overflow-y-auto">
+      <div class="max-w-7xl mx-auto h-full flex flex-col gap-3">
+        
+        <!-- Top Interactive Spectrum Selector Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">Thang Sóng Điện Từ Liên Tục</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Kéo thanh trượt hoặc chọn trực tiếp vùng bức xạ để khảo sát bước sóng, tần số và ứng dụng thực tiễn</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-semibold bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <span>Bước sóng \(\lambda\) giảm dần</span>
+              <span class="text-blue-600 dark:text-blue-400">⟶</span>
+              <span>Tần số \(f\) & Năng lượng tăng dần</span>
+            </div>
+          </div>
+
+          <!-- Quick Band Buttons (7 bands including Microwave) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-4" id="band-buttons">
+            <button type="button" data-band="0" class="band-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer">1. Sóng vô tuyến</button>
+            <button type="button" data-band="1" class="band-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer">2. Vi sóng</button>
+            <button type="button" data-band="2" class="band-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer">3. Tia hồng ngoại</button>
+            <button type="button" data-band="3" class="band-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer">4. Ánh sáng nhìn thấy</button>
+            <button type="button" data-band="4" class="band-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer">5. Tia tử ngoại</button>
+            <button type="button" data-band="5" class="band-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer">6. Tia X (Rơnghen)</button>
+            <button type="button" data-band="6" class="band-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer">7. Tia gamma (\(\gamma\))</button>
+          </div>
+
+          <!-- Continuous Slider -->
+          <div class="px-1">
+            <input type="range" id="spectrumSlider" min="0" max="100" value="51" class="w-full" />
+            <div class="flex justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1.5">
+              <span>\(\lambda \sim 10^3\text{ m}\) (Sóng dài)</span>
+              <span>\(\lambda \sim 10^{-2}\text{ m}\) (Vi sóng)</span>
+              <span>\(0,76\,\mu\text{m} - 0,38\,\mu\text{m}\)</span>
+              <span>\(\lambda \sim 10^{-10}\text{ m}\)</span>
+              <span>\(\lambda < 10^{-11}\text{ m}\) (Tia \(\gamma\))</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom 2-Column Details & Live Wave Canvas -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 min-h-0">
+          
+          <!-- Left: Dynamic Wavelength Visualization + Physical Parameters (5 cols) -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span id="spec-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-blue-100 text-blue-700">Ánh sáng nhìn thấy</span>
+                <span id="spec-scale-compare" class="text-xs font-medium text-slate-500 dark:text-slate-400">Kích thước ~ Vi khuẩn</span>
+              </div>
+              
+              <!-- 2D Animated Wave Canvas -->
+              <div class="w-full h-44 sm:h-52 bg-slate-950 rounded-xl overflow-hidden border border-slate-700 relative">
+                <canvas id="spectrumWaveCanvas" class="w-full h-full block"></canvas>
+                <div class="absolute bottom-2 left-3 text-[11px] text-slate-300 bg-slate-900/85 px-2.5 py-0.5 rounded border border-slate-700/70">
+                  Mô phỏng độ co giãn bước sóng & màu sắc quang phổ
+                </div>
+              </div>
+            </div>
+
+            <!-- Quantitative Metrics Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Khoảng bước sóng (\(\lambda\))</div>
+                <div id="spec-wavelength" class="text-sm font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">\(0,38\,\mu\text{m} \rightarrow 0,76\,\mu\text{m}\)</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Dải tần số (\(f\))</div>
+                <div id="spec-frequency" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">\(4\cdot 10^{14} \rightarrow 7,9\cdot 10^{14}\text{ Hz}\)</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 font-semibold">Năng lượng photon (\(\varepsilon\))</div>
+                <div id="spec-energy" class="text-sm font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">\(1,63\text{ eV} \rightarrow 3,26\text{ eV}\)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Source, Properties & Real-world Applications (7 cols) -->
+          <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-4 overflow-y-auto">
+            <div class="space-y-4">
+              <div class="flex items-start gap-3">
+                <div id="spec-icon" class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-md">🌈</div>
+                <div>
+                  <h3 id="spec-title" class="text-xl font-extrabold text-slate-900 dark:text-white">Ánh sáng nhìn thấy (Quang phổ khả kiến)</h3>
+                  <p id="spec-subtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Vùng duy nhất trong thang sóng điện từ mà mắt người có thể cảm nhận trực tiếp.</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1.5">📡 Nguồn phát tiêu biểu</h4>
+                  <p id="spec-source" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                  <h4 class="text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-1.5">⚡ Tính chất vật lí nổi bật</h4>
+                  <p id="spec-properties" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/60">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-2">🚀 Ứng dụng trong đời sống & kĩ thuật</h4>
+                <ul id="spec-apps" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                  <!-- Populated via JS -->
+                </ul>
+              </div>
+            </div>
+
+            <!-- Pedagogical Note -->
+            <div class="text-xs text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/90 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center gap-2">
+              <span class="text-base">📌</span>
+              <span><strong>Lưu ý SGK Kết nối tri thức:</strong> Tất cả các bức xạ trong thang sóng điện từ đều có cùng bản chất là sóng điện từ, chỉ khác nhau về tần số (hoặc bước sóng) dẫn đến sự khác biệt về tính chất và tác dụng.</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: LUYỆN TẬP CỦNG CỐ                                              -->
+    <!-- ===================================================================== -->
+    <section id="view-quiz" class="tab-view hidden h-full p-3 lg:overflow-y-auto">
+      <div class="max-w-4xl mx-auto pb-8 space-y-4">
+        
+        <!-- Quiz Header Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Phiếu Luyện Tập Củng Cố Kiến Thức</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">6 câu hỏi trắc nghiệm bám sát chương trình Vật lí THPT (Kết nối tri thức) • Tự động lưu kết quả</p>
+          </div>
+          
+          <div class="flex items-center gap-3">
+            <div id="quiz-result-box" class="hidden px-4 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-right">
+              <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase">Kết quả đạt được</div>
+              <div id="quiz-score-text" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-300">0 / 6 điểm</div>
+            </div>
+
+            <button type="button" id="btn-submit-quiz" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition active:scale-95 cursor-pointer">
+              ✓ Nộp bài & Chấm điểm
+            </button>
+            <button type="button" id="btn-reset-quiz" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold text-sm border border-slate-300 dark:border-slate-700 transition cursor-pointer">
+              Làm lại
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Notification Banner -->
+        <div id="quiz-alert" class="hidden p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-sm font-medium flex items-center justify-between">
+          <span id="quiz-alert-msg">Vui lòng chọn đáp án cho tất cả các câu hỏi trước khi nộp bài!</span>
+          <button type="button" id="btn-close-alert" class="text-xs font-bold underline ml-4 cursor-pointer">Đóng</button>
+        </div>
+
+        <!-- Questions Container -->
+        <div id="quiz-questions-container" class="space-y-4">
+          <!-- Rendered by JS -->
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. GLOBAL STATE, THEME & ROBUST TAB SWITCHING
+    // =========================================================================
+    let currentTab = 'emfield';
+    let isDark = false;
+
+    function toggleTheme() {
+      isDark = !isDark;
+      document.documentElement.classList.toggle('dark', isDark);
+      const label = document.getElementById('theme-label');
+      if (label) label.textContent = isDark ? 'Chế độ sáng' : 'Chế độ tối';
+      if (typeof scene !== 'undefined' && scene && typeof THREE !== 'undefined') {
+        scene.background = new THREE.Color(isDark ? 0x090d16 : 0x0f172a);
+      }
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+
+      // Update Tab Views visibility
+      document.querySelectorAll('.tab-view').forEach(view => {
+        view.classList.add('hidden');
+      });
+      const activeView = document.getElementById('view-' + tabId);
+      if (activeView) {
+        activeView.classList.remove('hidden');
+      }
+
+      // Update Nav Button Styles
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabId;
+        if (isTarget) {
+          btn.className = "tab-btn px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm cursor-pointer";
+        } else {
+          btn.className = "tab-btn px-2.5 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer";
+        }
+      });
+
+      // Trigger safe resize/render for newly visible tab
+      setTimeout(() => {
+        try {
+          if (tabId === 'emfield') {
+            resizeEmFieldCanvases();
+            drawVortexExperiment();
+            drawFormationCanvas();
+          } else if (tabId === 'sim3d') {
+            if (!renderer) initThreeJS();
+            onThreeResize();
+            updateWaveGeometry();
+          } else if (tabId === 'spectrum') {
+            resizeSpectrumCanvas();
+            drawSpectrumWave();
+          }
+          if (window.MathJax && window.MathJax.typesetPromise && activeView) {
+            MathJax.typesetPromise([activeView]).catch(() => {});
+          }
+        } catch (err) {
+          console.warn('Tab resize warning:', err);
+        }
+      }, 30);
+    }
+
+    // =========================================================================
+    // 2. TAB 1: ĐIỆN TỪ TRƯỜNG & SỰ TẠO THÀNH SÓNG ĐIỆN TỪ (2D CANVAS)
+    // =========================================================================
+    let magnetPosNorm = 0.12; // 0 (top) -> 0.5 (center of coil) -> 1.0 (bottom)
+    let magnetVel = 0;
+    let isMagnetDropping = false;
+    let lastManualPos = 0.12;
+    let manualDecayTimer = null;
+
+    function dropMagnet() {
+      magnetPosNorm = 0.05;
+      magnetVel = 0.004;
+      isMagnetDropping = true;
+      const slider = document.getElementById('slider-magnet-y');
+      if (slider) slider.value = 5;
+    }
+
+    function resetMagnet() {
+      isMagnetDropping = false;
+      magnetPosNorm = 0.12;
+      magnetVel = 0;
+      lastManualPos = 0.12;
+      const slider = document.getElementById('slider-magnet-y');
+      if (slider) slider.value = 12;
+      const label = document.getElementById('magnet-state-label');
+      if (label) label.textContent = 'Đứng yên trên cao';
+      drawVortexExperiment();
+    }
+
+    function onManualMagnetMove(val) {
+      isMagnetDropping = false;
+      const newPos = parseFloat(val) / 100;
+      magnetVel = (newPos - lastManualPos) * 0.45;
+      lastManualPos = newPos;
+      magnetPosNorm = newPos;
+
+      clearTimeout(manualDecayTimer);
+      manualDecayTimer = setTimeout(() => {
+        magnetVel = 0;
+        if (currentTab === 'emfield') drawVortexExperiment();
+      }, 120);
+
+      drawVortexExperiment();
+    }
+
+    function resizeEmFieldCanvases() {
+      ['vortexCanvas', 'formationCanvas'].forEach(id => {
+        const c = document.getElementById(id);
+        if (!c || !c.parentElement) return;
+        const rect = c.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          c.width = rect.width;
+          c.height = rect.height;
+        }
+      });
+    }
+
+    function updateVortexPhysics() {
+      if (!isMagnetDropping) return;
+      magnetVel += 0.00038;
+      magnetPosNorm += magnetVel;
+      const slider = document.getElementById('slider-magnet-y');
+      if (slider) slider.value = Math.min(100, Math.round(magnetPosNorm * 100));
+
+      if (magnetPosNorm >= 0.96) {
+        magnetPosNorm = 0.96;
+        magnetVel = 0;
+        isMagnetDropping = false;
+        const label = document.getElementById('magnet-state-label');
+        if (label) label.textContent = 'Đã rơi qua ống dây';
+      }
+    }
+
+    function drawArrowHead2D(ctx, x, y, angle, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(size, 0);
+      ctx.lineTo(-size * 0.7, -size * 0.55);
+      ctx.lineTo(-size * 0.4, 0);
+      ctx.lineTo(-size * 0.7, size * 0.55);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawVortexExperiment() {
+      const canvas = document.getElementById('vortexCanvas');
+      if (!canvas) return;
+      if (canvas.width === 0 || canvas.height === 0) resizeEmFieldCanvases();
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const chkCoil = document.getElementById('chk-show-coil');
+      const showCoil = chkCoil ? chkCoil.checked : true;
+      const cx = w * 0.42;
+      const coilCenterY = h * 0.60;
+      const coilHeight = 115;
+      const coilRadiusX = 48;
+
+      const magHeight = 84;
+      const magWidth = 28;
+      const magCenterY = 48 + magnetPosNorm * (h - 96);
+
+      // Compute rate of change of magnetic flux dPhi/dt
+      const dy = magCenterY - coilCenterY;
+      const sigma = 72;
+      const fluxGradient = (-2 * dy / (sigma * sigma)) * Math.exp(-(dy * dy) / (sigma * sigma));
+      const dPhiDt = fluxGradient * (magnetVel * 2600);
+      const induced = Math.max(-1, Math.min(1, dPhiDt));
+
+      // Update HUD & state label
+      const hud = document.getElementById('vortex-hud');
+      const stateLabel = document.getElementById('magnet-state-label');
+      if (hud && stateLabel) {
+        if (Math.abs(induced) > 0.05) {
+          if (dy < 0 && magnetVel > 0) {
+            stateLabel.textContent = 'Đang rơi vào ống dây (Φ tăng)';
+            hud.innerHTML = 'Từ thông Φ <span class="text-emerald-400">tăng</span> ⇒ Xuất hiện E xoáy (ngược chiều KĐH)';
+          } else if (dy >= 0 && magnetVel > 0) {
+            stateLabel.textContent = 'Đang rơi ra khỏi ống dây (Φ giảm)';
+            hud.innerHTML = 'Từ thông Φ <span class="text-rose-400">giảm</span> ⇒ E xoáy đổi chiều (cùng chiều KĐH)';
+          } else {
+            stateLabel.textContent = 'Đang dịch chuyển nam châm';
+            hud.innerHTML = 'Từ trường biến thiên ⇒ Xuất hiện điện trường xoáy E';
+          }
+        } else {
+          if (!isMagnetDropping && magnetPosNorm < 0.9) {
+            stateLabel.textContent = magnetPosNorm < 0.3 ? 'Đứng yên trên cao' : (magnetPosNorm > 0.7 ? 'Đứng yên phía dưới' : 'Đứng yên trong ống dây');
+          }
+          hud.innerHTML = 'Từ thông Φ không đổi ⇒ E xoáy = 0';
+        }
+      }
+
+      // 1. Vertical Symmetry Axis
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(cx, 15);
+      ctx.lineTo(cx, h - 15);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 2. Coil Back Halves (if showCoil is checked)
+      const numTurns = 8;
+      if (showCoil) {
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 3.5;
+        for (let i = 0; i < numTurns; i++) {
+          const ty = coilCenterY - coilHeight / 2 + (i / (numTurns - 1)) * coilHeight;
+          ctx.beginPath();
+          ctx.ellipse(cx, ty, coilRadiusX, 11, 0, Math.PI, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, coilCenterY, coilRadiusX + 18, 16, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.fillText('Vùng không gian (Không có ống dây)', cx + coilRadiusX + 24, coilCenterY + 4);
+      }
+
+      // 3. Magnetic Field Lines around Bar Magnet (N at bottom, S at top)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 1.5;
+      [-1, 1].forEach(side => {
+        [34, 62].forEach(spread => {
+          ctx.beginPath();
+          ctx.moveTo(cx + side * 6, magCenterY + magHeight / 2);
+          ctx.bezierCurveTo(
+            cx + side * spread, magCenterY + magHeight * 0.9,
+            cx + side * spread, magCenterY - magHeight * 0.9,
+            cx + side * 6, magCenterY - magHeight / 2
+          );
+          ctx.stroke();
+          drawArrowHead2D(ctx, cx + side * spread * 0.74, magCenterY, -Math.PI / 2, 5, '#38bdf8');
+        });
+      });
+
+      // 4. Bar Magnet (Top half S - Blue, Bottom half N - Red)
+      const mx = cx - magWidth / 2;
+      const my = magCenterY - magHeight / 2;
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(mx, my, magWidth, magHeight / 2);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(mx, my + magHeight / 2, magWidth, magHeight / 2);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx, my, magWidth, magHeight);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('S', cx, my + magHeight * 0.25);
+      ctx.fillText('N', cx, my + magHeight * 0.75);
+      ctx.textAlign = 'left';
+
+      if (Math.abs(magnetVel) > 0.0005) {
+        const dir = magnetVel > 0 ? 1 : -1;
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + 26, magCenterY - dir * 16);
+        ctx.lineTo(cx + 26, magCenterY + dir * 16);
+        ctx.stroke();
+        drawArrowHead2D(ctx, cx + 26, magCenterY + dir * 16, dir > 0 ? Math.PI / 2 : -Math.PI / 2, 6, '#fb7185');
+      }
+
+      // 5. Vortex Electric Field Lines (Concentric closed horizontal ellipses around axis)
+      if (Math.abs(induced) > 0.04) {
+        const alpha = Math.min(1, Math.abs(induced) * 1.4);
+        ctx.strokeStyle = `rgba(251, 191, 36, ${alpha})`;
+        ctx.lineWidth = 2.4;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#f59e0b';
+
+        [coilRadiusX + 18, coilRadiusX + 36].forEach((rx, idx) => {
+          const ry = 15 + idx * 5;
+          ctx.beginPath();
+          ctx.ellipse(cx, coilCenterY, rx, ry, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const dirSign = induced > 0 ? 1 : -1;
+          drawArrowHead2D(ctx, cx, coilCenterY + ry, dirSign > 0 ? 0 : Math.PI, 6.5, '#fbbf24');
+          drawArrowHead2D(ctx, cx, coilCenterY - ry, dirSign > 0 ? Math.PI : 0, 6.5, '#fbbf24');
+        });
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.fillText('E xoáy', cx - coilRadiusX - 82, coilCenterY + 4);
+      }
+
+      // 6. Coil Front Halves + Galvanometer G (if showCoil is checked)
+      if (showCoil) {
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3.5;
+        for (let i = 0; i < numTurns; i++) {
+          const ty = coilCenterY - coilHeight / 2 + (i / (numTurns - 1)) * coilHeight;
+          ctx.beginPath();
+          ctx.ellipse(cx, ty, coilRadiusX, 11, 0, 0, Math.PI);
+          ctx.stroke();
+
+          if (Math.abs(induced) > 0.06 && (i === 2 || i === 5)) {
+            const dirSign = induced > 0 ? 1 : -1;
+            drawArrowHead2D(ctx, cx, ty + 11, dirSign > 0 ? 0 : Math.PI, 5.5, '#34d399');
+          }
+        }
+
+        // Connecting Wires to Galvanometer G on the right
+        const gx = Math.min(w - 75, cx + 175);
+        const gy = coilCenterY + 5;
+        const topWireY = coilCenterY - coilHeight / 2;
+        const botWireY = coilCenterY + coilHeight / 2;
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + coilRadiusX, topWireY);
+        ctx.lineTo(gx - 22, topWireY);
+        ctx.lineTo(gx - 22, gy - 32);
+        ctx.moveTo(cx + coilRadiusX, botWireY);
+        ctx.lineTo(gx + 22, botWireY);
+        ctx.lineTo(gx + 22, gy - 32);
+        ctx.stroke();
+
+        // Galvanometer Body
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(gx - 42, gy - 36, 84, 72, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Dial Arc
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(gx, gy + 12, 30, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.lineTo(gx, gy + 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Scale ticks
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        for (let a = -0.35; a <= 0.35; a += 0.175) {
+          const ang = -Math.PI / 2 + a;
+          ctx.beginPath();
+          ctx.moveTo(gx + Math.cos(ang) * 23, gy + 12 + Math.sin(ang) * 23);
+          ctx.lineTo(gx + Math.cos(ang) * 29, gy + 12 + Math.sin(ang) * 29);
+          ctx.stroke();
+        }
+
+        // Needle deflection
+        const needleAngle = -Math.PI / 2 + induced * 0.52;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy + 12);
+        ctx.lineTo(gx + Math.cos(needleAngle) * 26, gy + 12 + Math.sin(needleAngle) * 26);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Điện kế G', gx, gy + 26);
+        ctx.textAlign = 'left';
+      }
+    }
+
+    // --- PART 2: ELECTROMAGNETIC WAVE FORMATION (E1 -> B2 -> E2 ...) ---
+    let formPhase = 0;
+    let isFormPlaying = true;
+
+    function toggleFormPlay() {
+      isFormPlaying = !isFormPlaying;
+      const btn = document.getElementById('btn-form-play');
+      if (btn) btn.textContent = isFormPlaying ? '⏸ Tạm dừng' : '▶ Tiếp tục';
+    }
+
+    function stepFormationStage() {
+      if (isFormPlaying) toggleFormPlay();
+      formPhase += Math.PI / 2;
+      drawFormationCanvas();
+    }
+
+    function drawFormationCanvas() {
+      const canvas = document.getElementById('formationCanvas');
+      if (!canvas) return;
+      if (canvas.width === 0 || canvas.height === 0) resizeEmFieldCanvases();
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h * 0.56;
+
+      // Update stage explanation text based on phase
+      const normPhase = ((formPhase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const stageMod = Math.floor(normPhase / (Math.PI / 2));
+      const stageMsgs = [
+        "Nhịp 1: Điện trường E₁ tại nguồn O biến thiên → sinh ra từ trường xoáy B₂ xung quanh",
+        "Nhịp 2: Từ trường B₂ biến thiên → sinh ra điện trường xoáy E₂ ở vùng lân cận hai bên",
+        "Nhịp 3: Điện trường E₂ biến thiên → tiếp tục sinh ra từ trường xoáy B₃ ở xa hơn",
+        "Nhịp 4: Quá trình cảm ứng điện - từ lặp lại liên tiếp tạo thành sóng điện từ lan truyền"
+      ];
+      const stageEl = document.getElementById('formation-stage-text');
+      if (stageEl) stageEl.textContent = stageMsgs[stageMod] || stageMsgs[0];
+
+      // Horizontal propagation axis
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(24, cy);
+      ctx.lineTo(w - 24, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Propagation arrows left & right
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillText('← Hướng lan truyền', 28, cy - 12);
+      ctx.fillText('Hướng lan truyền →', w - 145, cy - 12);
+
+      const numCells = 3;
+      const cellSpacing = Math.min(185, w / 4.4);
+
+      for (let idx = -numCells; idx <= numCells; idx++) {
+        const xPos = cx + idx * cellSpacing;
+        if (xPos < 20 || xPos > w - 20) continue;
+
+        const dist = Math.abs(idx);
+        const localVal = Math.cos(formPhase - dist * 1.15);
+        const bVal = Math.sin(formPhase - (dist - 0.5) * 1.15);
+
+        if (idx === 0) {
+          // Central oscillating electric field E1 at source O (3 vertical arrows - Amber/Orange)
+          const amp = 78 * localVal;
+          const dir = amp >= 0 ? -1 : 1;
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.6;
+          [-16, 0, 16].forEach(dx => {
+            ctx.beginPath();
+            ctx.moveTo(cx + dx, cy - amp);
+            ctx.lineTo(cx + dx, cy + amp);
+            ctx.stroke();
+            if (Math.abs(amp) > 12) {
+              drawArrowHead2D(ctx, cx + dx, cy + amp, dir > 0 ? Math.PI / 2 : -Math.PI / 2, 6, '#f59e0b');
+            }
+          });
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 13px Inter, sans-serif';
+          ctx.fillText('O', cx + 22, cy + 16);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillText('E₁ biến thiên', cx + 24, cy - 72);
+        } else {
+          // Induced Vortex Electric Loops E2 (Vertical closed ellipses - Orange/Amber)
+          const eAlpha = Math.min(1, Math.abs(localVal) * 1.3 + 0.25);
+          ctx.strokeStyle = `rgba(245, 158, 11, ${eAlpha})`;
+          ctx.lineWidth = 2.2;
+          [38, 56].forEach(r => {
+            ctx.beginPath();
+            ctx.ellipse(xPos, cy, r * 0.72, r * 1.15, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            const arrowDir = localVal >= 0 ? -Math.PI / 2 : Math.PI / 2;
+            drawArrowHead2D(ctx, xPos - r * 0.72, cy, arrowDir, 5.5, '#fbbf24');
+            drawArrowHead2D(ctx, xPos + r * 0.72, cy, -arrowDir, 5.5, '#fbbf24');
+          });
+
+          if (Math.abs(idx) === 1) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.fillText('E₂', xPos - 8, cy - 74);
+          }
+        }
+
+        // Horizontal Vortex Magnetic Loops B2 between E nodes (Sky Blue)
+        const bOffset = idx >= 0 ? cellSpacing * 0.5 : -cellSpacing * 0.5;
+        const bx = xPos + bOffset;
+        if (bx > 40 && bx < w - 40 && Math.abs(idx) < numCells) {
+          const bAlpha = Math.min(1, Math.abs(bVal) * 1.3 + 0.3);
+          ctx.strokeStyle = `rgba(56, 189, 248, ${bAlpha})`;
+          ctx.lineWidth = 2.2;
+          [42, 68].forEach(rx => {
+            const ry = rx * 0.28;
+            ctx.beginPath();
+            ctx.ellipse(bx, cy, rx, ry, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const dir = bVal >= 0 ? 0 : Math.PI;
+            drawArrowHead2D(ctx, bx, cy + ry, dir, 5.5, '#38bdf8');
+            drawArrowHead2D(ctx, bx, cy - ry, dir + Math.PI, 5.5, '#38bdf8');
+          });
+
+          if (idx === -1 || idx === 0) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.fillText('B₂', bx - 8, cy - 26);
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 3. TAB 2: THREE.JS 3D ELECTROMAGNETIC WAVE SIMULATION
+    // =========================================================================
+    let scene = null, camera = null, renderer = null;
+    let eArrows = [], bArrows = [];
+    let eCurveLine = null, bCurveLine = null;
+    let isPlaying3D = true;
+    let isSlowMo = false;
+    let simPhase = 0;
+    let freqMHz = 100;
+    let ampScale = 1.0;
+
+    let camRadius = 15;
+    let camTheta = 0.65;
+    let camPhi = 1.15;
+    let isDragging = false;
+    let prevMouse = { x: 0, y: 0 };
+
+    const NUM_POINTS = 56;
+    const WAVE_LENGTH_3D = 16;
+
+    function initThreeJS() {
+      if (renderer || typeof THREE === 'undefined') return;
+      const container = document.getElementById('three-container');
+      if (!container) return;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(isDark ? 0x090d16 : 0x0f172a);
+      scene.fog = new THREE.FogExp2(0x0f172a, 0.022);
+
+      const width = container.clientWidth || 800;
+      const height = container.clientHeight || 500;
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      updateCameraPosition();
+
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      container.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight.position.set(10, 15, 10);
+      scene.add(dirLight);
+
+      const gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1e293b);
+      gridHelper.position.y = -2.6;
+      scene.add(gridHelper);
+
+      buildAxes();
+      buildWaveObjects();
+      setupOrbitControls(renderer.domElement);
+      updateWaveGeometry();
+    }
+
+    function createTextSprite(text, colorStr) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.font = 'bold 54px Inter, sans-serif';
+      ctx.fillStyle = colorStr;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 64);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(2.4, 1.2, 1);
+      return sprite;
+    }
+
+    function buildAxes() {
+      const vDir = new THREE.Vector3(1, 0, 0);
+      const vOrigin = new THREE.Vector3(-WAVE_LENGTH_3D / 2 - 0.5, 0, 0);
+      const vAxis = new THREE.ArrowHelper(vDir, vOrigin, WAVE_LENGTH_3D + 2.2, 0x34d399, 0.6, 0.35);
+      scene.add(vAxis);
+
+      const labelV = createTextSprite('v (Ox)', '#34d399');
+      labelV.position.set(WAVE_LENGTH_3D / 2 + 2.4, 0.4, 0);
+      scene.add(labelV);
+
+      const eAxis = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-WAVE_LENGTH_3D / 2, -2.5, 0), 5.5, 0xf43f5e, 0.45, 0.25);
+      scene.add(eAxis);
+      const labelE = createTextSprite('E (Oy)', '#fb7185');
+      labelE.position.set(-WAVE_LENGTH_3D / 2, 3.4, 0);
+      scene.add(labelE);
+
+      const bAxis = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-WAVE_LENGTH_3D / 2, 0, -2.5), 5.5, 0x38bdf8, 0.45, 0.25);
+      scene.add(bAxis);
+      const labelB = createTextSprite('B (Oz)', '#38bdf8');
+      labelB.position.set(-WAVE_LENGTH_3D / 2, 0, 3.5);
+      scene.add(labelB);
+    }
+
+    function buildWaveObjects() {
+      eArrows = [];
+      bArrows = [];
+      for (let i = 0; i < NUM_POINTS; i++) {
+        const x = -WAVE_LENGTH_3D / 2 + (i / (NUM_POINTS - 1)) * WAVE_LENGTH_3D;
+        const origin = new THREE.Vector3(x, 0, 0);
+
+        const eArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 1, 0), origin, 1, 0xf43f5e, 0.28, 0.16);
+        scene.add(eArrow);
+        eArrows.push(eArrow);
+
+        const bArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), origin, 1, 0x38bdf8, 0.28, 0.16);
+        scene.add(bArrow);
+        bArrows.push(bArrow);
+      }
+
+      const eGeo = new THREE.BufferGeometry();
+      eGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NUM_POINTS * 3), 3));
+      const eMat = new THREE.LineBasicMaterial({ color: 0xfda4af, linewidth: 2 });
+      eCurveLine = new THREE.Line(eGeo, eMat);
+      scene.add(eCurveLine);
+
+      const bGeo = new THREE.BufferGeometry();
+      bGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NUM_POINTS * 3), 3));
+      const bMat = new THREE.LineBasicMaterial({ color: 0x7dd3fc, linewidth: 2 });
+      bCurveLine = new THREE.Line(bGeo, bMat);
+      scene.add(bCurveLine);
+    }
+
+    function updateWaveGeometry() {
+      if (!eCurveLine || !bCurveLine || eArrows.length === 0) return;
+      const showE = document.getElementById('chk-e').checked;
+      const showB = document.getElementById('chk-b').checked;
+      const showEnv = document.getElementById('chk-env').checked;
+
+      const k = (freqMHz / 100) * 1.45;
+      const maxAmp = 2.2 * ampScale;
+
+      const ePositions = eCurveLine.geometry.attributes.position.array;
+      const bPositions = bCurveLine.geometry.attributes.position.array;
+
+      for (let i = 0; i < NUM_POINTS; i++) {
+        const x = -WAVE_LENGTH_3D / 2 + (i / (NUM_POINTS - 1)) * WAVE_LENGTH_3D;
+        const val = Math.sin(k * (x + WAVE_LENGTH_3D / 2) - simPhase);
+        const mag = Math.abs(val) * maxAmp;
+
+        const eArrow = eArrows[i];
+        eArrow.visible = showE && mag > 0.06;
+        if (eArrow.visible) {
+          eArrow.setDirection(new THREE.Vector3(0, val >= 0 ? 1 : -1, 0));
+          eArrow.setLength(mag, Math.min(0.28, mag * 0.35), Math.min(0.16, mag * 0.22));
+        }
+
+        const bArrow = bArrows[i];
+        bArrow.visible = showB && mag > 0.06;
+        if (bArrow.visible) {
+          bArrow.setDirection(new THREE.Vector3(0, 0, val >= 0 ? 1 : -1));
+          bArrow.setLength(mag, Math.min(0.28, mag * 0.35), Math.min(0.16, mag * 0.22));
+        }
+
+        ePositions[i * 3] = x;
+        ePositions[i * 3 + 1] = val * maxAmp;
+        ePositions[i * 3 + 2] = 0;
+
+        bPositions[i * 3] = x;
+        bPositions[i * 3 + 1] = 0;
+        bPositions[i * 3 + 2] = val * maxAmp;
+      }
+
+      eCurveLine.visible = showEnv && showE;
+      bCurveLine.visible = showEnv && showB;
+      eCurveLine.geometry.attributes.position.needsUpdate = true;
+      bCurveLine.geometry.attributes.position.needsUpdate = true;
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+      camera.position.y = camRadius * Math.cos(camPhi);
+      camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+      camera.lookAt(0, 0, 0);
+    }
+
+    function setCameraPreset(mode) {
+      camRadius = 15;
+      if (mode === '3d') {
+        camTheta = 0.65;
+        camPhi = 1.15;
+      } else if (mode === 'ev') {
+        camTheta = 0.0;
+        camPhi = Math.PI / 2;
+      } else if (mode === 'bv') {
+        camTheta = 0.0;
+        camPhi = 0.08;
+      } else if (mode === 'axis') {
+        camTheta = Math.PI / 2 - 0.12;
+        camPhi = 1.35;
+        camRadius = 17;
+      }
+      updateCameraPosition();
+    }
+
+    function setupOrbitControls(domElement) {
+      domElement.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevMouse = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevMouse.x;
+        const dy = e.clientY - prevMouse.y;
+        prevMouse = { x: e.clientX, y: e.clientY };
+        camTheta -= dx * 0.008;
+        camPhi = Math.max(0.08, Math.min(Math.PI - 0.08, camPhi - dy * 0.008));
+        updateCameraPosition();
+      });
+
+      domElement.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      domElement.addEventListener('touchend', () => { isDragging = false; });
+      domElement.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - prevMouse.x;
+        const dy = e.touches[0].clientY - prevMouse.y;
+        prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        camTheta -= dx * 0.009;
+        camPhi = Math.max(0.08, Math.min(Math.PI - 0.08, camPhi - dy * 0.009));
+        updateCameraPosition();
+      }, { passive: true });
+
+      domElement.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camRadius = Math.max(7, Math.min(26, camRadius + e.deltaY * 0.01));
+        updateCameraPosition();
+      }, { passive: false });
+    }
+
+    function onThreeResize() {
+      const container = document.getElementById('three-container');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function togglePlayPause3D() {
+      isPlaying3D = !isPlaying3D;
+      document.getElementById('icon-pause').classList.toggle('hidden', !isPlaying3D);
+      document.getElementById('icon-play').classList.toggle('hidden', isPlaying3D);
+      document.getElementById('text-play-pause').textContent = isPlaying3D ? 'Tạm dừng' : 'Tiếp tục';
+    }
+
+    function stepSimulation3D() {
+      if (isPlaying3D) togglePlayPause3D();
+      simPhase += 0.35;
+      updateWaveGeometry();
+    }
+
+    function toggleSlowMo() {
+      isSlowMo = !isSlowMo;
+      const btn = document.getElementById('btn-slowmo');
+      if (isSlowMo) {
+        btn.classList.add('bg-amber-500', 'text-white', 'border-amber-600');
+        btn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+      } else {
+        btn.classList.remove('bg-amber-500', 'text-white', 'border-amber-600');
+        btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+      }
+    }
+
+    function updateSimParams() {
+      freqMHz = parseFloat(document.getElementById('slider-freq').value);
+      ampScale = parseFloat(document.getElementById('slider-amp').value);
+      const lambda = (300 / freqMHz).toFixed(2);
+
+      document.getElementById('val-freq').textContent = freqMHz + ' MHz';
+      document.getElementById('val-amp').textContent = ampScale.toFixed(1) + 'x';
+      document.getElementById('hud-freq').textContent = freqMHz + ' MHz';
+      document.getElementById('hud-wave').textContent = lambda + ' m';
+      updateWaveGeometry();
+    }
+
+    // =========================================================================
+    // 4. TAB 3: THANG SÓNG ĐIỆN TỪ & ỨNG DỤNG (7 BANDS INCLUDING MICROWAVE)
+    // =========================================================================
+    const SPECTRUM_BANDS = [
+      {
+        name: "Sóng vô tuyến",
+        title: "Sóng vô tuyến (Sóng dài, trung, ngắn, cực ngắn)",
+        subtitle: "Có bước sóng dài nhất trong thang sóng điện từ, dễ dàng phản xạ trên tầng điện li hoặc truyền thẳng qua khí quyển.",
+        badgeColor: "bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200",
+        waveColor: "#94a3b8",
+        icon: "📻",
+        iconBg: "bg-slate-700",
+        scaleCompare: "Kích thước ~ Tòa nhà / Ngọn núi",
+        wavelength: "\\(1\\text{ m} \\rightarrow 100\\text{ km}\\)",
+        frequency: "\\(3\\text{ kHz} \\rightarrow 300\\text{ MHz}\\)",
+        energy: "\\(10^{-11}\\text{ eV} \\rightarrow 10^{-6}\\text{ eV}\\)",
+        source: "Phát ra từ các anten nối với mạch dao động điện từ cao tần hoặc các thiên thể trong vũ trụ.",
+        properties: "Bị tầng điện li phản xạ (sóng ngắn) nên truyền đi rất xa trên mặt đất, hoặc truyền xuyên qua tầng điện li (sóng cực ngắn).",
+        apps: [
+          "📻 Phát thanh Radio (AM/FM) & Truyền hình mặt đất",
+          "✈️ Thông tin liên lạc hàng không, hàng hải",
+          "🛰️ Truyền thông vệ tinh (sóng cực ngắn)",
+          "🔭 Kính thiên văn vô tuyến nghiên cứu vũ trụ"
+        ]
+      },
+      {
+        name: "Vi sóng",
+        title: "Vi sóng (Microwave)",
+        subtitle: "Sóng điện từ có bước sóng từ vài milimét đến khoảng 1 mét, truyền thẳng và ít bị nhiễu xạ.",
+        badgeColor: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300",
+        waveColor: "#818cf8",
+        icon: "📡",
+        iconBg: "bg-indigo-600",
+        scaleCompare: "Kích thước ~ Hạt đậu / Quả bóng",
+        wavelength: "\\(1\\text{ mm} \\rightarrow 1\\text{ m}\\)",
+        frequency: "\\(300\\text{ MHz} \\rightarrow 300\\text{ GHz}\\)",
+        energy: "\\(10^{-6}\\text{ eV} \\rightarrow 10^{-3}\\text{ eV}\\)",
+        source: "Phát ra từ đèn Magnetron, mạch vi sóng cao tần, các trạm phát sóng di động và bức xạ nền vũ trụ.",
+        properties: "Truyền thẳng, xuyên qua tầng điện li, bị phản xạ mạnh bởi kim loại và làm dao động mạnh các phân tử nước.",
+        apps: [
+          "📱 Mạng di động 4G/5G, Wi-Fi, Bluetooth",
+          "🛰️ Hệ thống định vị toàn cầu GPS & Rada dẫn đường",
+          "🍲 Lò vi sóng (tần số ~2,45 GHz làm nóng thức ăn)",
+          "🌦️ Rada khí tượng dự báo thời tiết"
+        ]
+      },
+      {
+        name: "Tia hồng ngoại",
+        title: "Tia hồng ngoại (Infrared - IR)",
+        subtitle: "Bức xạ nhiệt không nhìn thấy bằng mắt thường, có bước sóng lớn hơn ánh sáng đỏ.",
+        badgeColor: "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300",
+        waveColor: "#f43f5e",
+        icon: "🔥",
+        iconBg: "bg-rose-600",
+        scaleCompare: "Kích thước ~ Đầu kim / Tế bào",
+        wavelength: "\\(0,76\\,\\mu\\text{m} \\rightarrow 1\\text{ mm}\\)",
+        frequency: "\\(3\\cdot 10^{11}\\text{ Hz} \\rightarrow 4\\cdot 10^{14}\\text{ Hz}\\)",
+        energy: "\\(1,2\\cdot 10^{-3}\\text{ eV} \\rightarrow 1,63\\text{ eV}\\)",
+        source: "Mọi vật có nhiệt độ cao hơn \\(0\\text{ K}\\) (\\(-273^\\circ\\text{C}\\)) đều phát tia hồng ngoại (cơ thể người, bếp than, đèn dây tóc...).",
+        properties: "Tác dụng nổi bật nhất là <strong>tác dụng nhiệt</strong> rất mạnh. Có thể biến điệu như sóng điện từ cao tần.",
+        apps: [
+          "📺 Điều khiển từ xa (Remote TV, điều hòa)",
+          "🌡️ Nhiệt kế hồng ngoại đo thân nhiệt không tiếp xúc",
+          "📷 Camera hồng ngoại quan sát ban đêm, tầm nhiệt",
+          "☀️ Sấy khô nông sản, sưởi ấm trong y tế"
+        ]
+      },
+      {
+        name: "Ánh sáng nhìn thấy",
+        title: "Ánh sáng nhìn thấy (Quang phổ khả kiến)",
+        subtitle: "Dải bức xạ hẹp từ Đỏ đến Tím mà tế bào thị giác của mắt người cảm nhận được.",
+        badgeColor: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300",
+        waveColor: "#eab308",
+        icon: "🌈",
+        iconBg: "bg-gradient-to-r from-rose-500 via-emerald-500 to-blue-500",
+        scaleCompare: "Kích thước ~ Vi khuẩn",
+        wavelength: "\\(0,38\\,\\mu\\text{m (Tím)} \\rightarrow 0,76\\,\\mu\\text{m (Đỏ)}\\)",
+        frequency: "\\(4\\cdot 10^{14}\\text{ Hz} \\rightarrow 7,9\\cdot 10^{14}\\text{ Hz}\\)",
+        energy: "\\(1,63\\text{ eV} \\rightarrow 3,26\\text{ eV}\\)",
+        source: "Mặt Trời, ngọn lửa, đèn LED, đèn huỳnh quang, tia laser...",
+        properties: "Gây cảm giác sáng cho mắt người; bị khúc xạ, phản xạ, tán sắc qua lăng kính; gây tác dụng quang điện với một số chất.",
+        apps: [
+          "💡 Chiếu sáng dân dụng và công nghiệp",
+          "🌐 Truyền dữ liệu tốc độ cao qua cáp sợi quang",
+          "🌱 Quang hợp của thực vật & Pin năng lượng mặt trời",
+          "🔬 Kính hiển vi quang học, máy ảnh, phẫu thuật Laser"
+        ]
+      },
+      {
+        name: "Tia tử ngoại",
+        title: "Tia tử ngoại (Ultraviolet - UV)",
+        subtitle: "Bức xạ có bước sóng ngắn hơn ánh sáng tím, mang năng lượng lớn và hoạt tính sinh học mạnh.",
+        badgeColor: "bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300",
+        waveColor: "#a855f7",
+        icon: "☀️",
+        iconBg: "bg-purple-600",
+        scaleCompare: "Kích thước ~ Phân tử / Virus",
+        wavelength: "\\(10\\text{ nm} \\rightarrow 0,38\\,\\mu\\text{m}\\)",
+        frequency: "\\(7,9\\cdot 10^{14}\\text{ Hz} \\rightarrow 3\\cdot 10^{16}\\text{ Hz}\\)",
+        energy: "\\(3,26\\text{ eV} \\rightarrow 124\\text{ eV}\\)",
+        source: "Các vật bị nung nóng ở nhiệt độ rất cao (trên \\(2000^\\circ\\text{C}\\)) như Mặt Trời, hồ quang điện, đèn hơi thủy ngân.",
+        properties: "Kích thích phát quang nhiều chất; ion hóa không khí; tác dụng sinh học (diệt khuẩn, tổng hợp vitamin D, gây bỏng da); bị thủy tinh và nước hấp thụ mạnh.",
+        apps: [
+          "🏥 Khử trùng dụng cụ y tế, tiệt trùng nước uống",
+          "💵 Soi tiền giả, kiểm tra vết nứt bề mặt kim loại",
+          "🦴 Hỗ trợ cơ thể tổng hợp Vitamin D (liều lượng vừa phải)",
+          "🔬 Quang phổ huỳnh quang phân tích hóa học"
+        ]
+      },
+      {
+        name: "Tia X (Rơnghen)",
+        title: "Tia X (Tia Rơnghen)",
+        subtitle: "Bức xạ điện từ có bước sóng rất ngắn và khả năng đâm xuyên mạnh qua các vật chất thông thường.",
+        badgeColor: "bg-cyan-100 text-cyan-800 dark:bg-cyan-900/50 dark:text-cyan-300",
+        waveColor: "#06b6d4",
+        icon: "🦴",
+        iconBg: "bg-cyan-600",
+        scaleCompare: "Kích thước ~ Nguyên tử",
+        wavelength: "\\(10^{-11}\\text{ m} \\rightarrow 10^{-8}\\text{ m}\\)",
+        frequency: "\\(3\\cdot 10^{16}\\text{ Hz} \\rightarrow 3\\cdot 10^{19}\\text{ Hz}\\)",
+        energy: "\\(124\\text{ eV} \\rightarrow 124\\text{ keV}\\)",
+        source: "Phát ra từ ống Rơnghen khi chùm electron có động năng lớn đập vào kim loại có nguyên tử lượng lớn (đối catốt).",
+        properties: "<strong>Khả năng đâm xuyên mạnh</strong> (dễ dàng xuyên qua giấy, gỗ, mô mềm nhưng bị cản bởi xương và kim loại nặng như chì). Làm đen kính ảnh, hủy diệt tế bào.",
+        apps: [
+          "🩺 Chụp X-quang chẩn đoán gãy xương, bệnh phổi & CT Scanner",
+          "✈️ Soi chiếu hành lí tại cửa khẩu an ninh sân bay",
+          "🏭 Tìm khuyết tật (bọt khí, vết nứt) bên trong vật đúc",
+          "💎 Nghiên cứu cấu trúc tinh thể chất rắn"
+        ]
+      },
+      {
+        name: "Tia gamma",
+        title: "Tia gamma (\\(\\gamma\\))",
+        subtitle: "Sóng điện từ có bước sóng ngắn nhất và năng lượng photon lớn nhất trong thang sóng điện từ.",
+        badgeColor: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300",
+        waveColor: "#10b981",
+        icon: "☢️",
+        iconBg: "bg-emerald-600",
+        scaleCompare: "Kích thước ~ Hạt nhân nguyên tử",
+        wavelength: "\\(< 10^{-11}\\text{ m}\\)",
+        frequency: "\\(> 3\\cdot 10^{19}\\text{ Hz}\\)",
+        energy: "\\(> 124\\text{ keV}\\)",
+        source: "Sinh ra trong các phản ứng hạt nhân, phóng xạ hạt nhân và các hiện tượng thiên văn cực đoan (siêu tân tinh, lỗ đen).",
+        properties: "Khả năng đâm xuyên lớn nhất (có thể xuyên qua lớp bê tông dày hàng mét), khả năng ion hóa và hủy diệt tế bào rất mạnh.",
+        apps: [
+          "🎗️ Xạ trị tiêu diệt tế bào ung thư (Dao phẫu thuật Gamma)",
+          "🥫 Chiếu xạ bảo quản thực phẩm, tiệt trùng thiết bị y tế",
+          "🔭 Kính thiên văn tia Gamma nghiên cứu vũ trụ",
+          "🏗️ Kiểm tra mối hàn công nghiệp hạng nặng"
+        ]
+      }
+    ];
+
+    let currentBandIndex = 3; // Default: Visible light
+    let sliderNormalized = 51;
+    let specWavePhase = 0;
+
+    function selectBand(index) {
+      currentBandIndex = index;
+      const bandCenters = [8, 22, 38, 51, 66, 82, 95];
+      sliderNormalized = bandCenters[index];
+      const slider = document.getElementById('spectrumSlider');
+      if (slider) slider.value = sliderNormalized;
+      renderBandDetails(index);
+    }
+
+    function onSpectrumSliderChange(val) {
+      sliderNormalized = parseFloat(val);
+      let idx = 0;
+      if (sliderNormalized < 15) idx = 0;
+      else if (sliderNormalized < 29) idx = 1;
+      else if (sliderNormalized < 46) idx = 2;
+      else if (sliderNormalized < 58) idx = 3;
+      else if (sliderNormalized < 74) idx = 4;
+      else if (sliderNormalized < 90) idx = 5;
+      else idx = 6;
+
+      if (idx !== currentBandIndex) {
+        currentBandIndex = idx;
+        renderBandDetails(idx);
+      }
+    }
+
+    function renderBandDetails(idx) {
+      const band = SPECTRUM_BANDS[idx];
+      if (!band) return;
+
+      document.querySelectorAll('.band-btn').forEach((btn, i) => {
+        if (i === idx) {
+          btn.className = "band-btn py-2 px-2 rounded-xl text-xs font-extrabold border-2 border-blue-600 bg-blue-50 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 shadow-sm transition text-center cursor-pointer";
+        } else {
+          btn.className = "band-btn py-2 px-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-center cursor-pointer";
+        }
+      });
+
+      document.getElementById('spec-badge').textContent = band.name;
+      document.getElementById('spec-badge').className = `px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${band.badgeColor}`;
+      document.getElementById('spec-scale-compare').textContent = band.scaleCompare;
+      document.getElementById('spec-icon').textContent = band.icon;
+      document.getElementById('spec-icon').className = `w-12 h-12 rounded-2xl ${band.iconBg} text-white flex items-center justify-center text-2xl shrink-0 shadow-md`;
+      
+      document.getElementById('spec-title').innerHTML = band.title;
+      document.getElementById('spec-subtitle').textContent = band.subtitle;
+      document.getElementById('spec-wavelength').innerHTML = band.wavelength;
+      document.getElementById('spec-frequency').innerHTML = band.frequency;
+      document.getElementById('spec-energy').innerHTML = band.energy;
+      document.getElementById('spec-source').innerHTML = band.source;
+      document.getElementById('spec-properties').innerHTML = band.properties;
+
+      const appsUl = document.getElementById('spec-apps');
+      appsUl.innerHTML = band.apps.map(app => `
+        <li class="bg-white dark:bg-slate-900/90 px-3 py-2 rounded-lg border border-emerald-200/70 dark:border-emerald-800/40 font-medium shadow-2xs">
+          ${app}
+        </li>
+      `).join('');
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        MathJax.typesetPromise([document.getElementById('view-spectrum')]).catch(() => {});
+      }
+    }
+
+    function resizeSpectrumCanvas() {
+      const canvas = document.getElementById('spectrumWaveCanvas');
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+    }
+
+    function getDynamicWaveColor() {
+      // If inside visible light band (sliderNormalized from 46 to 58), transition smoothly from Red -> Violet
+      if (currentBandIndex === 3) {
+        const t = Math.max(0, Math.min(1, (sliderNormalized - 46) / 12));
+        const hue = Math.round(0 + t * 275); // 0 (Red) -> 275 (Violet)
+        return `hsl(${hue}, 95%, 56%)`;
+      }
+      return SPECTRUM_BANDS[currentBandIndex].waveColor;
+    }
+
+    function drawSpectrumWave() {
+      const canvas = document.getElementById('spectrumWaveCanvas');
+      if (!canvas) return;
+      if (canvas.width === 0 || canvas.height === 0) resizeSpectrumCanvas();
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      const cycles = 1.5 + Math.pow(sliderNormalized / 100, 1.8) * 26;
+      const bandColor = getDynamicWaveColor();
+
+      ctx.strokeStyle = bandColor;
+      ctx.lineWidth = 3;
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = bandColor;
+
+      ctx.beginPath();
+      const amp = h * 0.34;
+      for (let x = 0; x <= w; x += 2) {
+        const t = (x / w) * Math.PI * 2 * cycles - specWavePhase;
+        const y = h / 2 + Math.sin(t) * amp;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      const pxPerWave = w / cycles;
+      if (pxPerWave > 28 && pxPerWave < w * 0.85) {
+        const startX = 25;
+        const endX = startX + pxPerWave;
+        const markerY = h * 0.14;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(startX, markerY);
+        ctx.lineTo(endX, markerY);
+        ctx.moveTo(startX, markerY - 4);
+        ctx.lineTo(startX, markerY + 4);
+        ctx.moveTo(endX, markerY - 4);
+        ctx.lineTo(endX, markerY + 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.fillText('λ', (startX + endX) / 2 - 4, markerY - 5);
+      }
+
+      specWavePhase += 0.08;
+    }
+
+    // =========================================================================
+    // 5. TAB 4: LUYỆN TẬP CỦNG CỐ (QUIZ + LOCALSTORAGE)
+    // =========================================================================
+    const QUIZ_DATA = [
+      {
+        q: "Câu 1: Theo lí thuyết điện từ của Maxwell, khi một từ trường biến thiên theo thời gian thì nó sinh ra",
+        options: [
+          "một điện trường tĩnh có các đường sức hở.",
+          "một điện trường xoáy có các đường sức là các đường cong kín.",
+          "một dòng điện không đổi trong chân không.",
+          "một từ trường đều ngược chiều với từ trường ban đầu."
+        ],
+        correct: 1,
+        explanation: "Tại nơi có từ trường biến thiên theo thời gian thì xuất hiện một <strong>điện trường xoáy</strong> (điện trường có các đường sức là những đường cong kín), ngay cả khi không có dây dẫn."
+      },
+      {
+        q: "Câu 2: Phát biểu nào sau đây là <strong>sai</strong> khi nói về tính chất của sóng điện từ?",
+        options: [
+          "Sóng điện từ là sóng ngang.",
+          "Sóng điện từ truyền được trong chân không với tốc độ \\(c \\approx 3\\cdot 10^8\\text{ m/s}\\).",
+          "Tại một điểm, dao động của điện trường và từ trường luôn vuông pha nhau.",
+          "Sóng điện từ mang năng lượng và có thể phản xạ, khúc xạ, giao thoa."
+        ],
+        correct: 2,
+        explanation: "Tại mỗi điểm trong không gian có sóng điện từ truyền qua, vectơ cường độ điện trường \\(\\vec{E}\\) và vectơ cảm ứng từ \\(\\vec{B}\\) luôn <strong>cùng pha</strong> (đồng pha) với nhau, không phải vuông pha."
+      },
+      {
+        q: "Câu 3: Trong quá trình truyền sóng điện từ, ba vectơ cường độ điện trường \\(\\vec{E}\\), cảm ứng từ \\(\\vec{B}\\) và vận tốc truyền sóng \\(\\vec{v}\\) tại một điểm bất kì",
+        options: [
+          "cùng nằm trong một mặt phẳng.",
+          "đôi một vuông góc với nhau tạo thành tam diện thuận.",
+          "vectơ \\(\\vec{E}\\) và \\(\\vec{B}\\) cùng phương với \\(\\vec{v}\\).",
+          "vectơ \\(\\vec{E}\\) ngược hướng với vectơ \\(\\vec{B}\\)."
+        ],
+        correct: 1,
+        explanation: "Sóng điện từ là sóng ngang nên \\(\\vec{E} \\perp \\vec{B}\\), đồng thời cả hai cùng vuông góc với phương truyền sóng \\(\\vec{v}\\) (tuân theo quy tắc bàn tay phải)."
+      },
+      {
+        q: "Câu 4: Một đài phát thanh phát sóng điện từ có tần số \\(f = 100\\text{ MHz}\\). Lấy tốc độ ánh sáng trong chân không \\(c = 3\\cdot 10^8\\text{ m/s}\\). Bước sóng của sóng điện từ này trong chân không là",
+        options: [
+          "\\(3\\text{ m}\\)",
+          "\\(30\\text{ m}\\)",
+          "\\(0,3\\text{ m}\\)",
+          "\\(300\\text{ m}\\)"
+        ],
+        correct: 0,
+        explanation: "Áp dụng công thức: $$\\lambda = \\frac{c}{f} = \\frac{3\\cdot 10^8}{100\\cdot 10^6} = 3\\text{ m}$$"
+      },
+      {
+        q: "Câu 5: Sắp xếp các bức xạ sau theo thứ tự <strong>bước sóng giảm dần</strong>:",
+        options: [
+          "Tia X, tia tử ngoại, ánh sáng nhìn thấy, tia hồng ngoại.",
+          "Sóng vô tuyến, tia hồng ngoại, ánh sáng nhìn thấy, tia tử ngoại.",
+          "Tia gamma, tia X, tia hồng ngoại, sóng vô tuyến.",
+          "Ánh sáng nhìn thấy, tia tử ngoại, tia hồng ngoại, tia X."
+        ],
+        correct: 1,
+        explanation: "Theo thang sóng điện từ, thứ tự bước sóng giảm dần (tần số tăng dần) là: <strong>Sóng vô tuyến > Vi sóng > Tia hồng ngoại > Ánh sáng nhìn thấy > Tia tử ngoại > Tia X > Tia gamma</strong>."
+      },
+      {
+        q: "Câu 6: Loại bức xạ điện từ nào sau đây được ứng dụng phổ biến trong các bộ điều khiển từ xa (remote) của tivi, điều hòa nhờ tính chất dễ biến điệu và không gây hại cho mắt người?",
+        options: [
+          "Tia tử ngoại",
+          "Tia hồng ngoại",
+          "Tia X",
+          "Tia gamma"
+        ],
+        correct: 1,
+        explanation: "Tia hồng ngoại có bước sóng lớn hơn \\(0,76\\,\\mu\\text{m}\\), mắt người không nhìn thấy, dễ phát ra từ đèn LED hồng ngoại và dễ biến điệu tín hiệu nên dùng rộng rãi trong điều khiển từ xa."
+      }
+    ];
+
+    let userAnswers = new Array(QUIZ_DATA.length).fill(null);
+    let isQuizSubmitted = false;
+
+    function loadQuizState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('emwave_quiz_state_v2'));
+        if (saved && Array.isArray(saved.answers) && saved.answers.length === QUIZ_DATA.length) {
+          userAnswers = saved.answers;
+          isQuizSubmitted = !!saved.submitted;
+        }
+      } catch (e) {}
+    }
+
+    function saveQuizState() {
+      try {
+        localStorage.setItem('emwave_quiz_state_v2', JSON.stringify({
+          answers: userAnswers,
+          submitted: isQuizSubmitted
+        }));
+      } catch (e) {}
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-questions-container');
+      if (!container) return;
+
+      container.innerHTML = QUIZ_DATA.map((item, qIdx) => {
+        const selected = userAnswers[qIdx];
+        const isCorrect = selected === item.correct;
+
+        let cardBorder = "border-slate-200 dark:border-slate-800";
+        if (isQuizSubmitted) {
+          cardBorder = isCorrect ? "border-emerald-400 dark:border-emerald-700" : "border-rose-400 dark:border-rose-700";
+        }
+
+        const optionsHtml = item.options.map((opt, oIdx) => {
+          let optStyle = "border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80";
+          let badge = `<span class="w-6 h-6 rounded-full border border-slate-300 dark:border-slate-600 flex items-center justify-center text-xs font-bold shrink-0">${String.fromCharCode(65 + oIdx)}</span>`;
+
+          if (!isQuizSubmitted) {
+            if (selected === oIdx) {
+              optStyle = "border-blue-600 bg-blue-50/80 dark:bg-blue-950/40 dark:border-blue-500";
+              badge = `<span class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0">${String.fromCharCode(65 + oIdx)}</span>`;
+            }
+          } else {
+            if (oIdx === item.correct) {
+              optStyle = "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 font-semibold";
+              badge = `<span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>`;
+            } else if (selected === oIdx && oIdx !== item.correct) {
+              optStyle = "border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200";
+              badge = `<span class="w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold shrink-0">✕</span>`;
+            }
+          }
+
+          return `
+            <button type="button" data-q="${qIdx}" data-o="${oIdx}" ${isQuizSubmitted ? 'disabled' : ''} class="quiz-opt-btn w-full text-left p-3 rounded-xl border ${optStyle} flex items-center gap-3 transition text-xs sm:text-sm cursor-pointer">
+              ${badge}
+              <span>${opt}</span>
+            </button>
+          `;
+        }).join('');
+
+        const explanationHtml = isQuizSubmitted ? `
+          <div class="mt-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+            <span class="font-bold ${isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+              ${isCorrect ? '🎉 Chính xác!' : '💡 Giải thích chi tiết:'}
+            </span>
+            <div class="mt-1">${item.explanation}</div>
+          </div>
+        ` : '';
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border-2 ${cardBorder} shadow-sm">
+            <div class="font-semibold text-sm sm:text-base text-slate-900 dark:text-white mb-3 leading-relaxed">${item.q}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${optionsHtml}
+            </div>
+            ${explanationHtml}
+          </div>
+        `;
+      }).join('');
+
+      updateScoreUI();
+
+      if (window.MathJax && window.MathJax.typesetPromise) {
+        MathJax.typesetPromise([container]).catch(() => {});
+      }
+    }
+
+    function selectQuizOption(qIdx, oIdx) {
+      if (isQuizSubmitted) return;
+      userAnswers[qIdx] = oIdx;
+      document.getElementById('quiz-alert').classList.add('hidden');
+      saveQuizState();
+      renderQuiz();
+    }
+
+    function checkQuiz() {
+      const unanswered = userAnswers.findIndex(a => a === null);
+      if (unanswered !== -1) {
+        const alertBox = document.getElementById('quiz-alert');
+        document.getElementById('quiz-alert-msg').textContent = `Bạn chưa chọn đáp án cho Câu ${unanswered + 1}. Hãy hoàn thành đủ 6 câu trước khi nộp bài nhé!`;
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      isQuizSubmitted = true;
+      saveQuizState();
+      renderQuiz();
+    }
+
+    function resetQuiz() {
+      userAnswers = new Array(QUIZ_DATA.length).fill(null);
+      isQuizSubmitted = false;
+      document.getElementById('quiz-alert').classList.add('hidden');
+      saveQuizState();
+      renderQuiz();
+    }
+
+    function updateScoreUI() {
+      const scoreBox = document.getElementById('quiz-result-box');
+      const navBadge = document.getElementById('nav-score-badge');
+      if (isQuizSubmitted) {
+        let score = 0;
+        QUIZ_DATA.forEach((item, idx) => {
+          if (userAnswers[idx] === item.correct) score++;
+        });
+        scoreBox.classList.remove('hidden');
+        document.getElementById('quiz-score-text').textContent = `${score} / ${QUIZ_DATA.length} câu đúng`;
+        navBadge.classList.remove('hidden');
+        navBadge.textContent = `${score}/${QUIZ_DATA.length}`;
+      } else {
+        scoreBox.classList.add('hidden');
+        navBadge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 6. EVENT LISTENERS BINDING & MAIN ANIMATION LOOP
+    // =========================================================================
+    function bindAllEvents() {
+      // Main Navigation Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tabId = btn.getAttribute('data-tab');
+          if (tabId) switchTab(tabId);
+        });
+      });
+
+      // Theme Toggle
+      const themeBtn = document.getElementById('btn-theme-toggle');
+      if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+
+      // Tab 1 Events
+      document.getElementById('btn-drop-magnet')?.addEventListener('click', dropMagnet);
+      document.getElementById('btn-reset-magnet')?.addEventListener('click', resetMagnet);
+      document.getElementById('slider-magnet-y')?.addEventListener('input', (e) => onManualMagnetMove(e.target.value));
+      document.getElementById('chk-show-coil')?.addEventListener('change', drawVortexExperiment);
+      document.getElementById('btn-form-play')?.addEventListener('click', toggleFormPlay);
+      document.getElementById('btn-form-step')?.addEventListener('click', stepFormationStage);
+
+      // Tab 2 Events (3D Sim)
+      document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => setCameraPreset(btn.getAttribute('data-cam')));
+      });
+      document.getElementById('btn-play-pause')?.addEventListener('click', togglePlayPause3D);
+      document.getElementById('btn-step-3d')?.addEventListener('click', stepSimulation3D);
+      document.getElementById('btn-slowmo')?.addEventListener('click', toggleSlowMo);
+      document.getElementById('slider-freq')?.addEventListener('input', updateSimParams);
+      document.getElementById('slider-amp')?.addEventListener('input', updateSimParams);
+      ['chk-e', 'chk-b', 'chk-env'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', updateWaveGeometry);
+      });
+
+      // Discussion Questions Accordion
+      document.querySelectorAll('.ans-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-toggle-ans');
+          const el = document.getElementById(targetId);
+          if (el) el.classList.toggle('hidden');
+        });
+      });
+
+      // Tab 3 Events (Spectrum)
+      document.querySelectorAll('.band-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.getAttribute('data-band'), 10);
+          selectBand(idx);
+        });
+      });
+      document.getElementById('spectrumSlider')?.addEventListener('input', (e) => onSpectrumSliderChange(e.target.value));
+
+      // Tab 4 Events (Quiz Delegation)
+      document.getElementById('btn-submit-quiz')?.addEventListener('click', checkQuiz);
+      document.getElementById('btn-reset-quiz')?.addEventListener('click', resetQuiz);
+      document.getElementById('btn-close-alert')?.addEventListener('click', () => {
+        document.getElementById('quiz-alert').classList.add('hidden');
+      });
+      document.getElementById('quiz-questions-container')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.quiz-opt-btn');
+        if (!btn) return;
+        const qIdx = parseInt(btn.getAttribute('data-q'), 10);
+        const oIdx = parseInt(btn.getAttribute('data-o'), 10);
+        selectQuizOption(qIdx, oIdx);
+      });
+
+      // Global Window Resize
+      window.addEventListener('resize', () => {
+        if (currentTab === 'emfield') {
+          resizeEmFieldCanvases();
+          drawVortexExperiment();
+          drawFormationCanvas();
+        } else if (currentTab === 'sim3d') {
+          onThreeResize();
+        } else if (currentTab === 'spectrum') {
+          resizeSpectrumCanvas();
+          drawSpectrumWave();
+        }
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      try {
+        if (currentTab === 'emfield') {
+          if (isMagnetDropping) {
+            updateVortexPhysics();
+          }
+          drawVortexExperiment();
+
+          if (isFormPlaying) {
+            const speedEl = document.getElementById('slider-form-speed');
+            const speedVal = speedEl ? parseFloat(speedEl.value || 1.0) : 1.0;
+            formPhase += 0.032 * speedVal;
+          }
+          drawFormationCanvas();
+        } else if (currentTab === 'sim3d' && renderer && scene && camera) {
+          if (isPlaying3D) {
+            const speed = (isSlowMo ? 0.015 : 0.055) * (freqMHz / 100);
+            simPhase += speed;
+            updateWaveGeometry();
+          }
+          renderer.render(scene, camera);
+        } else if (currentTab === 'spectrum') {
+          drawSpectrumWave();
+        }
+      } catch (err) {
+        // Prevent single frame error from halting loop
+      }
+    }
+
+    window.onload = function () {
+      try {
+        bindAllEvents();
+
+        // Initialize Tab 1
+        resizeEmFieldCanvases();
+        drawVortexExperiment();
+        drawFormationCanvas();
+
+        // Initialize Tab 2
+        initThreeJS();
+        updateSimParams();
+
+        // Initialize Tab 3
+        renderBandDetails(currentBandIndex);
+        resizeSpectrumCanvas();
+
+        // Initialize Tab 4
+        loadQuizState();
+        renderQuiz();
+
+        // Start Loop
+        animate();
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+    };
+  </script>
+</body>
+</html>
