@@ -1,1226 +1,1448 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mô Phỏng 3D Nguyên Lý Micro Điện Động - Vật Lý Phổ Thông</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js & OrbitControls -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <!-- MathJax for Physics Formulas -->
-    <script>
-        window.MathJax = {
-            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
-            svg: { fontCache: 'global' }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô Phỏng 3D Micro Điện Động - Vật Lý Phổ Thông</title>
+  <!-- Tailwind CSS with safe fallback style if offline -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js with multi-CDN fallback for reliable local/offline-friendly loading -->
+  <script id="three-script" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function ensureThreeLoaded() {
+      var fallbackUrls = [
+        "https://unpkg.com/three@0.128.0/build/three.min.js",
+        "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"
+      ];
+      var idx = 0;
+      function tryNext() {
+        if (window.THREE || idx >= fallbackUrls.length) return;
+        var s = document.createElement("script");
+        s.src = fallbackUrls[idx++];
+        s.onload = function () {
+          if (typeof window.__startMicApp === "function") window.__startMicApp();
         };
-    </script>
-    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-    
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            margin: 0;
-            overflow: hidden;
-            background-color: #090d16;
-            color: #e2e8f0;
-            user-select: none;
-        }
-        .font-mono {
-            font-family: 'JetBrains Mono', monospace;
-        }
-        ::-webkit-scrollbar {
-            width: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.5);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(71, 85, 105, 0.75);
-            border-radius: 4px;
-        }
-        input[type=range] {
-            -webkit-appearance: none;
-            background: transparent;
-        }
-        input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 15px;
-            width: 15px;
-            border-radius: 50%;
-            background: #22d3ee;
-            cursor: pointer;
-            margin-top: -5.5px;
-            box-shadow: 0 0 8px rgba(34, 211, 238, 0.8);
-            transition: transform 0.1s;
-        }
-        input[type=range]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-        }
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 4px;
-            cursor: pointer;
-            background: #334155;
-            border-radius: 2px;
-        }
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(148, 163, 184, 0.18);
-        }
-        .theory-selectable {
-            user-select: text;
-        }
-    </style>
+        s.onerror = tryNext;
+        document.head.appendChild(s);
+      }
+      window.addEventListener("DOMContentLoaded", function () {
+        if (!window.THREE) tryNext();
+      });
+    })();
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: #070b14;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    /* App shell layout: works cleanly with or without Tailwind CDN */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 20% 15%, rgba(14, 165, 233, 0.08), transparent 45%), #070b14;
+    }
+
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: rgba(10, 16, 29, 0.94);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      width: 100%;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(34, 211, 238, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #0f172a;
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .tab-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #94a3b8;
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: #f1f5f9;
+      background: rgba(30, 41, 59, 0.7);
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #0284c7, #06b6d4);
+      color: #ffffff;
+      border-color: rgba(125, 211, 252, 0.5);
+    }
+
+    /* Two-column main simulation workspace */
+    .sim-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(320px, 430px);
+      gap: 12px;
+      padding: 12px;
+      width: 100%;
+      max-width: 100vw;
+      flex: 1;
+      min-height: calc(100vh - 60px);
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 960px) {
+      .sim-main {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: auto;
+      }
+    }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    /* Fixed-geometry header bar for the motion badge so text updates NEVER wrap or shift layout */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      min-height: 56px;
+      overflow: hidden;
+      flex-wrap: wrap;
+    }
+
+    /* Strictly locked dimensions & single-line text to prevent any layout jitter */
+    #motion-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 295px;
+      min-width: 295px;
+      max-width: 295px;
+      height: 40px;
+      min-height: 40px;
+      max-height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 40px;
+      flex-shrink: 0;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      background: rgba(8, 145, 178, 0.22);
+      color: #67e8f9;
+    }
+
+    .hint-note {
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .canvas-card {
+      position: relative;
+      flex: 1;
+      min-height: 430px;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #060a12;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    @media (max-width: 960px) {
+      .canvas-card {
+        min-height: 360px;
+        height: 380px;
+      }
+    }
+
+    #three-canvas-wrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 2D Screen-projected 3D callout pills (1..4) safely clamped within viewport */
+    .callout-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 5;
+    }
+
+    .callout-pill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transform: translate(-9999px, -9999px);
+      will-change: transform;
+    }
+
+    .callout-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 800;
+      color: #06101d;
+      background: #38bdf8;
+    }
+
+    .fallback-box {
+      position: absolute;
+      inset: 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      font-size: 13px;
+      z-index: 10;
+    }
+
+    /* Right control & oscilloscope column */
+    .side-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .panel-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 14px;
+      padding: 12px 14px;
+      width: 100%;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      padding: 7px 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: #334155;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .ctrl-btn.active-toggle {
+      background: rgba(14, 165, 233, 0.22);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #7dd3fc;
+    }
+
+    .ctrl-btn.paused-toggle {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.65);
+      color: #fcd34d;
+    }
+
+    .slider-row {
+      margin-top: 9px;
+    }
+
+    .slider-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .slider-label {
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .slider-val {
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    input[type="range"].mic-slider {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      accent-color: #22d3ee;
+      cursor: pointer;
+    }
+
+    /* Oscilloscope card */
+    .osc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .legend-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 3px;
+      border-radius: 2px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    .osc-canvas-box {
+      position: relative;
+      width: 100%;
+      height: 156px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #04070d;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    #osc-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .metric-box {
+      background: #090f1d;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 9px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .metric-name {
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .metric-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Tab 2: Clean HTML/CSS Physics Theory (Zero external font/MathJax dependency) */
+    .theory-main {
+      display: none;
+      width: 100%;
+      max-width: 100vw;
+      padding: 18px 16px 48px;
+      overflow-x: hidden;
+    }
+
+    .theory-main.visible {
+      display: block;
+    }
+
+    .sim-main.hidden-tab {
+      display: none;
+    }
+
+    .theory-container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .formula-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .formula-box {
+      background: #080e1c;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .math-expr {
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 18px;
+      color: #f8fafc;
+      margin: 6px 0;
+      letter-spacing: 0.02em;
+    }
+
+    .math-expr i {
+      font-style: italic;
+      color: #7dd3fc;
+    }
+
+    .math-sub {
+      font-size: 0.72em;
+      vertical-align: sub;
+    }
+
+    .part-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .part-item {
+      background: rgba(9, 15, 29, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 11px;
+      padding: 11px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .part-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+
+    .theory-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      color: #cbd5e1;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+
+    .theory-list li {
+      margin-bottom: 6px;
+    }
+  </style>
 </head>
-<body class="w-screen h-screen relative flex flex-col">
-
-    <!-- Top Navigation Bar with 2 Tabs -->
-    <header class="w-full z-30 glass-panel border-b border-slate-800/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-400 font-bold shadow-[0_0_12px_rgba(34,211,238,0.25)]">
-                🎙️
-            </div>
-            <div>
-                <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">MÔ PHỎNG 3D MICRO ĐIỆN ĐỘNG</h1>
-                <p class="text-[11px] text-slate-400 hidden sm:block">Chuyển đổi sóng âm thành tín hiệu điện • Cảm ứng điện từ</p>
-            </div>
+<body>
+  <div class="app-shell">
+    <!-- Top Header with 2 Tabs -->
+    <header class="top-header">
+      <div class="brand-box">
+        <div class="brand-icon">🎙️</div>
+        <div>
+          <div style="font-size: 15px; font-weight: 700; color: #f8fafc;">Micro Điện Động (Dynamic Microphone)</div>
+          <div style="font-size: 11.5px; color: #94a3b8;">Mô phỏng 3D cảm ứng điện từ &amp; dao động ký</div>
         </div>
+      </div>
 
-        <!-- 2-Tab Switcher -->
-        <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-700/80 shadow-inner">
-            <button id="tab-btn-sim" onclick="switchTab('sim')" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-cyan-600 text-white shadow-md">
-                <span>🔬</span>
-                <span>Tab 1: Mô phỏng 3D & Dao động ký</span>
-            </button>
-            <button id="tab-btn-theory" onclick="switchTab('theory')" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200">
-                <span>📘</span>
-                <span>Tab 2: Nội dung & Nguyên lý Vật lý</span>
-            </button>
-        </nav>
-
-        <!-- Right Status Badges -->
-        <div class="hidden xl:flex items-center gap-2">
-            <span id="badge-motion" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 w-44 text-center">
-                MÀNG RUNG: TIẾN VÀO →
-            </span>
-            <span id="badge-source" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                NGUỒN ÂM: GIẢ LẬP
-            </span>
-        </div>
+      <nav class="tab-bar" role="tablist" aria-label="Chuyển đổi chế độ xem">
+        <button id="tab-sim-btn" class="tab-btn active" role="tab" aria-selected="true" onclick="switchTab('sim')">
+          Mô phỏng 3D &amp; Dao động ký
+        </button>
+        <button id="tab-theory-btn" class="tab-btn" role="tab" aria-selected="false" onclick="switchTab('theory')">
+          Nội dung &amp; Nguyên lý Vật lý
+        </button>
+      </nav>
     </header>
 
-    <!-- ======================================================================== -->
-    <!-- TAB 1: 3D SIMULATION & OSCILLOSCOPE WORKSPACE                            -->
-    <!-- ======================================================================== -->
-    <main id="tab-content-sim" class="relative flex-1 w-full h-full overflow-hidden">
-        <!-- 3D Canvas Container -->
-        <div id="canvas-container" class="w-full h-full absolute inset-0 z-0 cursor-grab active:cursor-grabbing"></div>
-
-        <!-- Custom Message Toast (No alert() used) -->
-        <div id="toast-msg" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-xl bg-rose-950/90 border border-rose-500/50 text-rose-200 text-xs font-medium shadow-2xl backdrop-blur-md"></div>
-
-        <!-- Top-Left Camera Views & Annotation Toggle -->
-        <div class="absolute top-3 left-3 z-10 flex flex-col gap-2 max-w-lg pointer-events-none">
-            <div class="glass-panel rounded-xl p-2 shadow-xl pointer-events-auto flex flex-wrap items-center gap-1.5">
-                <button onclick="setCameraView('crossSection')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-                    📐 Mặt cắt ngang
-                </button>
-                <button onclick="setCameraView('perspective')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-                    🎥 Góc nghiêng 3D
-                </button>
-                <button onclick="setCameraView('closeup')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-                    🔍 Cận cảnh cuộn dây
-                </button>
-                <button id="btn-toggle-labels" onclick="toggleLabels()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-950/80 hover:bg-cyan-900/90 text-cyan-300 border border-cyan-500/40 transition">
-                    🏷️ Nhãn (1–4): BẬT
-                </button>
-            </div>
-
-            <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/75 border border-slate-800/90 text-[11px] text-slate-300 w-fit backdrop-blur-md">
-                <span>🖱️ Kéo chuột xoay 3D • Cuộn phóng to • So sánh pha giữa li độ <strong class="text-cyan-400">x(t)</strong> và suất điện động <strong class="text-orange-400">e(t)</strong></span>
-            </div>
+    <!-- TAB 1: 3D SIMULATION + 2-CHANNEL OSCILLOSCOPE -->
+    <main id="tab-sim-panel" class="sim-main">
+      <!-- Left Stage Column -->
+      <section class="stage-column">
+        <!-- Fixed-geometry status strip to prevent any screen jitter when motion text changes -->
+        <div class="status-strip">
+          <div id="motion-badge" class="mono">MÀNG RUNG: TIẾN VÀO</div>
+          <div class="hint-note">Kéo chuột xoay 3D • Cuộn phóng to • Kéo phải dịch chuyển</div>
         </div>
 
-        <!-- Bottom-Left: Real-time 2-Channel Oscilloscope -->
-        <div class="absolute bottom-3 left-3 z-10 w-[calc(100%-1.5rem)] sm:w-[455px] glass-panel rounded-xl p-3.5 shadow-2xl">
-            <div class="flex items-center justify-between mb-2">
-                <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Dao động ký 2 kênh</span>
-                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700">Lệch pha π/2</span>
-                </div>
-                <div class="flex items-center gap-3 text-[11px] font-medium">
-                    <span class="flex items-center gap-1 text-cyan-400"><span class="w-2.5 h-0.5 bg-cyan-400 inline-block"></span> x(t) Màng rung</span>
-                    <span class="flex items-center gap-1 text-orange-400"><span class="w-2.5 h-0.5 bg-orange-400 inline-block"></span> e(t) Điện áp ra</span>
-                </div>
-            </div>
-            
-            <!-- Canvas 2D Oscilloscope -->
-            <div class="relative w-full h-32 sm:h-36 bg-slate-950 rounded-lg border border-slate-800 overflow-hidden">
-                <canvas id="oscilloscope-canvas" class="w-full h-full block"></canvas>
-                <div class="absolute bottom-1 right-2 text-[10px] text-slate-400 font-mono bg-slate-950/75 px-1.5 rounded">
-                    x = ±A ⇒ v = 0 ⇒ e = 0 | x = 0 ⇒ |v| max ⇒ |e| max
-                </div>
-            </div>
+        <!-- 3D Viewport Card -->
+        <div id="stage-card" class="canvas-card">
+          <div id="three-canvas-wrap"></div>
+          <div id="callout-layer" class="callout-layer">
+            <div id="callout-1" class="callout-pill"><span class="callout-num">1</span><span>Sóng âm tới</span></div>
+            <div id="callout-2" class="callout-pill"><span class="callout-num">2</span><span>Màng rung</span></div>
+            <div id="callout-3" class="callout-pill"><span class="callout-num">3</span><span>Cuộn dây</span></div>
+            <div id="callout-4" class="callout-pill"><span class="callout-num">4</span><span>Nam châm</span></div>
+          </div>
+          <div id="webgl-fallback" class="fallback-box">
+            Không thể khởi tạo ngữ cảnh WebGL 3D trên trình duyệt này. Vui lòng kiểm tra hỗ trợ WebGL hoặc thử mở bằng trình duyệt hiện đại (Chrome, Edge, Firefox).
+          </div>
+        </div>
+      </section>
 
-            <!-- Live Telemetry Grid -->
-            <div class="grid grid-cols-4 gap-2 mt-2.5 text-center">
-                <div class="bg-slate-900/90 rounded-lg p-1.5 border border-slate-800">
-                    <div class="text-[10px] text-slate-400">Tần số âm (f)</div>
-                    <div id="val-freq" class="text-xs sm:text-sm font-mono font-bold text-cyan-400">440 Hz</div>
-                </div>
-                <div class="bg-slate-900/90 rounded-lg p-1.5 border border-slate-800">
-                    <div class="text-[10px] text-slate-400">Biên độ E₀</div>
-                    <div id="val-e0" class="text-xs sm:text-sm font-mono font-bold text-orange-400">12.5 mV</div>
-                </div>
-                <div class="bg-slate-900/90 rounded-lg p-1.5 border border-slate-800">
-                    <div class="text-[10px] text-slate-400">Tức thời e(t)</div>
-                    <div id="val-et" class="text-xs sm:text-sm font-mono font-bold text-amber-300">+0.0 mV</div>
-                </div>
-                <div class="bg-slate-900/90 rounded-lg p-1.5 border border-slate-800">
-                    <div class="text-[10px] text-slate-400">Dòng cảm ứng</div>
-                    <div id="val-dir" class="text-[11px] sm:text-xs font-mono font-bold text-emerald-400">CHIỀU (+)</div>
-                </div>
+      <!-- Right Controls & Oscilloscope Column -->
+      <aside class="side-column">
+        <!-- Camera & Playback Controls -->
+        <div class="panel-card">
+          <div class="section-title">Góc nhìn &amp; Điều khiển</div>
+
+          <div class="btn-grid">
+            <button type="button" class="ctrl-btn" onclick="setCameraPreset('cross')">Mặt cắt ngang</button>
+            <button type="button" class="ctrl-btn" onclick="setCameraPreset('iso')">Góc nghiêng 3D</button>
+            <button type="button" class="ctrl-btn" onclick="setCameraPreset('coil')">Cận cảnh cuộn dây</button>
+          </div>
+
+          <div class="btn-grid" style="margin-top: 7px;">
+            <button id="btn-labels" type="button" class="ctrl-btn active-toggle" onclick="toggleLabels()">Nhãn (1-4): Bật</button>
+            <button id="btn-pause" type="button" class="ctrl-btn" onclick="togglePause()">Tạm dừng</button>
+            <button id="btn-speed-mode" type="button" class="ctrl-btn active-toggle" onclick="toggleSpeedMode()">Chế độ: Chậm</button>
+          </div>
+
+          <!-- Frequency Slider -->
+          <div class="slider-row">
+            <div class="slider-meta">
+              <span class="slider-label">Tần số sóng âm (<i>f</i>)</span>
+              <span id="val-freq" class="slider-val mono">440 Hz</span>
             </div>
+            <input id="slider-freq" class="mic-slider" type="range" min="100" max="1000" step="10" value="440" />
+          </div>
+
+          <!-- Amplitude Slider -->
+          <div class="slider-row">
+            <div class="slider-meta">
+              <span class="slider-label">Biên độ dao động (<i>A</i>)</span>
+              <span id="val-amp" class="slider-val mono">75%</span>
+            </div>
+            <input id="slider-amp" class="mic-slider" type="range" min="15" max="100" step="1" value="75" />
+          </div>
+
+          <!-- Simulation Speed Slider -->
+          <div class="slider-row">
+            <div class="slider-meta">
+              <span class="slider-label">Tốc độ mô phỏng</span>
+              <span id="val-speed" class="slider-val mono">0.45 Hz</span>
+            </div>
+            <input id="slider-speed" class="mic-slider" type="range" min="0.10" max="1.20" step="0.05" value="0.45" />
+          </div>
         </div>
 
-        <!-- Right Control Panel (Collapsible) -->
-        <div id="control-panel" class="absolute top-3 right-3 z-10 w-80 sm:w-88 glass-panel rounded-xl shadow-2xl transition-all duration-300 max-h-[calc(100%-1.5rem)] flex flex-col">
-            <!-- Header with Toggle -->
-            <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800">
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Bảng Điều Khiển Thí Nghiệm</span>
-                <button onclick="toggleControlPanel()" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Thu gọn / Mở rộng">
-                    <svg id="panel-chevron" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </button>
+        <!-- 2-Channel Oscilloscope -->
+        <div class="panel-card">
+          <div class="osc-header">
+            <div class="section-title" style="margin-bottom: 0;">Dao động ký 2 kênh</div>
+            <div class="legend-group">
+              <span style="color: #22d3ee;"><span class="legend-dot" style="background: #22d3ee;"></span><i>x</i>(<i>t</i>) Màng rung</span>
+              <span style="color: #fb923c;"><span class="legend-dot" style="background: #fb923c;"></span><i>e</i>(<i>t</i>) Cảm ứng</span>
             </div>
+          </div>
 
-            <!-- Panel Body -->
-            <div id="panel-body" class="p-3.5 overflow-y-auto space-y-3.5">
-                
-                <!-- Sound Source Controls -->
-                <div class="space-y-1.5">
-                    <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nguồn sóng âm đầu vào</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button id="btn-play-pause" onclick="togglePlayPause()" class="flex items-center justify-center gap-1.5 p-2 rounded-xl border transition-all bg-emerald-500/20 border-emerald-500/50 text-emerald-300 font-bold text-xs shadow-lg">
-                            <span id="icon-play">⏸</span>
-                            <span id="text-play">ĐANG PHÁT SÓNG</span>
-                        </button>
+          <div class="osc-canvas-box">
+            <canvas id="osc-canvas"></canvas>
+          </div>
 
-                        <button id="btn-real-mic" onclick="toggleRealMic()" class="flex items-center justify-center gap-1.5 p-2 rounded-xl border transition-all bg-slate-800/90 hover:bg-slate-700 border-slate-700 text-slate-300 font-bold text-xs">
-                            <span>🎤</span>
-                            <span id="text-mic">THU MICRO THẬT</span>
-                        </button>
-                    </div>
-                </div>
-
-                <hr class="border-slate-800">
-
-                <!-- Frequency f -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-xs">
-                        <span class="text-slate-300 font-medium">Tần số âm thanh (f)</span>
-                        <span id="disp-freq" class="font-mono font-bold text-cyan-400">440 Hz</span>
-                    </div>
-                    <input type="range" id="slider-freq" min="100" max="1000" step="20" value="440" class="w-full">
-                    <div class="flex justify-between text-[10px] text-slate-500">
-                        <span>Âm trầm (100 Hz)</span>
-                        <span>Âm bổng (1000 Hz)</span>
-                    </div>
-                </div>
-
-                <!-- Amplitude A -->
-                <div class="space-y-1">
-                    <div class="flex justify-between text-xs">
-                        <span class="text-slate-300 font-medium">Cường độ / Biên độ âm (A)</span>
-                        <span id="disp-amp" class="font-mono font-bold text-orange-400">75 %</span>
-                    </div>
-                    <input type="range" id="slider-amp" min="15" max="100" step="5" value="75" class="w-full">
-                    <div class="flex justify-between text-[10px] text-slate-500">
-                        <span>Nói thầm (Nhỏ)</span>
-                        <span>Nói to (Mạnh)</span>
-                    </div>
-                </div>
-
-                <!-- Slow-motion Speed -->
-                <div class="space-y-1 bg-cyan-950/30 p-2.5 rounded-xl border border-cyan-500/25">
-                    <div class="flex justify-between text-xs">
-                        <span class="text-cyan-300 font-medium">Tốc độ mô phỏng (Slow-motion)</span>
-                        <span id="disp-speed" class="font-mono font-bold text-cyan-400">0.45 Hz</span>
-                    </div>
-                    <input type="range" id="slider-speed" min="0.10" max="1.20" step="0.05" value="0.45" class="w-full">
-                    <p class="text-[10px] text-slate-400 leading-tight">
-                        Làm chậm chuyển động tịnh tiến của màng rung & cuộn dây để quan sát rõ sự đổi chiều dòng cảm ứng.
-                    </p>
-                </div>
-
-                <!-- Step-by-step Phase Indicator -->
-                <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-800 space-y-1.5 text-[11px]">
-                    <div class="font-semibold text-slate-300 flex items-center justify-between">
-                        <span>Diễn biến vật lý tức thời:</span>
-                        <span id="phase-tag" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">PHA NÉN KHÍ</span>
-                    </div>
-                    <p id="phase-desc" class="text-slate-400 leading-relaxed">
-                        Sóng âm đẩy màng rung (2) và cuộn dây (3) tiến sâu vào nam châm (4) → Từ thông tăng → Sinh dòng cảm ứng chiều (+).
-                    </p>
-                </div>
-
-                <!-- Legend matching diagram numbers 1..4 -->
-                <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-800 space-y-1 text-[11px]">
-                    <div class="font-semibold text-slate-300">Chú thích cấu tạo trên sơ đồ:</div>
-                    <div class="flex items-center gap-2 text-slate-400">
-                        <span class="w-4 h-4 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center justify-center text-[10px] font-bold shrink-0">1</span>
-                        <span>Sóng âm tới (Dao động dọc nén - giãn)</span>
-                    </div>
-                    <div class="flex items-center gap-2 text-slate-400">
-                        <span class="w-4 h-4 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40 flex items-center justify-center text-[10px] font-bold shrink-0">2</span>
-                        <span>Màng rung đàn hồi (Diaphragm)</span>
-                    </div>
-                    <div class="flex items-center gap-2 text-slate-400">
-                        <span class="w-4 h-4 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 flex items-center justify-center text-[10px] font-bold shrink-0">3</span>
-                        <span>Cuộn dây đồng động (Voice coil)</span>
-                    </div>
-                    <div class="flex items-center gap-2 text-slate-400">
-                        <span class="w-4 h-4 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center justify-center text-[10px] font-bold shrink-0">4</span>
-                        <span>Nam châm vĩnh cửu (Permanent magnet)</span>
-                    </div>
-                </div>
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-name">Li độ <i>x</i>(<i>t</i>)</div>
+              <div id="metric-x" class="metric-val mono" style="color: #22d3ee;">+0.00</div>
             </div>
+            <div class="metric-box">
+              <div class="metric-name">Suất điện động <i>e</i>(<i>t</i>)</div>
+              <div id="metric-e" class="metric-val mono" style="color: #fb923c;">+0.00 mV</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-name">Tần số <i>f</i></div>
+              <div id="metric-f" class="metric-val mono" style="color: #a78bfa;">440 Hz</div>
+            </div>
+          </div>
         </div>
+      </aside>
     </main>
 
-    <!-- ======================================================================== -->
-    <!-- TAB 2: PHYSICS THEORY & GUIDED EXPERIMENTS WORKSPACE                     -->
-    <!-- ======================================================================== -->
-    <section id="tab-content-theory" class="hidden flex-1 w-full overflow-y-auto bg-slate-950/95 p-4 sm:p-8 theory-selectable">
-        <div class="max-w-4xl mx-auto space-y-6 pb-12">
-            
-            <!-- Banner Header -->
-            <div class="glass-panel rounded-2xl p-6 border border-cyan-500/30 shadow-xl">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Vật lý Lớp 12 • Hiện tượng Cảm ứng điện từ & Ứng dụng</span>
-                        <h2 class="text-2xl font-bold text-white mt-1">Cấu Tạo & Nguyên Lý Hoạt Động Của Micro Điện Động</h2>
-                        <p class="text-sm text-slate-400 mt-1">Cơ chế biến đổi dao động cơ học của sóng âm thành tín hiệu điện xoay chiều.</p>
-                    </div>
-                    <button onclick="switchTab('sim')" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition shrink-0 shadow-lg">
-                        🔬 Quay lại mô phỏng 3D
-                    </button>
-                </div>
-            </div>
-
-            <!-- Section 1: Structure & Energy Transformation -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
-                    <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
-                        <span>1. Cấu tạo chính (Đối chiếu sơ đồ 1–4)</span>
-                    </h3>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        <strong>Micro điện động (Dynamic Microphone)</strong> hoạt động như một <em>máy phát điện xoay chiều mini</em> chạy bằng năng lượng sóng âm, gồm 4 phần chính:
-                    </p>
-                    <ul class="text-sm text-slate-300 space-y-2 list-disc pl-5">
-                        <li>
-                            <strong>(1) Sóng âm tới:</strong> Các lớp không khí nén và giãn xen kẽ lan truyền từ nguồn âm đến đầu thu của micro.
-                        </li>
-                        <li>
-                            <strong>(2) Màng rung (Diaphragm):</strong> Một màng mỏng rất nhẹ, đàn hồi tốt (bằng nhựa Mylar hoặc hợp kim nhôm mỏng), dễ dàng dao động khi chịu áp suất của sóng âm.
-                        </li>
-                        <li>
-                            <strong>(3) Cuộn dây dẫn (Voice coil):</strong> Cuộn dây đồng mảnh gồm $N$ vòng gắn chặt vào mặt sau của màng rung và đặt lồng trong khe từ trường của nam châm.
-                        </li>
-                        <li>
-                            <strong>(4) Nam châm vĩnh cửu:</strong> Gắn cố định vào vỏ micro, tạo ra một từ trường mạnh và đều xuyên qua các vòng dây của cuộn dây.
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
-                    <h3 class="text-base font-bold text-orange-400 flex items-center gap-2">
-                        <span>2. Nguyên lý hoạt động & Chuỗi biến đổi năng lượng</span>
-                    </h3>
-                    <div class="bg-slate-900/90 rounded-xl p-3 border border-slate-800 text-xs sm:text-sm text-center font-medium text-sky-300">
-                        Cơ năng sóng âm $\longrightarrow$ Dao động cơ màng rung & cuộn dây $\longrightarrow$ Biến thiên từ thông $\Phi$ $\longrightarrow$ Dòng điện cảm ứng $i(t)$
-                    </div>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Khi có sóng âm truyền tới, các phần tử không khí nén và giãn tuần hoàn đập vào <strong>màng rung (2)</strong>, làm màng rung dao động cưỡng bức theo đúng tần số $f$ của sóng âm.
-                    </p>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Vì <strong>cuộn dây (3)</strong> gắn liền với màng rung nên nó cũng dao động tịnh tiến ra vào dọc theo trục của <strong>nam châm vĩnh cửu (4)</strong>. Sự dịch chuyển tương đối giữa cuộn dây và nam châm làm <strong>từ thông $\Phi$</strong> gửi qua tiết diện cuộn dây biến thiên tuần hoàn.
-                    </p>
-                    <p class="text-sm text-slate-300 leading-relaxed">
-                        Theo <strong>Định luật cảm ứng điện từ Faraday</strong>, trong cuộn dây xuất hiện một suất điện động cảm ứng biến thiên cùng tần số với sóng âm, tạo ra dòng điện tín hiệu đưa tới bộ khuếch đại (amply) hoặc thiết bị ghi âm.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Section 2: Quantitative Equations & Phase Shift -->
-            <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
-                <h3 class="text-base font-bold text-emerald-400 flex items-center gap-2">
-                    <span>3. Biểu thức định lượng & Mối quan hệ lệch pha $\frac{\pi}{2}$</span>
-                </h3>
-                
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
-                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800">
-                        <div class="text-xs text-slate-400 mb-1">Li độ màng rung & cuộn dây</div>
-                        <div class="text-base font-bold text-cyan-400">$$x(t) = A \cos(\omega t)$$</div>
-                    </div>
-                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800">
-                        <div class="text-xs text-slate-400 mb-1">Vận tốc dao động tức thời</div>
-                        <div class="text-base font-bold text-purple-400">$$v(t) = x'(t) = -\omega A \sin(\omega t)$$</div>
-                    </div>
-                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800">
-                        <div class="text-xs text-slate-400 mb-1">Suất điện động cảm ứng ra</div>
-                        <div class="text-base font-bold text-orange-400">$$e(t) = N B l v(t) = E_0 \sin(\omega t)$$</div>
-                    </div>
-                </div>
-
-                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80 space-y-2 text-sm text-slate-300">
-                    <p>
-                        <strong class="text-orange-300">Tại sao biên độ tín hiệu điện phụ thuộc cả vào độ to và độ cao của âm?</strong><br>
-                        Biên độ suất điện động cảm ứng cực đại là $E_0 = N B l \omega A = 2\pi f N B l A$:
-                        <br>• Khi nói to hơn $\Rightarrow$ Biên độ sóng âm $A$ tăng $\Rightarrow$ $E_0$ tăng (tín hiệu điện mạnh hơn).
-                        <br>• Khi âm có tần số $f$ cao hơn $\Rightarrow$ Tốc độ biến thiên từ thông nhanh hơn $\Rightarrow$ $E_0$ cũng tăng.
-                    </p>
-                    <p>
-                        <strong class="text-cyan-300">Quan sát trên Dao động ký ở Tab 1:</strong>
-                        <br>• Khi màng rung đi đến <strong>vị trí biên</strong> ($x = \pm A$), vận tốc tức thời $v = 0$, từ thông tạm ngừng biến thiên nên suất điện động cảm ứng $e(t) = 0$ (các hạt điện tích dừng lại để chuẩn bị đảo chiều).
-                        <br>• Khi màng rung đi qua <strong>vị trí cân bằng</strong> ($x = 0$), tốc độ $|v|$ đạt cực đại nên $|e(t)| = E_0$ đạt đỉnh và dòng điện cảm ứng chạy mạnh nhất.
-                    </p>
-                </div>
-            </div>
-
-            <!-- Section 3: Guided Virtual Lab Exercises -->
-            <div class="glass-panel rounded-2xl p-6 border border-indigo-500/30 space-y-4">
-                <h3 class="text-base font-bold text-indigo-300 flex items-center gap-2">
-                    <span>4. Gợi ý thực hành kiểm chứng trên Tab 1</span>
-                </h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
-                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2">
-                        <div class="font-bold text-cyan-400">Thí nghiệm 1: Quan sát sự đảo chiều dòng điện</div>
-                        <p class="text-slate-300">Giảm thanh trượt <strong>Tốc độ mô phỏng</strong> xuống <code>0.15 Hz</code>. Quan sát lúc cuộn dây (3) tiến vào nam châm (4) thì các hạt electron chạy một chiều; khi cuộn dây bật lùi ra thì các hạt electron đảo chiều ngược lại.</p>
-                    </div>
-                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2">
-                        <div class="font-bold text-orange-400">Thí nghiệm 2: Kiểm chứng lệch pha $\pi/2$</div>
-                        <p class="text-slate-300">Bấm nút <strong>Tạm dừng</strong> đúng thời điểm đường sóng xanh ngọc $x(t)$ đạt đỉnh trên Dao động ký. Bạn sẽ thấy đường sóng cam $e(t)$ lúc đó cắt đúng trục $0$ ($e = 0$).</p>
-                    </div>
-                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2">
-                        <div class="font-bold text-emerald-400">Thí nghiệm 3: Thử giọng nói thật của bạn</div>
-                        <p class="text-slate-300">Bấm nút <strong>THU MICRO THẬT</strong> trên bảng điều khiển (và cấp quyền micro cho trình duyệt), sau đó nói hoặc huýt sáo để thấy sóng âm thật làm rung màng micro 3D trực tiếp!</p>
-                    </div>
-                </div>
-            </div>
-
+    <!-- TAB 2: PHYSICS PRINCIPLES & FORMULAS (PURE HTML/CSS MATH) -->
+    <section id="tab-theory-panel" class="theory-main" aria-label="Nội dung và nguyên lý vật lý">
+      <div class="theory-container">
+        <div class="panel-card">
+          <h2 style="margin: 0 0 6px; font-size: 20px; color: #f8fafc;">Cấu Tạo &amp; Nguyên Lý Làm Việc Của Micro Điện Động</h2>
+          <p style="margin: 0; font-size: 13.5px; line-height: 1.6; color: #cbd5e1;">
+            Micro điện động (còn gọi là micro cuộn dây chuyển động) hoạt động dựa trên <strong>hiện tượng cảm ứng điện từ</strong>, chuyển hóa dao động cơ học của sóng âm thành tín hiệu điện xoay chiều có cùng tần số với âm thanh đầu vào.
+          </p>
         </div>
+
+        <div class="panel-card">
+          <div class="section-title">1. Cấu tạo cơ bản của Micro điện động</div>
+          <div class="part-grid">
+            <div class="part-item">
+              <span class="part-badge">1. Sóng âm tới</span>
+              <div>Các lớp không khí nén và giãn xen kẽ truyền theo phương ngang, tác dụng lực dao động tuần hoàn lên mặt trước màng rung.</div>
+            </div>
+            <div class="part-item">
+              <span class="part-badge">2. Màng rung (Diaphragm)</span>
+              <div>Màng mỏng, nhẹ và đàn hồi tốt, rung động tịnh tiến (tiến vào / lùi ra) theo nhịp nén - giãn của sóng âm.</div>
+            </div>
+            <div class="part-item">
+              <span class="part-badge">3. Cuộn dây dẫn</span>
+              <div>Cuộn dây đồng mảnh gắn liền với màng rung, chuyển động tịnh tiến qua lại trong khe từ của nam châm vĩnh cửu.</div>
+            </div>
+            <div class="part-item">
+              <span class="part-badge">4. Nam châm vĩnh cửu</span>
+              <div>Tạo từ trường ổn định (từ cực Bắc <b>N</b> sang cực Nam <b>S</b>) để các vòng dây chuyển động cắt qua đường sức từ.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-title">2. Quá trình chuyển hóa năng lượng &amp; Nguyên lý cảm ứng</div>
+          <ul class="theory-list">
+            <li><strong>Chuyển hóa năng lượng:</strong> Cơ năng của sóng âm (dao động không khí) <span style="color:#38bdf8;font-weight:700;">&rarr;</span> Cơ năng dao động tịnh tiến của màng rung và cuộn dây <span style="color:#38bdf8;font-weight:700;">&rarr;</span> Điện năng của dòng điện cảm ứng xoay chiều đưa ra mạch khuếch đại.</li>
+            <li><strong>Biến thiên từ thông:</strong> Khi màng rung và cuộn dây dao động tịnh tiến qua lại, từ thông &Phi; gửi qua cuộn dây biến thiên tuần hoàn theo thời gian.</li>
+            <li><strong>Đảo chiều dòng cảm ứng:</strong> Theo định luật Faraday và quy tắc Lenx, suất điện động cảm ứng <i>e</i>(<i>t</i>) đổi chiều mỗi khi chiều chuyển động (vận tốc <i>v</i>(<i>t</i>)) của cuộn dây đảo chiều.</li>
+          </ul>
+        </div>
+
+        <div class="panel-card">
+          <div class="section-title">3. Công thức suất điện động &amp; Độ lệch pha &pi;/2</div>
+          <div class="formula-strip">
+            <div class="formula-box">
+              <div style="font-size: 11.5px; color: #94a3b8;">Li độ màng rung &amp; cuộn dây</div>
+              <div class="math-expr"><i>x</i>(<i>t</i>) = <i>A</i> sin(2&pi;<i>f</i><i>t</i>)</div>
+              <div style="font-size: 11.5px; color: #67e8f9;">Biên độ <i>A</i> tỉ lệ với cường độ âm</div>
+            </div>
+
+            <div class="formula-box">
+              <div style="font-size: 11.5px; color: #94a3b8;">Vận tốc tức thời của màng rung</div>
+              <div class="math-expr"><i>v</i>(<i>t</i>) = <span style="display:inline-block;vertical-align:middle;line-height:1.15;"><span style="border-bottom:1px solid #94a3b8;display:block;">d<i>x</i></span><span>d<i>t</i></span></span> = 2&pi;<i>fA</i> cos(2&pi;<i>f</i><i>t</i>)</div>
+              <div style="font-size: 11.5px; color: #c4b5fd;">Sớm pha &pi;/2 so với li độ <i>x</i>(<i>t</i>)</div>
+            </div>
+
+            <div class="formula-box">
+              <div style="font-size: 11.5px; color: #94a3b8;">Suất điện động cảm ứng đầu ra</div>
+              <div class="math-expr"><i>e</i>(<i>t</i>) = &minus;<i>N</i> <span style="display:inline-block;vertical-align:middle;line-height:1.15;"><span style="border-bottom:1px solid #94a3b8;display:block;">d&Phi;</span><span>d<i>t</i></span></span> = <i>E</i><span class="math-sub">0</span> cos(2&pi;<i>f</i><i>t</i>)</div>
+              <div style="font-size: 11.5px; color: #fdba74;"><i>E</i><span class="math-sub">0</span> = 2&pi;<i>fNBlA</i> • Lệch pha &pi;/2 với <i>x</i>(<i>t</i>)</div>
+            </div>
+          </div>
+
+          <p style="margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: #cbd5e1;">
+            <strong>Ý nghĩa trên dao động ký 2 kênh:</strong> Khi màng rung ở <em>vị trí biên</em> (<i>x</i> = &plusmn;<i>A</i>), vận tốc <i>v</i>(<i>t</i>) = 0 nên suất điện động <i>e</i>(<i>t</i>) = 0. Khi màng rung đi qua <em>vị trí cân bằng</em> (<i>x</i> = 0), tốc độ |<i>v</i>(<i>t</i>)| cực đại nên |<i>e</i>(<i>t</i>)| đạt cực đại (<i>E</i><span class="math-sub">0</span>). Cả hai đường sóng đều có cùng tần số <i>f</i> của sóng âm.
+          </p>
+        </div>
+      </div>
     </section>
+  </div>
 
-    <script>
-        /**
-         * ============================================================================
-         * 1. STATE & SIMULATION PARAMETERS
-         * ============================================================================
-         */
-        const state = {
-            activeTab: 'sim',
-            freq: 440,            // Sound frequency (Hz)
-            amplitude: 0.75,      // Normalized sound amplitude (0.15 .. 1.0)
-            visSpeed: 0.45,       // Slow-motion visual frequency (Hz)
-            isPlaying: true,      // Play / Pause toggle
-            showLabels: true,     // Show 3D annotations (1..4)
-            phase: 0,             // Visual oscillation phase
-            oscPhase: 0,          // Oscilloscope wave phase
-            useRealMic: false,    // Real microphone input mode
-            micLevel: 0,          // Smoothed real mic RMS level (0..1)
-            micWaveBuffer: null,  // Time-domain samples from Web Audio API
-            panelCollapsed: false
-        };
+  <script>
+    (function () {
+      "use strict";
 
-        let audioCtx = null;
-        let analyser = null;
-        let micStream = null;
+      // =========================================================================
+      // 1. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        activeTab: "sim",
+        freq: 440,          // Sound frequency (Hz)
+        amplitudePct: 75,   // Vibration amplitude percentage (15..100)
+        simSpeed: 0.45,     // Slow-motion visual cycle rate (Hz)
+        slowMode: true,     // Slow vs normal visual speed toggle
+        paused: false,      // Pause / resume animation
+        showLabels: true,   // Show 3D callout pills (1..4)
+        phase: 0            // Continuous phase angle (rad)
+      };
 
-        function showToast(msg) {
-            const toast = document.getElementById('toast-msg');
-            toast.textContent = msg;
-            toast.classList.remove('hidden');
-            clearTimeout(toast._timer);
-            toast._timer = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 4200);
+      // =========================================================================
+      // 2. TAB SWITCHING & UI CONTROLS
+      // =========================================================================
+      window.switchTab = function (tab) {
+        state.activeTab = tab === "theory" ? "theory" : "sim";
+        const simPanel = document.getElementById("tab-sim-panel");
+        const theoryPanel = document.getElementById("tab-theory-panel");
+        const btnSim = document.getElementById("tab-sim-btn");
+        const btnTheory = document.getElementById("tab-theory-btn");
+
+        if (state.activeTab === "sim") {
+          simPanel.classList.remove("hidden-tab");
+          theoryPanel.classList.remove("visible");
+          btnSim.classList.add("active");
+          btnTheory.classList.remove("active");
+          resizeAll();
+        } else {
+          simPanel.classList.add("hidden-tab");
+          theoryPanel.classList.add("visible");
+          btnTheory.classList.add("active");
+          btnSim.classList.remove("active");
+        }
+      };
+
+      window.toggleLabels = function () {
+        state.showLabels = !state.showLabels;
+        const btn = document.getElementById("btn-labels");
+        const layer = document.getElementById("callout-layer");
+        btn.textContent = state.showLabels ? "Nhãn (1-4): Bật" : "Nhãn (1-4): Tắt";
+        btn.classList.toggle("active-toggle", state.showLabels);
+        layer.style.display = state.showLabels ? "block" : "none";
+      };
+
+      window.togglePause = function () {
+        state.paused = !state.paused;
+        const btn = document.getElementById("btn-pause");
+        btn.textContent = state.paused ? "Chạy lại" : "Tạm dừng";
+        btn.classList.toggle("paused-toggle", state.paused);
+      };
+
+      window.toggleSpeedMode = function () {
+        state.slowMode = !state.slowMode;
+        const slider = document.getElementById("slider-speed");
+        const btn = document.getElementById("btn-speed-mode");
+        if (state.slowMode) {
+          state.simSpeed = 0.45;
+          slider.value = "0.45";
+          btn.textContent = "Chế độ: Chậm";
+          btn.classList.add("active-toggle");
+        } else {
+          state.simSpeed = 1.15;
+          slider.value = "1.15";
+          btn.textContent = "Chế độ: Bình thường";
+          btn.classList.remove("active-toggle");
+        }
+        syncLabels();
+      };
+
+      function syncLabels() {
+        document.getElementById("val-freq").textContent = state.freq + " Hz";
+        document.getElementById("val-amp").textContent = state.amplitudePct + "%";
+        document.getElementById("val-speed").textContent = state.simSpeed.toFixed(2) + " Hz";
+        document.getElementById("metric-f").textContent = state.freq + " Hz";
+      }
+
+      document.getElementById("slider-freq").addEventListener("input", function (e) {
+        state.freq = Number(e.target.value) || 440;
+        syncLabels();
+      });
+
+      document.getElementById("slider-amp").addEventListener("input", function (e) {
+        state.amplitudePct = Number(e.target.value) || 75;
+        syncLabels();
+      });
+
+      document.getElementById("slider-speed").addEventListener("input", function (e) {
+        state.simSpeed = Number(e.target.value) || 0.45;
+        state.slowMode = state.simSpeed <= 0.65;
+        const btn = document.getElementById("btn-speed-mode");
+        btn.textContent = state.slowMode ? "Chế độ: Chậm" : "Chế độ: Bình thường";
+        btn.classList.toggle("active-toggle", state.slowMode);
+        syncLabels();
+      });
+
+      syncLabels();
+
+      // =========================================================================
+      // 3. THREE.JS 3D DYNAMIC MICROPHONE SCENE
+      // =========================================================================
+      let scene = null;
+      let camera = null;
+      let renderer = null;
+      let micGroup = null;
+      let movingGroup = null;
+      let diaphragmMesh = null;
+      let waveFronts = [];
+      let topLeadCurve = null;
+      let botLeadCurve = null;
+      let topCharges = [];
+      let botCharges = [];
+      let currentArrowTop = null;
+      let currentArrowBot = null;
+      let threeReady = false;
+
+      // Orbit interaction state (works cleanly without external OrbitControls dependency)
+      let camYaw = 0.0;
+      let camPitch = 0.14;
+      let camDistance = 10.6;
+      let camTarget = new THREE.Vector3(0.1, 0.0, 0.0);
+      let isDragging = false;
+      let dragButton = 0;
+      let prevPointer = { x: 0, y: 0 };
+
+      const cameraPresets = {
+        cross: { yaw: 0.0, pitch: 0.08, dist: 10.6, target: [0.1, 0.0, 0.0] },
+        iso:   { yaw: -0.52, pitch: 0.34, dist: 11.2, target: [0.15, 0.0, 0.0] },
+        coil:  { yaw: -0.22, pitch: 0.20, dist: 6.2,  target: [-0.25, 0.0, 0.0] }
+      };
+
+      window.setCameraPreset = function (name) {
+        const p = cameraPresets[name];
+        if (!p) return;
+        camYaw = p.yaw;
+        camPitch = p.pitch;
+        camDistance = p.dist;
+        camTarget.set(p.target[0], p.target[1], p.target[2]);
+        updateCameraTransform();
+      };
+
+      function updateCameraTransform() {
+        if (!camera) return;
+        const cosP = Math.cos(camPitch);
+        const x = camTarget.x + camDistance * cosP * Math.sin(camYaw);
+        const y = camTarget.y + camDistance * Math.sin(camPitch);
+        const z = camTarget.z + camDistance * cosP * Math.cos(camYaw);
+        camera.position.set(x, y, z);
+        camera.lookAt(camTarget);
+      }
+
+      function initThreeScene() {
+        if (threeReady || !window.THREE) return;
+        const wrap = document.getElementById("three-canvas-wrap");
+        const fallback = document.getElementById("webgl-fallback");
+
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setClearColor(0x060a12, 1);
+          wrap.innerHTML = "";
+          wrap.appendChild(renderer.domElement);
+        } catch (err) {
+          fallback.style.display = "flex";
+          return;
         }
 
-        /**
-         * ============================================================================
-         * 2. TAB SWITCHING LOGIC
-         * ============================================================================
-         */
-        function switchTab(tabName) {
-            state.activeTab = tabName;
-            const simView = document.getElementById('tab-content-sim');
-            const theoryView = document.getElementById('tab-content-theory');
-            const btnSim = document.getElementById('tab-btn-sim');
-            const btnTheory = document.getElementById('tab-btn-theory');
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+        updateCameraTransform();
 
-            if (tabName === 'sim') {
-                simView.classList.remove('hidden');
-                theoryView.classList.add('hidden');
-                btnSim.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-cyan-600 text-white shadow-md';
-                btnTheory.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200';
-                onWindowResize();
-                resizeOscCanvas();
-            } else {
-                simView.classList.add('hidden');
-                theoryView.classList.remove('hidden');
-                btnTheory.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-cyan-600 text-white shadow-md';
-                btnSim.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200';
-                if (window.MathJax && window.MathJax.typesetPromise) {
-                    window.MathJax.typesetPromise();
-                }
+        // Lighting
+        const ambient = new THREE.AmbientLight(0xdbeafe, 0.75);
+        scene.add(ambient);
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.1);
+        dirLight1.position.set(4, 7, 9);
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.55);
+        dirLight2.position.set(-6, -4, 5);
+        scene.add(dirLight2);
+
+        // Subtle floor grid
+        const grid = new THREE.GridHelper(22, 22, 0x1e293b, 0x0f172a);
+        grid.position.y = -2.35;
+        scene.add(grid);
+
+        micGroup = new THREE.Group();
+        scene.add(micGroup);
+
+        // 1. Cutaway Microphone Outer Casing (Vỏ micro cắt nửa để nhìn rõ bên trong)
+        const shellMat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          metalness: 0.72,
+          roughness: 0.35,
+          side: THREE.DoubleSide
+        });
+        const shellGeo = new THREE.CylinderGeometry(1.38, 1.24, 3.5, 36, 1, true, Math.PI * 0.55, Math.PI * 0.9);
+        shellGeo.rotateZ(-Math.PI / 2);
+        const shellMesh = new THREE.Mesh(shellGeo, shellMat);
+        shellMesh.position.set(0.75, 0, 0);
+        micGroup.add(shellMesh);
+
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+        const topRim = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.12, 0.12), rimMat);
+        topRim.position.set(0.75, 1.28, 0);
+        micGroup.add(topRim);
+
+        const botRim = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.12, 0.12), rimMat);
+        botRim.position.set(0.75, -1.28, 0);
+        micGroup.add(botRim);
+
+        // 2. Permanent Two-Pole Magnet (Nam châm vĩnh cửu Đỏ = N, Xanh = S)
+        const northMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.55, roughness: 0.3 });
+        const southMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.55, roughness: 0.3 });
+
+        const northGeo = new THREE.CylinderGeometry(0.54, 0.54, 1.05, 32);
+        northGeo.rotateZ(-Math.PI / 2);
+        const northMesh = new THREE.Mesh(northGeo, northMat);
+        northMesh.position.set(0.45, 0, 0);
+        micGroup.add(northMesh);
+
+        const southGeo = new THREE.CylinderGeometry(0.54, 0.54, 1.05, 32);
+        southGeo.rotateZ(-Math.PI / 2);
+        const southMesh = new THREE.Mesh(southGeo, southMat);
+        southMesh.position.set(1.50, 0, 0);
+        micGroup.add(southMesh);
+
+        // Soft curved magnetic field lines arching around the poles
+        const fieldMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 });
+        const loopRadii = [0.78, 0.98, 1.16];
+        const loopPhis = [0, Math.PI * 0.72, Math.PI * 1.28];
+
+        loopRadii.forEach(function (rMax, rIdx) {
+          loopPhis.forEach(function (phi) {
+            const pts = [];
+            for (let i = 0; i <= 48; i++) {
+              const t = (i / 48) * Math.PI * 2;
+              const x = 0.98 - Math.cos(t) * (0.95 + rIdx * 0.08);
+              const rad = 0.24 + Math.abs(Math.sin(t)) * (rMax - 0.24);
+              const y = Math.cos(phi) * rad;
+              const z = Math.sin(phi) * rad;
+              pts.push(new THREE.Vector3(x, y, z));
             }
-        }
-
-        /**
-         * ============================================================================
-         * 3. THREE.JS 3D SCENE SETUP (DYNAMIC MICROPHONE CUTAWAY)
-         * ============================================================================
-         */
-        const container = document.getElementById('canvas-container');
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x090d16);
-        scene.fog = new THREE.FogExp2(0x090d16, 0.022);
-
-        const camera = new THREE.PerspectiveCamera(40, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
-        // Default cross-section view matching the physics textbook diagram
-        const camPresets = {
-            crossSection: { pos: new THREE.Vector3(-0.2, 0.3, 10.5), target: new THREE.Vector3(-0.2, 0.1, 0) },
-            perspective:  { pos: new THREE.Vector3(-3.8, 3.4, 8.8),  target: new THREE.Vector3(0.0, 0.1, 0) },
-            closeup:      { pos: new THREE.Vector3(-1.4, 1.5, 5.2),  target: new THREE.Vector3(-0.3, 0.1, 0) }
-        };
-
-        camera.position.copy(camPresets.crossSection.pos);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setSize(container.clientWidth, container.clientHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.15;
-        container.appendChild(renderer.domElement);
-
-        const controls = new THREE.OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.06;
-        controls.minDistance = 4.0;
-        controls.maxDistance = 20.0;
-        controls.target.copy(camPresets.crossSection.target);
-
-        function setCameraView(presetName) {
-            const p = camPresets[presetName];
-            if (!p) return;
-            camera.position.copy(p.pos);
-            controls.target.copy(p.target);
-            controls.update();
-        }
-
-        // Studio Lighting
-        const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.7);
-        scene.add(ambientLight);
-
-        const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-        keyLight.position.set(4, 10, 8);
-        keyLight.castShadow = true;
-        scene.add(keyLight);
-
-        const rimLight = new THREE.DirectionalLight(0x22d3ee, 0.55);
-        rimLight.position.set(-7, -4, 6);
-        scene.add(rimLight);
-
-        // Subtle Reference Grid Floor
-        const gridHelper = new THREE.GridHelper(26, 26, 0x1e293b, 0x111827);
-        gridHelper.position.y = -2.3;
-        scene.add(gridHelper);
-
-        /**
-         * ============================================================================
-         * 4. BUILD 3D DYNAMIC MICROPHONE COMPONENTS (MATCHING DIAGRAM 1 -> 2 -> 3 -> 4)
-         * ============================================================================
-         */
-        const micRoot = new THREE.Group();
-        micRoot.position.set(0.2, 0.1, 0);
-        scene.add(micRoot);
-
-        // --- A. Cutaway Microphone Housing (Vỏ micro cắt bổ nửa giống khung đen hình mẫu) ---
-        // Create a half-cylinder cutaway shell along the X axis so the interior is 100% visible
-        const housingGroup = new THREE.Group();
-        micRoot.add(housingGroup);
-
-        const housingMat = new THREE.MeshStandardMaterial({
-            color: 0x1e293b,
-            metalness: 0.75,
-            roughness: 0.35,
-            side: THREE.DoubleSide
+            const curve = new THREE.CatmullRomCurve3(pts, true);
+            const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(64));
+            micGroup.add(new THREE.Line(geo, fieldMat));
+          });
         });
 
-        // Back half of cylindrical casing (theta from PI/2 to 3*PI/2 in YZ plane)
-        const casingGeo = new THREE.CylinderGeometry(1.42, 1.25, 3.8, 36, 1, true, Math.PI * 0.52, Math.PI * 0.96);
-        casingGeo.rotateZ(-Math.PI / 2); // Align cylinder along X-axis
-        const casingMesh = new THREE.Mesh(casingGeo, housingMat);
-        casingMesh.position.set(0.65, 0, 0);
-        housingGroup.add(casingMesh);
+        // 3. Moving Assembly: Elastic Diaphragm (#2) + Copper Voice Coil (#3)
+        movingGroup = new THREE.Group();
+        movingGroup.position.set(-0.92, 0, 0);
+        micGroup.add(movingGroup);
 
-        // Cutaway rim highlight (Top & Bottom cross-section walls matching the thick black silhouette in reference image)
-        const wallMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.5 });
-        const topWall = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.14, 0.12), wallMat);
-        topWall.position.set(0.65, 1.33, 0);
-        topWall.rotation.z = -0.044;
-        housingGroup.add(topWall);
-
-        const bottomWall = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.14, 0.12), wallMat);
-        bottomWall.position.set(0.65, -1.33, 0);
-        bottomWall.rotation.z = 0.044;
-        housingGroup.add(bottomWall);
-
-        // Rear end-cap cutaway
-        const rearCapGeo = new THREE.CylinderGeometry(1.25, 1.25, 0.14, 32, 1, false, Math.PI * 0.52, Math.PI * 0.96);
-        rearCapGeo.rotateZ(-Math.PI / 2);
-        const rearCap = new THREE.Mesh(rearCapGeo, wallMat);
-        rearCap.position.set(2.52, 0, 0);
-        housingGroup.add(rearCap);
-
-        // --- B. Component 4: Permanent Magnet (Nam châm vĩnh cửu lõi trụ & cực từ) ---
-        // Positioned centrally from x = -0.1 to x = +2.05
-        const magnetGroup = new THREE.Group();
-        micRoot.add(magnetGroup);
-
-        // Central cylindrical core magnet (Silver-blue metallic cylinder matching #4 in diagram)
-        const coreMagnetMat = new THREE.MeshStandardMaterial({
-            color: 0x94a3b8,
-            metalness: 0.85,
-            roughness: 0.22
-        });
-        const coreMagnetGeo = new THREE.CylinderGeometry(0.54, 0.54, 2.15, 32);
-        coreMagnetGeo.rotateZ(-Math.PI / 2);
-        const coreMagnetMesh = new THREE.Mesh(coreMagnetGeo, coreMagnetMat);
-        coreMagnetMesh.position.set(0.95, 0, 0);
-        magnetGroup.add(coreMagnetMesh);
-
-        // Subtle North (Red) and South (Blue) pole indicators on the magnet ends
-        const northCapGeo = new THREE.CylinderGeometry(0.545, 0.545, 0.28, 32);
-        northCapGeo.rotateZ(-Math.PI / 2);
-        const northCap = new THREE.Mesh(northCapGeo, new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.6, roughness: 0.3 }));
-        northCap.position.set(0.0, 0, 0);
-        magnetGroup.add(northCap);
-
-        const southCapGeo = new THREE.CylinderGeometry(0.545, 0.545, 0.28, 32);
-        southCapGeo.rotateZ(-Math.PI / 2);
-        const southCap = new THREE.Mesh(southCapGeo, new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.6, roughness: 0.3 }));
-        southCap.position.set(1.9, 0, 0);
-        magnetGroup.add(southCap);
-
-        // Delicate, Curved Magnetic Field Lines (Đường sức từ mảnh, cong mềm mại quanh nam châm)
-        const magFieldGroup = new THREE.Group();
-        micRoot.add(magFieldGroup);
-
-        const fieldCurves = [];
-        const fieldBeads = [];
-        const beadGeo = new THREE.ConeGeometry(0.036, 0.11, 8);
-
-        // Generate 12 graceful closed magnetic flux loops arching from N-pole (x=0.0) to S-pole (x=1.9)
-        const radialHeights = [0.76, 0.96, 1.14];
-        const angles = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]; // Top, Front, Bottom, Back
-
-        radialHeights.forEach((rMax, rIdx) => {
-            angles.forEach((phi, aIdx) => {
-                // Only show top, bottom, and back loops clearly so front cutaway isn't cluttered
-                if (aIdx === 1 && rIdx > 0) return;
-
-                const pts = [];
-                const numPts = 40;
-                for (let i = 0; i <= numPts; i++) {
-                    const t = i / numPts;
-                    const theta = t * Math.PI * 2;
-                    // Smooth elliptical/teardrop magnetic loop around the magnet
-                    const x = 0.95 - Math.cos(theta) * (1.18 + rIdx * 0.12);
-                    const radial = 0.28 + Math.abs(Math.sin(theta)) * (rMax - 0.28);
-                    const y = Math.cos(phi) * radial;
-                    const z = Math.sin(phi) * radial;
-                    pts.push(new THREE.Vector3(x, y, z));
-                }
-                const curve = new THREE.CatmullRomCurve3(pts, true);
-                const tubeGeo = new THREE.TubeGeometry(curve, 72, 0.0085, 6, true);
-                const tubeMat = new THREE.MeshBasicMaterial({
-                    color: 0x38bdf8,
-                    transparent: true,
-                    opacity: aIdx === 1 ? 0.18 : 0.36,
-                    blending: THREE.AdditiveBlending,
-                    depthWrite: false
-                });
-                magFieldGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
-
-                // Add small static directional arrows showing N -> S outside the magnet
-                if (aIdx === 0 || aIdx === 2) {
-                    [0.25, 0.75].forEach((uPos) => {
-                        const arrowMat = new THREE.MeshBasicMaterial({
-                            color: 0x7dd3fc,
-                            transparent: true,
-                            opacity: 0.65
-                        });
-                        const arrow = new THREE.Mesh(beadGeo, arrowMat);
-                        const pt = curve.getPointAt(uPos);
-                        const tan = curve.getTangentAt(uPos);
-                        arrow.position.copy(pt);
-                        const angleZ = Math.atan2(tan.y, tan.x) - Math.PI / 2;
-                        arrow.rotation.set(0, 0, angleZ);
-                        magFieldGroup.add(arrow);
-                    });
-                }
-            });
-        });
-
-        // --- C. Moving Assembly: Diaphragm (#2) + Voice Coil (#3) ---
-        // Moves horizontally along X-axis in response to sound waves
-        const movingAssembly = new THREE.Group();
-        movingAssembly.position.set(-0.95, 0, 0); // Equilibrium X position
-        micRoot.add(movingAssembly);
-
-        // Component 2: Blue Elastic Diaphragm (Màng rung màu xanh dương giống hình mẫu)
         const diaphragmMat = new THREE.MeshStandardMaterial({
-            color: 0x2563eb,
-            emissive: 0x1d4ed8,
-            emissiveIntensity: 0.25,
-            metalness: 0.3,
-            roughness: 0.35
+          color: 0x0ea5e9,
+          emissive: 0x0369a1,
+          emissiveIntensity: 0.28,
+          metalness: 0.25,
+          roughness: 0.35
         });
-        const diaphragmGeo = new THREE.CylinderGeometry(1.18, 1.18, 0.07, 40);
+        const diaphragmGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.08, 40);
         diaphragmGeo.rotateZ(-Math.PI / 2);
-        const diaphragmMesh = new THREE.Mesh(diaphragmGeo, diaphragmMat);
-        diaphragmMesh.position.set(0, 0, 0);
-        movingAssembly.add(diaphragmMesh);
+        diaphragmMesh = new THREE.Mesh(diaphragmGeo, diaphragmMat);
+        movingGroup.add(diaphragmMesh);
 
-        // Outer suspension surround ring for diaphragm
-        const surroundGeo = new THREE.TorusGeometry(1.18, 0.045, 12, 40);
-        surroundGeo.rotateY(Math.PI / 2);
-        const surroundMesh = new THREE.Mesh(surroundGeo, new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 }));
-        movingAssembly.add(surroundMesh);
+        // Suspension ring around diaphragm edge
+        const suspGeo = new THREE.TorusGeometry(1.16, 0.04, 12, 40);
+        suspGeo.rotateY(Math.PI / 2);
+        const suspMesh = new THREE.Mesh(suspGeo, new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.4 }));
+        movingGroup.add(suspMesh);
 
-        // Component 3: Copper Voice Coil (Cuộn dây đồng nhiều vòng gắn sau màng rung, lồng quanh đầu nam châm)
-        const coilFormerMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
-        const coilFormerGeo = new THREE.CylinderGeometry(0.60, 0.60, 1.05, 32, 1, true);
+        // Copper voice coil turns sliding over the magnet pole gap
+        const coilFormerGeo = new THREE.CylinderGeometry(0.60, 0.60, 0.92, 32, 1, true);
         coilFormerGeo.rotateZ(-Math.PI / 2);
-        const coilFormer = new THREE.Mesh(coilFormerGeo, coilFormerMat);
-        coilFormer.position.set(0.55, 0, 0);
-        movingAssembly.add(coilFormer);
+        const coilFormer = new THREE.Mesh(
+          coilFormerGeo,
+          new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7, side: THREE.DoubleSide })
+        );
+        coilFormer.position.set(0.52, 0, 0);
+        movingGroup.add(coilFormer);
 
-        const copperWireMat = new THREE.MeshStandardMaterial({
-            color: 0xd97706,
-            metalness: 0.88,
-            roughness: 0.2
+        const copperMat = new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          emissive: 0x78350f,
+          emissiveIntensity: 0.35,
+          metalness: 0.85,
+          roughness: 0.22
+        });
+        const turnCount = 14;
+        for (let i = 0; i < turnCount; i++) {
+          const tx = 0.12 + (i / (turnCount - 1)) * 0.80;
+          const turnGeo = new THREE.TorusGeometry(0.625, 0.025, 10, 36);
+          turnGeo.rotateY(Math.PI / 2);
+          const turnMesh = new THREE.Mesh(turnGeo, copperMat);
+          turnMesh.position.set(tx, 0, 0);
+          movingGroup.add(turnMesh);
+        }
+
+        // 4. Output Signal Wires & Alternating Current Charge Carriers + Arrows
+        topLeadCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.85, 0.63, 0.05),
+          new THREE.Vector3(-0.45, 0.92, 0.05),
+          new THREE.Vector3(3.15, 0.92, 0.05)
+        ]);
+        botLeadCurve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-0.85, -0.63, 0.05),
+          new THREE.Vector3(-0.45, -0.92, 0.05),
+          new THREE.Vector3(3.15, -0.92, 0.05)
+        ]);
+
+        const wireMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.75, roughness: 0.3 });
+        micGroup.add(new THREE.Mesh(new THREE.TubeGeometry(topLeadCurve, 24, 0.025, 8, false), wireMat));
+        micGroup.add(new THREE.Mesh(new THREE.TubeGeometry(botLeadCurve, 24, 0.025, 8, false), wireMat));
+
+        const chargeGeo = new THREE.SphereGeometry(0.058, 10, 10);
+        for (let i = 0; i < 8; i++) {
+          const mTop = new THREE.Mesh(chargeGeo, new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          micGroup.add(mTop);
+          topCharges.push({ mesh: mTop, t: i / 8 });
+
+          const mBot = new THREE.Mesh(chargeGeo, new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          micGroup.add(mBot);
+          botCharges.push({ mesh: mBot, t: i / 8 });
+        }
+
+        const arrowGeo = new THREE.ConeGeometry(0.085, 0.22, 12);
+        currentArrowTop = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        currentArrowBot = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xfbbf24 }));
+        micGroup.add(currentArrowTop);
+        micGroup.add(currentArrowBot);
+
+        // 5. Incoming Curved Sound Wavefronts (#1) + Sound Propagation Arrow
+        waveFronts = [];
+        for (let w = 0; w < 4; w++) {
+          const arcPts = [];
+          const arcRadius = 1.55;
+          const span = 0.68;
+          for (let k = 0; k <= 24; k++) {
+            const a = -span + (k / 24) * (2 * span);
+            const wx = -Math.cos(a) * arcRadius + arcRadius * 0.45;
+            const wy = Math.sin(a) * arcRadius;
+            arcPts.push(new THREE.Vector3(wx, wy, 0));
+          }
+          const arcCurve = new THREE.CatmullRomCurve3(arcPts);
+          const wGeo = new THREE.TubeGeometry(arcCurve, 28, 0.048, 8, false);
+          const wMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 });
+          const wMesh = new THREE.Mesh(wGeo, wMat);
+          micGroup.add(wMesh);
+          waveFronts.push({ mesh: wMesh, mat: wMat, offset: w / 4 });
+        }
+
+        const soundShaft = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.032, 0.032, 1.35, 10).rotateZ(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+        );
+        soundShaft.position.set(-2.55, 0, 0);
+        micGroup.add(soundShaft);
+
+        const soundTip = new THREE.Mesh(
+          new THREE.ConeGeometry(0.11, 0.26, 12).rotateZ(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+        );
+        soundTip.position.set(-1.82, 0, 0);
+        micGroup.add(soundTip);
+
+        // Pointer drag handlers for 3D camera rotation & pan
+        const dom = renderer.domElement;
+        dom.addEventListener("pointerdown", function (e) {
+          isDragging = true;
+          dragButton = e.button;
+          prevPointer.x = e.clientX;
+          prevPointer.y = e.clientY;
         });
 
-        const numTurns = 18;
-        const coilLength = 0.96;
-        for (let i = 0; i < numTurns; i++) {
-            const xOffset = 0.08 + (i / (numTurns - 1)) * coilLength;
-            const turnGeo = new THREE.TorusGeometry(0.625, 0.026, 10, 36);
-            turnGeo.rotateY(Math.PI / 2);
-            const turnMesh = new THREE.Mesh(turnGeo, copperWireMat);
-            turnMesh.position.set(xOffset, 0, 0);
-            movingAssembly.add(turnMesh);
+        window.addEventListener("pointerup", function () {
+          isDragging = false;
+        });
+
+        window.addEventListener("pointermove", function (e) {
+          if (!isDragging || state.activeTab !== "sim") return;
+          const dx = e.clientX - prevPointer.x;
+          const dy = e.clientY - prevPointer.y;
+          prevPointer.x = e.clientX;
+          prevPointer.y = e.clientY;
+
+          if (dragButton === 2 || e.shiftKey) {
+            camTarget.x -= dx * 0.008;
+            camTarget.y += dy * 0.008;
+          } else {
+            camYaw -= dx * 0.007;
+            camPitch = Math.max(-1.15, Math.min(1.15, camPitch + dy * 0.007));
+          }
+          updateCameraTransform();
+        });
+
+        dom.addEventListener("contextmenu", function (e) {
+          e.preventDefault();
+        });
+
+        dom.addEventListener("wheel", function (e) {
+          if (state.activeTab !== "sim") return;
+          e.preventDefault();
+          camDistance = Math.max(4.5, Math.min(18.0, camDistance + e.deltaY * 0.006));
+          updateCameraTransform();
+        }, { passive: false });
+
+        threeReady = true;
+        resizeAll();
+      }
+
+      // Project a 3D point to clamped 2D coordinates inside the stage card
+      function updateCalloutPill(el, worldVec, stageW, stageH) {
+        if (!el || !camera || stageW <= 0 || stageH <= 0) return;
+        const proj = worldVec.clone().project(camera);
+        if (proj.z > 1) {
+          el.style.transform = "translate(-9999px, -9999px)";
+          return;
+        }
+        const rawX = (proj.x * 0.5 + 0.5) * stageW;
+        const rawY = (-proj.y * 0.5 + 0.5) * stageH;
+        const padX = 12;
+        const padY = 10;
+        const pillW = el.offsetWidth || 120;
+        const pillH = el.offsetHeight || 26;
+        const clampedX = Math.max(padX, Math.min(stageW - pillW - padX, rawX - pillW * 0.5));
+        const clampedY = Math.max(padY, Math.min(stageH - pillH - padY, rawY - pillH * 0.5));
+        el.style.transform = "translate(" + Math.round(clampedX) + "px, " + Math.round(clampedY) + "px)";
+      }
+
+      function updateCalloutPositions(dispNorm) {
+        if (!state.showLabels || !threeReady) return;
+        const card = document.getElementById("stage-card");
+        const w = card.clientWidth;
+        const h = card.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        const diaphragmX = -0.92 + dispNorm * 0.34;
+        updateCalloutPill(document.getElementById("callout-1"), new THREE.Vector3(-2.55, 1.35, 0), w, h);
+        updateCalloutPill(document.getElementById("callout-2"), new THREE.Vector3(diaphragmX, 1.45, 0), w, h);
+        updateCalloutPill(document.getElementById("callout-3"), new THREE.Vector3(diaphragmX + 0.45, -1.35, 0), w, h);
+        updateCalloutPill(document.getElementById("callout-4"), new THREE.Vector3(1.15, -1.45, 0), w, h);
+      }
+
+      // =========================================================================
+      // 4. 2-CHANNEL OSCILLOSCOPE (x(t) & e(t) WITH pi/2 PHASE SHIFT)
+      // =========================================================================
+      const oscCanvas = document.getElementById("osc-canvas");
+      const oscCtx = oscCanvas.getContext("2d");
+
+      function resizeOscCanvas() {
+        const box = oscCanvas.parentElement;
+        if (!box) return;
+        const rect = box.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        oscCanvas.width = Math.round(rect.width * dpr);
+        oscCanvas.height = Math.round(rect.height * dpr);
+        oscCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawOscilloscope(ampNorm, xNow, eNow) {
+        const box = oscCanvas.parentElement;
+        if (!box) return;
+        const w = box.clientWidth;
+        const h = box.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        const midY = h * 0.5;
+        const ampPx = h * 0.38;
+
+        oscCtx.clearRect(0, 0, w, h);
+
+        // Subtle oscilloscope grid
+        oscCtx.strokeStyle = "rgba(51, 65, 85, 0.5)";
+        oscCtx.lineWidth = 1;
+        for (let c = 1; c < 8; c++) {
+          const gx = (w / 8) * c;
+          oscCtx.beginPath();
+          oscCtx.moveTo(gx, 0);
+          oscCtx.lineTo(gx, h);
+          oscCtx.stroke();
+        }
+        for (let r = 1; r < 4; r++) {
+          const gy = (h / 4) * r;
+          oscCtx.beginPath();
+          oscCtx.moveTo(0, gy);
+          oscCtx.lineTo(w, gy);
+          oscCtx.stroke();
         }
 
-        // --- D. Output Signal Wires & Moving Induced Electron Particles ---
-        // Top and bottom copper lead wires exiting to the right (matching reference image)
-        const topLeadCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-0.85, 0.64, 0),
-            new THREE.Vector3(-0.55, 0.88, 0),
-            new THREE.Vector3(3.1, 0.88, 0)
-        ]);
-        const bottomLeadCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(-0.85, -0.64, 0),
-            new THREE.Vector3(-0.55, -0.88, 0),
-            new THREE.Vector3(3.1, -0.88, 0)
-        ]);
+        // Zero axis
+        oscCtx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+        oscCtx.lineWidth = 1.2;
+        oscCtx.beginPath();
+        oscCtx.moveTo(0, midY);
+        oscCtx.lineTo(w, midY);
+        oscCtx.stroke();
 
-        const leadWireMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.8, roughness: 0.25 });
-        micRoot.add(new THREE.Mesh(new THREE.TubeGeometry(topLeadCurve, 24, 0.024, 8, false), leadWireMat));
-        micRoot.add(new THREE.Mesh(new THREE.TubeGeometry(bottomLeadCurve, 24, 0.024, 8, false), leadWireMat));
+        // Frequency scaling on display cycles so changing f visibly changes wave spacing
+        const cyclesShown = 1.5 + ((state.freq - 100) / 900) * 2.5;
+        const freqGain = 0.4 + 0.6 * (state.freq / 1000);
 
-        // Induced current charge carriers moving along top and bottom output wires
-        const topElectrons = [];
-        const bottomElectrons = [];
-        const elecGeo = new THREE.SphereGeometry(0.052, 10, 10);
-        const elecMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        // Channel 1: Displacement x(t) = A * sin(theta) (Cyan)
+        oscCtx.strokeStyle = "#22d3ee";
+        oscCtx.lineWidth = 2.2;
+        oscCtx.beginPath();
+        for (let px = 0; px <= w; px += 2) {
+          const u = px / w;
+          const th = state.phase - (1 - u) * cyclesShown * Math.PI * 2;
+          const yVal = ampNorm * Math.sin(th);
+          const py = midY - yVal * ampPx;
+          if (px === 0) oscCtx.moveTo(px, py);
+          else oscCtx.lineTo(px, py);
+        }
+        oscCtx.stroke();
 
-        for (let i = 0; i < 10; i++) {
-            const eTop = new THREE.Mesh(elecGeo, elecMat);
-            micRoot.add(eTop);
-            topElectrons.push({ mesh: eTop, t: i / 10 });
+        // Channel 2: Induced EMF e(t) ~ cos(theta) (Orange, pi/2 phase shift)
+        oscCtx.strokeStyle = "#fb923c";
+        oscCtx.lineWidth = 2.2;
+        oscCtx.beginPath();
+        for (let px = 0; px <= w; px += 2) {
+          const u = px / w;
+          const th = state.phase - (1 - u) * cyclesShown * Math.PI * 2;
+          const eVal = ampNorm * freqGain * Math.cos(th);
+          const py = midY - eVal * ampPx;
+          if (px === 0) oscCtx.moveTo(px, py);
+          else oscCtx.lineTo(px, py);
+        }
+        oscCtx.stroke();
 
-            const eBot = new THREE.Mesh(elecGeo, elecMat);
-            micRoot.add(eBot);
-            bottomElectrons.push({ mesh: eBot, t: i / 10 });
+        // Live right-edge trace dots
+        oscCtx.fillStyle = "#22d3ee";
+        oscCtx.beginPath();
+        oscCtx.arc(w - 4, midY - xNow * ampPx, 3.6, 0, Math.PI * 2);
+        oscCtx.fill();
+
+        oscCtx.fillStyle = "#fb923c";
+        oscCtx.beginPath();
+        oscCtx.arc(w - 4, midY - eNow * ampPx, 3.6, 0, Math.PI * 2);
+        oscCtx.fill();
+      }
+
+      // =========================================================================
+      // 5. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+      const badgeEl = document.getElementById("motion-badge");
+      const metricXEl = document.getElementById("metric-x");
+      const metricEEl = document.getElementById("metric-e");
+
+      function tick(now) {
+        requestAnimationFrame(tick);
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        if (!state.paused) {
+          state.phase += 2 * Math.PI * state.simSpeed * dt;
         }
 
-        // --- E. Component 1: Incoming Curved Sound Wavefronts (Sóng âm tới từ bên trái) ---
-        const soundWaveGroup = new THREE.Group();
-        micRoot.add(soundWaveGroup);
+        const ampNorm = state.amplitudePct / 100;
+        // x(t) = A * sin(phase) -> positive x means moving right (inward toward magnet)
+        const xNorm = ampNorm * Math.sin(state.phase);
+        // e(t) ~ dx/dt = A * cos(phase) -> pi/2 phase shift relative to x(t)
+        const freqGain = 0.4 + 0.6 * (state.freq / 1000);
+        const eNorm = ampNorm * freqGain * Math.cos(state.phase);
 
-        const waveFronts = [];
-        const numWaves = 4;
-        for (let i = 0; i < numWaves; i++) {
-            // Curved crescent wavefronts matching the left side of the diagram
-            const arcPts = [];
-            const arcRadius = 1.65;
-            const spanAngle = 0.72;
-            for (let k = 0; k <= 24; k++) {
-                const a = -spanAngle + (k / 24) * (2 * spanAngle);
-                // Curve concave toward the microphone (just like the reference diagram)
-                const wx = -Math.cos(a) * arcRadius + arcRadius;
-                const wy = Math.sin(a) * arcRadius;
-                arcPts.push(new THREE.Vector3(wx, wy, 0));
-            }
-            const arcCurve = new THREE.CatmullRomCurve3(arcPts);
-            const waveGeo = new THREE.TubeGeometry(arcCurve, 32, 0.055, 10, false);
-            const waveMat = new THREE.MeshBasicMaterial({
-                color: 0x38bdf8,
-                transparent: true,
-                opacity: 0.75
-            });
-            const waveMesh = new THREE.Mesh(waveGeo, waveMat);
-            soundWaveGroup.add(waveMesh);
-            waveFronts.push({ mesh: waveMesh, mat: waveMat, offset: i / numWaves });
+        // Update fixed-size motion badge text without ever changing element geometry
+        if (Math.abs(eNorm) < 0.045 * ampNorm + 0.008) {
+          badgeEl.textContent = "MÀNG RUNG: Ở BIÊN (v = 0)";
+        } else if (eNorm > 0) {
+          badgeEl.textContent = "MÀNG RUNG: TIẾN VÀO";
+        } else {
+          badgeEl.textContent = "MÀNG RUNG: LÙI RA";
         }
 
-        // Red Propagation Arrow showing sound direction (matching red arrow in diagram)
-        const arrowShaft = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.032, 0.032, 1.45, 10).rotateZ(-Math.PI / 2),
-            new THREE.MeshBasicMaterial({ color: 0xf43f5e })
-        );
-        arrowShaft.position.set(-2.35, 0, 0);
-        soundWaveGroup.add(arrowShaft);
+        // Update numeric readouts
+        const xMm = (xNorm * 2.5).toFixed(2);
+        const eMv = (eNorm * 18.0).toFixed(2);
+        metricXEl.textContent = (Number(xMm) >= 0 ? "+" : "") + xMm + " mm";
+        metricEEl.textContent = (Number(eMv) >= 0 ? "+" : "") + eMv + " mV";
 
-        const arrowHead = new THREE.Mesh(
-            new THREE.ConeGeometry(0.11, 0.28, 12).rotateZ(-Math.PI / 2),
-            new THREE.MeshBasicMaterial({ color: 0xf43f5e })
-        );
-        arrowHead.position.set(-1.55, 0, 0);
-        soundWaveGroup.add(arrowHead);
-
-        // --- F. 3D Numbered Callout Sprites (1, 2, 3, 4) ---
-        const labelGroup = new THREE.Group();
-        micRoot.add(labelGroup);
-
-        function createCalloutSprite(numStr, titleStr, accentHex) {
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 128;
-            const ctx = canvas.getContext('2d');
-
-            // Pill background
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-            ctx.beginPath();
-            ctx.roundRect(40, 28, 432, 72, 36);
-            ctx.fill();
-            ctx.strokeStyle = accentHex;
-            ctx.lineWidth = 4;
-            ctx.stroke();
-
-            // Number badge circle
-            ctx.fillStyle = accentHex;
-            ctx.beginPath();
-            ctx.arc(82, 64, 24, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#090d16';
-            ctx.font = 'bold 28px Inter, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(numStr, 82, 65);
-
-            // Title text
-            ctx.fillStyle = '#f8fafc';
-            ctx.font = 'bold 28px Inter, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.fillText(titleStr, 120, 65);
-
-            const tex = new THREE.CanvasTexture(canvas);
-            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
-            const sprite = new THREE.Sprite(mat);
-            sprite.scale.set(2.5, 0.625, 1);
-            return sprite;
+        // Update 3D objects if Three.js is initialized
+        if (!threeReady && window.THREE) {
+          initThreeScene();
         }
 
-        const lbl1 = createCalloutSprite("1", "Sóng âm tới", "#38bdf8");
-        lbl1.position.set(-2.55, 1.55, 0);
-        labelGroup.add(lbl1);
+        if (threeReady && state.activeTab === "sim") {
+          const stroke = xNorm * 0.34;
+          movingGroup.position.x = -0.92 + stroke;
+          if (diaphragmMesh) {
+            diaphragmMesh.scale.set(1, 1 - xNorm * 0.025, 1 - xNorm * 0.025);
+          }
 
-        const lbl2 = createCalloutSprite("2", "Màng rung", "#3b82f6");
-        lbl2.position.set(-1.05, 1.78, 0);
-        labelGroup.add(lbl2);
+          // Animate incoming sound wavefronts from left toward diaphragm
+          const waveSpeed = state.paused ? 0 : (0.45 + state.simSpeed * 0.55);
+          waveFronts.forEach(function (wf) {
+            wf.offset = (wf.offset + waveSpeed * dt) % 1;
+            wf.mesh.position.x = -3.45 + wf.offset * 2.15;
+            const env = Math.sin(wf.offset * Math.PI);
+            wf.mat.opacity = env * (0.25 + 0.65 * ampNorm);
+            const sc = 0.85 + 0.25 * ampNorm;
+            wf.mesh.scale.set(1, sc, sc);
+          });
 
-        const lbl3 = createCalloutSprite("3", "Cuộn dây đồng", "#f59e0b");
-        lbl3.position.set(-0.25, -1.78, 0);
-        labelGroup.add(lbl3);
+          // Animate induced AC charges & direction arrows along lead wires
+          const flowSpeed = state.paused ? 0 : (eNorm * 0.9 * dt);
+          const activeColor = eNorm >= 0 ? 0xfbbf24 : 0x38bdf8;
 
-        const lbl4 = createCalloutSprite("4", "Nam châm vĩnh cửu", "#f43f5e");
-        lbl4.position.set(1.55, -1.78, 0);
-        labelGroup.add(lbl4);
+          topCharges.forEach(function (c) {
+            c.t = (c.t + flowSpeed) % 1;
+            if (c.t < 0) c.t += 1;
+            c.mesh.position.copy(topLeadCurve.getPointAt(c.t));
+            c.mesh.material.color.setHex(activeColor);
+          });
 
-        /**
-         * ============================================================================
-         * 5. REAL-TIME 2-CHANNEL OSCILLOSCOPE (CANVAS 2D)
-         * ============================================================================
-         */
-        const oscCanvas = document.getElementById('oscilloscope-canvas');
-        const oscCtx = oscCanvas.getContext('2d');
+          botCharges.forEach(function (c) {
+            c.t = (c.t - flowSpeed) % 1;
+            if (c.t < 0) c.t += 1;
+            c.mesh.position.copy(botLeadCurve.getPointAt(c.t));
+            c.mesh.material.color.setHex(activeColor);
+          });
 
-        function resizeOscCanvas() {
-            const rect = oscCanvas.parentElement.getBoundingClientRect();
-            if (rect.width === 0 || rect.height === 0) return;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            oscCanvas.width = rect.width * dpr;
-            oscCanvas.height = rect.height * dpr;
-            oscCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const showArrow = Math.abs(eNorm) > 0.05;
+          currentArrowTop.visible = showArrow;
+          currentArrowBot.visible = showArrow;
+          if (showArrow) {
+            const pTop = topLeadCurve.getPointAt(0.55);
+            const tTop = topLeadCurve.getTangentAt(0.55).normalize();
+            if (eNorm < 0) tTop.negate();
+            currentArrowTop.position.copy(pTop);
+            currentArrowTop.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tTop);
+            currentArrowTop.material.color.setHex(activeColor);
+
+            const pBot = botLeadCurve.getPointAt(0.55);
+            const tBot = botLeadCurve.getTangentAt(0.55).normalize();
+            if (eNorm > 0) tBot.negate();
+            currentArrowBot.position.copy(pBot);
+            currentArrowBot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tBot);
+            currentArrowBot.material.color.setHex(activeColor);
+          }
+
+          renderer.render(scene, camera);
+          updateCalloutPositions(xNorm);
         }
-        window.addEventListener('resize', resizeOscCanvas);
+
+        if (state.activeTab === "sim") {
+          drawOscilloscope(ampNorm, xNorm, eNorm);
+        }
+      }
+
+      function resizeAll() {
         resizeOscCanvas();
-
-        function drawOscilloscope(currentDispNorm, currentEmfNorm) {
-            const rect = oscCanvas.parentElement.getBoundingClientRect();
-            const w = rect.width;
-            const h = rect.height;
-            if (w === 0 || h === 0) return;
-            const midY = h / 2;
-
-            oscCtx.clearRect(0, 0, w, h);
-
-            // Grid lines
-            oscCtx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
-            oscCtx.lineWidth = 1;
-            for (let i = 1; i < 10; i++) {
-                const x = (w / 10) * i;
-                oscCtx.beginPath();
-                oscCtx.moveTo(x, 0);
-                oscCtx.lineTo(x, h);
-                oscCtx.stroke();
-            }
-            for (let j = 1; j < 4; j++) {
-                const y = (h / 4) * j;
-                oscCtx.beginPath();
-                oscCtx.moveTo(0, y);
-                oscCtx.lineTo(w, y);
-                oscCtx.stroke();
-            }
-
-            // Center axis
-            oscCtx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-            oscCtx.lineWidth = 1.2;
-            oscCtx.beginPath();
-            oscCtx.moveTo(0, midY);
-            oscCtx.lineTo(w, midY);
-            oscCtx.stroke();
-
-            const maxWaveH = h * 0.40;
-            const ampFactor = state.useRealMic ? Math.min(1.0, state.micLevel * 2.5) : state.amplitude;
-            const freqCycles = 1.8 + ((state.freq - 100) / 900) * 2.4;
-
-            // Channel 1: Diaphragm Displacement x(t) = A * cos(theta) (Cyan)
-            oscCtx.strokeStyle = '#22d3ee';
-            oscCtx.lineWidth = 2.2;
-            oscCtx.beginPath();
-            for (let x = 0; x <= w; x += 2) {
-                const normX = x / w;
-                const theta = state.phase - (1 - normX) * freqCycles * Math.PI * 2;
-                const valX = ampFactor * Math.cos(theta);
-                const y = midY - valX * maxWaveH;
-                if (x === 0) oscCtx.moveTo(x, y);
-                else oscCtx.lineTo(x, y);
-            }
-            oscCtx.stroke();
-
-            // Channel 2: Induced EMF e(t) = -dPhi/dt ~ sin(theta) (Orange - shifted by pi/2)
-            // Note: When x(t) = A*cos(theta) moves inward (+x), flux increases, e(t) ~ -dx/dt = +A*sin(theta)
-            const freqScale = 0.55 + 0.45 * (state.freq / 1000);
-            oscCtx.strokeStyle = '#fb923c';
-            oscCtx.lineWidth = 2.2;
-            oscCtx.beginPath();
-            for (let x = 0; x <= w; x += 2) {
-                const normX = x / w;
-                const theta = state.phase - (1 - normX) * freqCycles * Math.PI * 2;
-                const valE = ampFactor * freqScale * Math.sin(theta);
-                const y = midY - valE * maxWaveH;
-                if (x === 0) oscCtx.moveTo(x, y);
-                else oscCtx.lineTo(x, y);
-            }
-            oscCtx.stroke();
-
-            // Live right-edge dots synced with current 3D diaphragm position & EMF
-            oscCtx.fillStyle = '#22d3ee';
-            oscCtx.beginPath();
-            oscCtx.arc(w - 5, midY - currentDispNorm * maxWaveH, 3.8, 0, Math.PI * 2);
-            oscCtx.fill();
-
-            oscCtx.fillStyle = '#fb923c';
-            oscCtx.beginPath();
-            oscCtx.arc(w - 5, midY - currentEmfNorm * maxWaveH, 3.8, 0, Math.PI * 2);
-            oscCtx.fill();
-        }
-
-        /**
-         * ============================================================================
-         * 6. UI CONTROLS & WEB AUDIO REAL MICROPHONE SUPPORT
-         * ============================================================================
-         */
-        const sliderFreq = document.getElementById('slider-freq');
-        const sliderAmp = document.getElementById('slider-amp');
-        const sliderSpeed = document.getElementById('slider-speed');
-
-        sliderFreq.addEventListener('input', (e) => {
-            state.freq = parseInt(e.target.value, 10);
-            updateUI();
-        });
-
-        sliderAmp.addEventListener('input', (e) => {
-            state.amplitude = parseInt(e.target.value, 10) / 100;
-            updateUI();
-        });
-
-        sliderSpeed.addEventListener('input', (e) => {
-            state.visSpeed = parseFloat(e.target.value);
-            updateUI();
-        });
-
-        function togglePlayPause() {
-            state.isPlaying = !state.isPlaying;
-            const btn = document.getElementById('btn-play-pause');
-            const icon = document.getElementById('icon-play');
-            const txt = document.getElementById('text-play');
-            if (state.isPlaying) {
-                btn.className = 'flex items-center justify-center gap-1.5 p-2 rounded-xl border transition-all bg-emerald-500/20 border-emerald-500/50 text-emerald-300 font-bold text-xs shadow-lg';
-                icon.textContent = '⏸';
-                txt.textContent = 'ĐANG PHÁT SÓNG';
-            } else {
-                btn.className = 'flex items-center justify-center gap-1.5 p-2 rounded-xl border transition-all bg-amber-500/20 border-amber-500/50 text-amber-300 font-bold text-xs';
-                icon.textContent = '▶';
-                txt.textContent = 'ĐÃ TẠM DỪNG';
-            }
-        }
-
-        function toggleLabels() {
-            state.showLabels = !state.showLabels;
-            labelGroup.visible = state.showLabels;
-            const btn = document.getElementById('btn-toggle-labels');
-            btn.textContent = state.showLabels ? '🏷️ Nhãn (1–4): BẬT' : '🏷️ Nhãn (1–4): TẮT';
-        }
-
-        function toggleControlPanel() {
-            state.panelCollapsed = !state.panelCollapsed;
-            const body = document.getElementById('panel-body');
-            const chevron = document.getElementById('panel-chevron');
-            if (state.panelCollapsed) {
-                body.classList.add('hidden');
-                chevron.classList.add('rotate-180');
-            } else {
-                body.classList.remove('hidden');
-                chevron.classList.remove('rotate-180');
-            }
-        }
-
-        async function toggleRealMic() {
-            const btn = document.getElementById('btn-real-mic');
-            const txt = document.getElementById('text-mic');
-            const badge = document.getElementById('badge-source');
-
-            if (state.useRealMic) {
-                // Stop real mic
-                state.useRealMic = false;
-                if (micStream) {
-                    micStream.getTracks().forEach(t => t.stop());
-                    micStream = null;
-                }
-                btn.className = 'flex items-center justify-center gap-1.5 p-2 rounded-xl border transition-all bg-slate-800/90 hover:bg-slate-700 border-slate-700 text-slate-300 font-bold text-xs';
-                txt.textContent = 'THU MICRO THẬT';
-                badge.textContent = 'NGUỒN ÂM: GIẢ LẬP';
-                badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                return;
-            }
-
-            try {
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    showToast('Trình duyệt không hỗ trợ truy cập Micro. Đang dùng chế độ sóng âm giả lập.');
-                    return;
-                }
-                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const source = audioCtx.createMediaStreamSource(micStream);
-                analyser = audioCtx.createAnalyser();
-                analyser.fftSize = 512;
-                source.connect(analyser);
-                state.micWaveBuffer = new Uint8Array(analyser.frequencyBinCount);
-                state.useRealMic = true;
-
-                btn.className = 'flex items-center justify-center gap-1.5 p-2 rounded-xl border transition-all bg-rose-500/25 border-rose-500/60 text-rose-300 font-bold text-xs shadow-lg';
-                txt.textContent = 'ĐANG THU ÂM...';
-                badge.textContent = 'NGUỒN ÂM: MICRO THẬT';
-                badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30';
-            } catch (err) {
-                showToast('Không thể mở Micro (chưa cấp quyền hoặc bị chặn). Hãy dùng chế độ sóng âm giả lập!');
-            }
-        }
-
-        function updateUI() {
-            document.getElementById('disp-freq').textContent = `${state.freq} Hz`;
-            document.getElementById('disp-amp').textContent = `${Math.round(state.amplitude * 100)} %`;
-            document.getElementById('disp-speed').textContent = `${state.visSpeed.toFixed(2)} Hz`;
-            document.getElementById('val-freq').textContent = `${state.freq} Hz`;
-
-            const e0mV = (state.amplitude * (state.freq / 440) * 16.5).toFixed(1);
-            document.getElementById('val-e0').textContent = `${e0mV} mV`;
-        }
-
-        updateUI();
-
-        /**
-         * ============================================================================
-         * 7. ANIMATION LOOP (3D SYNCHRONIZATION + OSCILLOSCOPE + TELEMETRY)
-         * ============================================================================
-         */
-        let lastTime = performance.now();
-
-        function animate(now) {
-            requestAnimationFrame(animate);
-
-            const dt = Math.min((now - lastTime) / 1000, 0.05);
-            lastTime = now;
-
-            // Sample real microphone if active
-            if (state.useRealMic && analyser && state.micWaveBuffer) {
-                analyser.getByteTimeDomainData(state.micWaveBuffer);
-                let sumSq = 0;
-                for (let i = 0; i < state.micWaveBuffer.length; i++) {
-                    const norm = (state.micWaveBuffer[i] - 128) / 128;
-                    sumSq += norm * norm;
-                }
-                const rms = Math.sqrt(sumSq / state.micWaveBuffer.length);
-                state.micLevel += (rms - state.micLevel) * 14 * dt;
-            }
-
-            // Advance visual phase smoothly
-            if (state.isPlaying) {
-                state.phase += 2 * Math.PI * state.visSpeed * dt;
-            }
-
-            const effectiveAmp = state.useRealMic
-                ? Math.min(1.0, Math.max(0.04, state.micLevel * 3.2))
-                : state.amplitude;
-
-            // x(t) = A * cos(theta): Displacement of diaphragm & voice coil along X-axis
-            const dispNorm = effectiveAmp * Math.cos(state.phase);
-            // Velocity v(t) = -dx/dt ~ sin(theta): Induced EMF e(t) is proportional to velocity!
-            const freqScale = 0.55 + 0.45 * (state.freq / 1000);
-            const emfNorm = effectiveAmp * freqScale * Math.sin(state.phase);
-
-            // 1. Move Diaphragm (#2) and Voice Coil (#3) horizontally around x = -0.95
-            const maxStroke = 0.34;
-            movingAssembly.position.x = -0.95 + dispNorm * maxStroke;
-
-            // Subtle elastic flexing of the diaphragm disc
-            diaphragmMesh.scale.set(1, 1 - dispNorm * 0.03, 1 - dispNorm * 0.03);
-
-            // 2. Animate Incoming Sound Wavefronts (#1) traveling from left (-3.5) toward diaphragm (-1.0)
-            const waveSpeed = state.isPlaying ? (0.45 + state.visSpeed * 0.65) : 0;
-            waveFronts.forEach((wf) => {
-                wf.offset = (wf.offset + waveSpeed * dt) % 1;
-                // Travel from x = -3.65 to x = -1.15
-                const xPos = -3.65 + wf.offset * 2.50;
-                wf.mesh.position.x = xPos;
-                // Fade in at left, peak in middle, fade out as it strikes the diaphragm
-                const envelope = Math.sin(wf.offset * Math.PI);
-                wf.mat.opacity = envelope * (0.25 + 0.70 * effectiveAmp);
-                const scaleFactor = 0.85 + 0.25 * effectiveAmp;
-                wf.mesh.scale.set(1, scaleFactor, scaleFactor);
-            });
-
-            // 3. Animate Induced Electron Particles along top & bottom output leads
-            // Top and bottom wires carry current in opposite directions forming a closed circuit!
-            const currentSpeed = state.isPlaying ? (emfNorm * 0.85 * dt) : 0;
-            topElectrons.forEach((el) => {
-                el.t = (el.t + currentSpeed) % 1;
-                if (el.t < 0) el.t += 1;
-                el.mesh.position.copy(topLeadCurve.getPointAt(el.t));
-                const mag = Math.min(1.0, Math.abs(emfNorm) * 1.4);
-                el.mesh.scale.setScalar(0.55 + 0.65 * mag);
-            });
-
-            bottomElectrons.forEach((el) => {
-                el.t = (el.t - currentSpeed) % 1;
-                if (el.t < 0) el.t += 1;
-                el.mesh.position.copy(bottomLeadCurve.getPointAt(el.t));
-                const mag = Math.min(1.0, Math.abs(emfNorm) * 1.4);
-                el.mesh.scale.setScalar(0.55 + 0.65 * mag);
-            });
-
-            // 4. Update Real-time Telemetry & Physical Phase Explanation
-            const eMaxMv = effectiveAmp * (state.freq / 440) * 16.5;
-            const eInstantMv = eMaxMv * Math.sin(state.phase);
-            document.getElementById('val-e0').textContent = `${eMaxMv.toFixed(1)} mV`;
-            document.getElementById('val-et').textContent = `${eInstantMv >= 0 ? '+' : ''}${eInstantMv.toFixed(1)} mV`;
-
-            const badgeMotion = document.getElementById('badge-motion');
-            const valDir = document.getElementById('val-dir');
-            const phaseTag = document.getElementById('phase-tag');
-            const phaseDesc = document.getElementById('phase-desc');
-
-            if (Math.abs(emfNorm) < 0.04) {
-                badgeMotion.textContent = 'MÀNG RUNG: Ở BIÊN (v = 0)';
-                valDir.textContent = 'ĐỔI CHIỀU (0)';
-                valDir.className = 'text-[11px] sm:text-xs font-mono font-bold text-slate-400';
-                phaseTag.textContent = 'ĐIỂM BIÊN';
-                phaseTag.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-700 text-slate-300';
-                phaseDesc.textContent = 'Màng rung chạm biên độ cực đại, vận tốc tạm thời bằng 0 → Từ thông ngừng biến thiên → Dòng cảm ứng bằng 0 chuẩn bị đảo chiều.';
-            } else if (emfNorm > 0) {
-                badgeMotion.textContent = 'MÀNG RUNG: TIẾN VÀO →';
-                valDir.textContent = 'CHIỀU (+) →';
-                valDir.className = 'text-[11px] sm:text-xs font-mono font-bold text-emerald-400';
-                phaseTag.textContent = 'PHA NÉN KHÍ';
-                phaseTag.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300';
-                phaseDesc.textContent = 'Sóng âm đẩy màng rung (2) và cuộn dây (3) tiến sâu vào nam châm (4) → Từ thông tăng → Sinh dòng cảm ứng chiều (+).';
-            } else {
-                badgeMotion.textContent = 'MÀNG RUNG: LÙI RA ←';
-                valDir.textContent = '← CHIỀU (-)';
-                valDir.className = 'text-[11px] sm:text-xs font-mono font-bold text-orange-400';
-                phaseTag.textContent = 'PHA GIÃN KHÍ';
-                phaseTag.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-orange-500/20 text-orange-300';
-                phaseDesc.textContent = 'Màng rung đàn hồi kéo cuộn dây (3) lùi ra khỏi nam châm (4) → Từ thông giảm → Sinh dòng cảm ứng đảo chiều (-).';
-            }
-
-            // Render 3D & Oscilloscope when Tab 1 is active
-            if (state.activeTab === 'sim') {
-                controls.update();
-                renderer.render(scene, camera);
-                drawOscilloscope(dispNorm, emfNorm);
-            }
-        }
-
-        function onWindowResize() {
-            if (container.clientWidth === 0 || container.clientHeight === 0) return;
-            camera.aspect = container.clientWidth / container.clientHeight;
+        if (threeReady && renderer && camera) {
+          const card = document.getElementById("stage-card");
+          const w = card.clientWidth;
+          const h = card.clientHeight;
+          if (w > 0 && h > 0) {
+            camera.aspect = w / h;
             camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setSize(w, h);
+          }
         }
-        window.addEventListener('resize', onWindowResize);
+      }
 
-        window.onload = function () {
-            onWindowResize();
-            resizeOscCanvas();
-            animate(performance.now());
-        };
-    </script>
+      window.addEventListener("resize", resizeAll);
+      window.__startMicApp = function () {
+        if (!threeReady && window.THREE) {
+          initThreeScene();
+        }
+      };
+
+      window.addEventListener("DOMContentLoaded", function () {
+        resizeAll();
+        if (window.THREE) {
+          initThreeScene();
+        }
+        requestAnimationFrame(tick);
+      });
+    })();
+  </script>
 </body>
 </html>
