@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng 3D Máy Biến Áp - Vật Lý Phổ Thông</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- MathJax for Physics Formulas -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            background-color: #0b0f19;
+            color: #e2e8f0;
+            user-select: none;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Custom Scrollbar for HUD & Theory Tab */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.75);
+            border-radius: 4px;
+        }
+        /* Custom Range Input */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 15px;
+            width: 15px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -5.5px;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+        }
+        .theory-selectable {
+            user-select: text;
+        }
+    </style>
+</head>
+<body class="w-screen h-screen relative flex flex-col">
+
+    <!-- Top Navigation Bar with 2 Tabs -->
+    <header class="w-full z-30 glass-panel border-b border-slate-800/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold shadow-[0_0_12px_rgba(56,189,248,0.25)]">
+                ⚡
+            </div>
+            <div>
+                <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">MÔ PHỎNG 3D MÁY BIẾN ÁP</h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Thí nghiệm Vật lý trực quan • Cảm ứng điện từ & Truyền tải điện năng</p>
+            </div>
+        </div>
+
+        <!-- 2-Tab Switcher -->
+        <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-700/80 shadow-inner">
+            <button id="tab-btn-sim" onclick="switchTab('sim')" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-600 text-white shadow-md">
+                <span>🔬</span>
+                <span>Tab 1: Mô phỏng 3D & Dao động ký</span>
+            </button>
+            <button id="tab-btn-theory" onclick="switchTab('theory')" class="flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200">
+                <span>📘</span>
+                <span>Tab 2: Nội dung & Nguyên lý</span>
+            </button>
+        </nav>
+
+        <!-- Right Quick Camera & Status -->
+        <div class="hidden lg:flex items-center gap-2">
+            <span id="status-mode-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                MÁY HẠ ÁP (N₂ &lt; N₁)
+            </span>
+            <span id="status-circuit-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                CÓ TẢI HOẠT ĐỘNG
+            </span>
+            <button onclick="resetCamera()" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition" title="Đặt lại góc nhìn 3D chuẩn">
+                🎥 Góc nhìn chuẩn
+            </button>
+        </div>
+    </header>
+
+    <!-- ======================================================================== -->
+    <!-- TAB 1: 3D SIMULATION & OSCILLOSCOPE WORKSPACE                            -->
+    <!-- ======================================================================== -->
+    <main id="tab-content-sim" class="relative flex-1 w-full h-full overflow-hidden">
+        <!-- 3D Canvas Container -->
+        <div id="canvas-container" class="w-full h-full absolute inset-0 z-0 cursor-grab active:cursor-grabbing"></div>
+
+        <!-- Top-Left Quick Presets & Interaction Guide -->
+        <div class="absolute top-3 left-3 z-10 flex flex-col gap-2 max-w-md pointer-events-none">
+            <div class="glass-panel rounded-xl p-2 shadow-xl pointer-events-auto flex flex-wrap items-center gap-1.5">
+                <button onclick="applyPreset('stepDown')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    Hạ áp (220V→110V)
+                </button>
+                <button onclick="applyPreset('stepUp')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    Tăng áp (110V→220V)
+                </button>
+                <button onclick="togglePauseVisual()" id="btn-pause-visual" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-950/80 hover:bg-cyan-900/90 text-cyan-300 border border-cyan-500/40 transition">
+                    ⏸ Tạm dừng từ trường
+                </button>
+                <button onclick="resetCamera()" class="lg:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                    🎥 Reset góc nhìn
+                </button>
+            </div>
+
+            <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/75 border border-slate-800/90 text-[11px] text-slate-300 w-fit backdrop-blur-md">
+                <span>🖱️ Kéo xoay 3D • Cuộn phóng to • <strong class="text-amber-400">Click trực tiếp cầu dao K₁, K₂</strong> trên mô hình</span>
+            </div>
+        </div>
+
+        <!-- Bottom-Left: Real-time 2-Channel Oscilloscope -->
+        <div class="absolute bottom-3 left-3 z-10 w-[calc(100%-1.5rem)] sm:w-[440px] glass-panel rounded-xl p-3.5 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Dao động ký 2 kênh u(t)</span>
+                    <span id="osc-freq-tag" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-sky-400 border border-slate-700">f₁ = f₂ = 50 Hz</span>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] font-medium">
+                    <span class="flex items-center gap-1 text-orange-400"><span class="w-2.5 h-0.5 bg-orange-400 inline-block"></span> u₁ (Sơ cấp)</span>
+                    <span class="flex items-center gap-1 text-emerald-400"><span class="w-2.5 h-0.5 bg-emerald-400 inline-block"></span> u₂ (Thứ cấp)</span>
+                </div>
+            </div>
+            
+            <!-- Canvas 2D Oscilloscope -->
+            <div class="relative w-full h-32 sm:h-36 bg-slate-950 rounded-lg border border-slate-800 overflow-hidden">
+                <canvas id="oscilloscope-canvas" class="w-full h-full block"></canvas>
+                <div class="absolute bottom-1 right-2 text-[10px] text-slate-400 font-mono bg-slate-950/70 px-1 rounded">
+                    Chu kỳ T₁ = T₂ (Đỉnh sóng trùng nhịp)
+                </div>
+            </div>
+
+            <!-- Live Telemetry Grid -->
+            <div class="grid grid-cols-4 gap-2 mt-2.5 text-center">
+                <div class="bg-slate-900/90 rounded-lg p-1.5 border border-slate-800">
+                    <div class="text-[10px] text-slate-400">Hiệu dụng U₁</div>
+                    <div id="val-u1" class="text-xs sm:text-sm font-mono font-bold text-orange-400">220.0 V</div>
+                </div>
+                <div class="bg-slate-900/90 rounded-lg p-1.5 border border-slate-800">
+                    <div class="text-[10px] text-slate-400">Hiệu dụng U₂</div>
+                    <div id="val-u2" class="text-xs sm:text-sm font-mono font-bold text-emerald-400">110.0 V</div>
+                </div>
+                <div class="bg-slate-900/90 rounded-lg p-1.5 border border-slate-800">
+                    <div class="text-[10px] text-slate-400">Tỷ số N₁/N₂</div>
+                    <div id="val-ratio" class="text-xs sm:text-sm font-mono font-bold text-sky-400">2.00</div>
+                </div>
+                <div class="bg-slate-900/90 rounded-lg p-1.5 border border-slate-800">
+                    <div class="text-[10px] text-slate-400">Tần số f₁ = f₂</div>
+                    <div id="val-freq" class="text-xs sm:text-sm font-mono font-bold text-purple-400">50 Hz</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Control Panel (Collapsible) -->
+        <div id="control-panel" class="absolute top-3 right-3 z-10 w-80 sm:w-88 glass-panel rounded-xl shadow-2xl transition-all duration-300 max-h-[calc(100%-1.5rem)] flex flex-col">
+            <!-- Header with Toggle -->
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Bảng Điều Khiển & Thông Số</span>
+                <button id="toggle-panel-btn" onclick="toggleControlPanel()" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Thu gọn / Mở rộng">
+                    <svg id="panel-chevron" class="w-4 h-4 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Panel Body -->
+            <div id="panel-body" class="p-3.5 overflow-y-auto space-y-3.5">
+                
+                <!-- Switches Section -->
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Thao tác đóng / ngắt mạch điện</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <!-- Switch K1 -->
+                        <button id="btn-k1" onclick="toggleSwitch('K1')" class="flex flex-col items-center justify-center p-2 rounded-xl border transition-all bg-emerald-500/20 border-emerald-500/50 text-emerald-300 shadow-lg">
+                            <div class="flex items-center gap-1.5 font-bold text-xs">
+                                <span id="dot-k1" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span>Cầu dao K₁</span>
+                            </div>
+                            <span id="label-k1" class="text-[10px] mt-0.5 opacity-90">ĐANG ĐÓNG (ON)</span>
+                        </button>
+
+                        <!-- Switch K2 -->
+                        <button id="btn-k2" onclick="toggleSwitch('K2')" class="flex flex-col items-center justify-center p-2 rounded-xl border transition-all bg-emerald-500/20 border-emerald-500/50 text-emerald-300 shadow-lg">
+                            <div class="flex items-center gap-1.5 font-bold text-xs">
+                                <span id="dot-k2" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span>Công tắc tải K₂</span>
+                            </div>
+                            <span id="label-k2" class="text-[10px] mt-0.5 opacity-90">CÓ TẢI (ON)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="border-slate-800">
+
+                <!-- Primary Voltage U1 -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-300 font-medium">Điện áp nguồn sơ cấp (U₁)</span>
+                        <span id="disp-u1" class="font-mono font-bold text-orange-400">220 V</span>
+                    </div>
+                    <input type="range" id="slider-u1" min="10" max="240" step="5" value="220" class="w-full">
+                </div>
+
+                <!-- Frequency f -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-300 font-medium">Tần số dòng xoay chiều (f)</span>
+                        <span id="disp-freq" class="font-mono font-bold text-purple-400">50 Hz</span>
+                    </div>
+                    <input type="range" id="slider-freq" min="10" max="100" step="5" value="50" class="w-full">
+                </div>
+
+                <!-- Primary Turns N1 -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-300 font-medium">Số vòng cuộn sơ cấp (N₁)</span>
+                        <span id="disp-n1" class="font-mono font-bold text-orange-300">600 vòng</span>
+                    </div>
+                    <input type="range" id="slider-n1" min="100" max="1000" step="50" value="600" class="w-full">
+                </div>
+
+                <!-- Secondary Turns N2 -->
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-300 font-medium">Số vòng cuộn thứ cấp (N₂)</span>
+                        <span id="disp-n2" class="font-mono font-bold text-yellow-300">300 vòng</span>
+                    </div>
+                    <input type="range" id="slider-n2" min="100" max="1000" step="50" value="300" class="w-full">
+                </div>
+
+                <hr class="border-slate-800">
+
+                <!-- Visual Slow-Motion Speed Slider for Magnetic Field Lines -->
+                <div class="space-y-1 bg-cyan-950/30 p-2.5 rounded-xl border border-cyan-500/25">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-cyan-300 font-medium">Tốc độ trực quan từ trường</span>
+                        <span id="disp-vis-speed" class="font-mono font-bold text-cyan-400">0.30 Hz</span>
+                    </div>
+                    <input type="range" id="slider-vis-speed" min="0.05" max="0.80" step="0.05" value="0.30" class="w-full">
+                    <p class="text-[10px] text-slate-400 leading-tight">
+                        Làm chậm chu kỳ đảo chiều từ thông để mắt thường dễ quan sát đường sức biến thiên êm ái.
+                    </p>
+                </div>
+
+                <!-- Visual Legend -->
+                <div class="bg-slate-900/80 rounded-xl p-2.5 border border-slate-800 space-y-1 text-[11px]">
+                    <div class="font-semibold text-slate-300">Chú giải trực quan 3D:</div>
+                    <div class="flex items-center gap-2 text-slate-400">
+                        <span class="w-2.5 h-2.5 rounded-full bg-orange-500 inline-block shrink-0"></span>
+                        <span>Cuộn sơ cấp N₁ & hạt điện tích i₁(t)</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-slate-400">
+                        <span class="w-2.5 h-2.5 rounded-full bg-yellow-400 inline-block shrink-0"></span>
+                        <span>Cuộn thứ cấp N₂ & dòng cảm ứng i₂(t)</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-slate-400">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block shrink-0 shadow-[0_0_6px_#22d3ee]"></span>
+                        <span>16 đường sức từ mảnh đồng tâm Φ(t)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ======================================================================== -->
+    <!-- TAB 2: PHYSICS THEORY & GUIDED EXPERIMENTS WORKSPACE                     -->
+    <!-- ======================================================================== -->
+    <section id="tab-content-theory" class="hidden flex-1 w-full overflow-y-auto bg-slate-950/95 p-4 sm:p-8 theory-selectable">
+        <div class="max-w-4xl mx-auto space-y-6 pb-12">
+            
+            <!-- Banner Header -->
+            <div class="glass-panel rounded-2xl p-6 border border-sky-500/30 shadow-xl">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Kiến thức Vật lý Lớp 12 • Dòng điện xoay chiều</span>
+                        <h2 class="text-2xl font-bold text-white mt-1">Cấu Tạo & Nguyên Lý Hoạt Động Của Máy Biến Áp</h2>
+                        <p class="text-sm text-slate-400 mt-1">Tìm hiểu cơ chế biến đổi điện áp xoay chiều dựa trên hiện tượng cảm ứng điện từ.</p>
+                    </div>
+                    <button onclick="switchTab('sim')" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition shrink-0 shadow-lg">
+                        🔬 Quay lại thí nghiệm 3D
+                    </button>
+                </div>
+            </div>
+
+            <!-- Section 1: Definition & Structure -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
+                    <h3 class="text-base font-bold text-orange-400 flex items-center gap-2">
+                        <span>1. Định nghĩa & Cấu tạo chính</span>
+                    </h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        <strong>Máy biến áp</strong> là thiết bị điện từ tĩnh, dùng để biến đổi điện áp của dòng điện xoay chiều (tăng áp hoặc hạ áp) mà <strong>không làm thay đổi tần số</strong> của nó.
+                    </p>
+                    <ul class="text-sm text-slate-300 space-y-2 list-disc pl-5">
+                        <li>
+                            <strong>Lõi biến áp:</strong> Là một khung kín làm bằng nhiều <strong>lá thép kỹ thuật điện (thép silic) mỏng ghép cách điện</strong> với nhau để dẫn từ tốt và giảm hao phí do <em>dòng điện Foucault (Fu-cô)</em>.
+                        </li>
+                        <li>
+                            <strong>Hai cuộn dây dẫn:</strong> Cuộn nối với nguồn điện xoay chiều gọi là <strong>cuộn sơ cấp</strong> ($N_1$ vòng); cuộn nối với tải tiêu thụ gọi là <strong>cuộn thứ cấp</strong> ($N_2$ vòng). Hai cuộn dây này cách điện với nhau và cách điện với lõi thép.
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-5 border border-slate-800 space-y-3">
+                    <h3 class="text-base font-bold text-cyan-400 flex items-center gap-2">
+                        <span>2. Nguyên lý cảm ứng điện từ</span>
+                    </h3>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Khi đặt điện áp xoay chiều $u_1 = U_{01}\cos(\omega t)$ vào hai đầu cuộn sơ cấp (đóng khóa $K_1$), trong cuộn sơ cấp có dòng điện xoay chiều chạy qua.
+                    </p>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Dòng điện này sinh ra trong lõi thép một <strong>từ thông biến thiên điều hòa</strong> $\Phi(t) = \Phi_0 \cos(\omega t)$ khép kín dọc theo các đường sức từ bên trong lõi.
+                    </p>
+                    <p class="text-sm text-slate-300 leading-relaxed">
+                        Theo <strong>Định luật cảm ứng điện từ Faraday</strong>, từ thông biến thiên xuyên qua tiết diện cuộn thứ cấp sẽ làm xuất hiện trong cuộn thứ cấp một suất điện động cảm ứng biến thiên cùng tần số góc $\omega$:
+                    </p>
+                    <div class="bg-slate-900/90 rounded-xl p-2.5 text-center border border-slate-800 text-sky-300 text-sm">
+                        $$e_2 = -N_2 \frac{d\Phi}{dt} = \omega N_2 \Phi_0 \sin(\omega t)$$
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Core Formulas & Frequency Invariance -->
+            <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
+                <h3 class="text-base font-bold text-emerald-400 flex items-center gap-2">
+                    <span>3. Công thức máy biến áp lý tưởng & Vì sao tần số không đổi?</span>
+                </h3>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1">Hệ thức điện áp & số vòng dây</div>
+                        <div class="text-lg font-bold text-sky-400">$$\frac{U_1}{U_2} = \frac{N_1}{N_2}$$</div>
+                    </div>
+                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1">Bảo toàn công suất ($P_1 = P_2$)</div>
+                        <div class="text-lg font-bold text-amber-400">$$\frac{I_2}{I_1} = \frac{N_1}{N_2} = \frac{U_1}{U_2}$$</div>
+                    </div>
+                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400 mb-1">Bảo toàn tần số</div>
+                        <div class="text-lg font-bold text-purple-400">$$f_1 = f_2 = f$$</div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800/80 space-y-2 text-sm text-slate-300">
+                    <p>
+                        <strong class="text-purple-300">Giải thích tính không đổi của tần số:</strong> Từ thông $\Phi(t)$ trong lõi thép biến thiên cưỡng bức theo đúng nhịp dao động của dòng điện sơ cấp (tần số $f_1$). Vì tốc độ biến thiên từ thông $\frac{d\Phi}{dt}$ cũng tuần hoàn với chu kỳ $T = \frac{1}{f_1}$, suất điện động cảm ứng $e_2(t)$ và điện áp đầu ra $u_2(t)$ bắt buộc phải dao động cùng tần số $f_2 = f_1$. Trên <strong>Dao động ký ở Tab 1</strong>, bạn sẽ luôn thấy các đỉnh sóng và điểm cắt trục $0$ của $u_1(t)$ và $u_2(t)$ trùng khớp nhau theo phương ngang.
+                    </p>
+                    <p>
+                        <strong class="text-amber-300">Phân loại:</strong> Nếu $N_2 > N_1 \Rightarrow U_2 > U_1$ (<strong>Máy tăng áp</strong>, dùng ở đầu đường dây truyền tải đi xa để giảm hao phí tỏa nhiệt $\Delta P = \frac{P^2 R}{U^2}$). Nếu $N_2 < N_1 \Rightarrow U_2 < U_1$ (<strong>Máy hạ áp</strong>, dùng tại nơi tiêu thụ).
+                    </p>
+                </div>
+            </div>
+
+            <!-- Section 3: Guided Virtual Lab Exercises -->
+            <div class="glass-panel rounded-2xl p-6 border border-indigo-500/30 space-y-4">
+                <h3 class="text-base font-bold text-indigo-300 flex items-center gap-2">
+                    <span>4. Gợi ý thực hành kiểm chứng trên Tab 1</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs sm:text-sm">
+                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <div class="font-bold text-sky-400">Thí nghiệm 1: Chế độ không tải</div>
+                        <p class="text-slate-300">Đóng cầu dao <strong>$K_1$</strong> nhưng ngắt công tắc tải <strong>$K_2$</strong>. Quan sát từ trường trong lõi và đồ thị $u_2(t)$: Vẫn có điện áp cảm ứng $U_2$ ở hai đầu cuộn thứ cấp nhưng bóng đèn không sáng vì mạch thứ cấp hở ($I_2 = 0$).</p>
+                    </div>
+                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <div class="font-bold text-emerald-400">Thí nghiệm 2: Máy tăng áp</div>
+                        <p class="text-slate-300">Đặt $U_1 = 110\text{ V}$, chỉnh $N_1 = 300$ vòng và $N_2 = 600$ vòng. Quan sát biên độ sóng xanh lá $u_2(t)$ cao gấp đôi sóng cam $u_1(t)$ ($U_2 = 220\text{ V}$), bóng đèn sáng rực rỡ nhưng khoảng cách giữa các đỉnh sóng không đổi.</p>
+                    </div>
+                    <div class="bg-slate-900/90 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <div class="font-bold text-rose-400">Thí nghiệm 3: Ngắt nguồn đột ngột</div>
+                        <p class="text-slate-300">Click trực tiếp vào cầu dao <strong>$K_1$</strong> trên mô hình 3D để ngắt mạch. Quan sát các đường sức từ mảnh trong lõi thép mờ dần và tắt hẳn về $0$, kéo theo điện áp cảm ứng $U_2$ giảm về $0$.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. STATE & PHYSICS PARAMETERS
+         * ============================================================================
+         */
+        const state = {
+            activeTab: 'sim',
+            u1: 220,              // Primary RMS voltage (V)
+            freq: 50,             // Electrical frequency (Hz)
+            n1: 600,              // Primary turns
+            n2: 300,              // Secondary turns
+            k1Closed: true,       // Primary switch state
+            k2Closed: true,       // Secondary load switch state
+            elecPhase: 0,         // Fast electrical phase for oscilloscope & bulb
+            visFluxFreq: 0.30,    // Slow, smooth visual oscillation frequency (Hz) for magnetic field lines
+            visFluxPhase: 0,      // Slow phase angle for gentle magnetic field reversal
+            visPaused: false,     // Pause toggle for visual field observation
+            fluxStrength: 1,      // Smooth decay/rise envelope when K1 toggles (0..1)
+            sparkTimer: 0,        // Timer for electric spark effect on K1 close
+            panelCollapsed: false
+        };
+
+        // Derived electrical values
+        function getPhysics() {
+            const ratio = state.n2 / state.n1;
+            const u2 = state.u1 * ratio * state.fluxStrength;
+            const isStepUp = state.n2 > state.n1;
+            const isStepDown = state.n2 < state.n1;
+            return {
+                u1: state.u1,
+                u2: u2,
+                ratioN1N2: state.n1 / state.n2,
+                isStepUp,
+                isStepDown
+            };
+        }
+
+        /**
+         * ============================================================================
+         * 2. TAB SWITCHING LOGIC
+         * ============================================================================
+         */
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            const simView = document.getElementById('tab-content-sim');
+            const theoryView = document.getElementById('tab-content-theory');
+            const btnSim = document.getElementById('tab-btn-sim');
+            const btnTheory = document.getElementById('tab-btn-theory');
+
+            if (tabName === 'sim') {
+                simView.classList.remove('hidden');
+                theoryView.classList.add('hidden');
+                btnSim.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-600 text-white shadow-md';
+                btnTheory.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200';
+                // Ensure canvases resize cleanly after becoming visible
+                onWindowResize();
+                resizeOscCanvas();
+            } else {
+                simView.classList.add('hidden');
+                theoryView.classList.remove('hidden');
+                btnTheory.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-600 text-white shadow-md';
+                btnSim.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200';
+                if (window.MathJax && window.MathJax.typesetPromise) {
+                    window.MathJax.typesetPromise();
+                }
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 3. THREE.JS 3D SCENE SETUP
+         * ============================================================================
+         */
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b0f19);
+        scene.fog = new THREE.FogExp2(0x0b0f19, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(42, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 100);
+        const defaultCamPos = new THREE.Vector3(0, 4.8, 13.2);
+        const defaultCamTarget = new THREE.Vector3(0, 0.35, 0);
+        camera.position.copy(defaultCamPos);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 5.5;
+        controls.maxDistance = 24;
+        controls.maxPolarAngle = Math.PI / 2 + 0.18;
+        controls.target.copy(defaultCamTarget);
+
+        function resetCamera() {
+            camera.position.copy(defaultCamPos);
+            controls.target.copy(defaultCamTarget);
+            controls.update();
+        }
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.65);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+        dirLight.position.set(6, 12, 8);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        scene.add(dirLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+        rimLight.position.set(-8, 6, -6);
+        scene.add(rimLight);
+
+        // Lab Table / Grid Floor
+        const gridHelper = new THREE.GridHelper(30, 30, 0x1e293b, 0x131b2e);
+        gridHelper.position.y = -2.2;
+        scene.add(gridHelper);
+
+        const basePlatform = new THREE.Mesh(
+            new THREE.BoxGeometry(13.5, 0.3, 5.5),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7, metalness: 0.2 })
+        );
+        basePlatform.position.set(0, -2.05, 0);
+        basePlatform.receiveShadow = true;
+        scene.add(basePlatform);
+
+        /**
+         * ============================================================================
+         * 4. BUILD 3D TRANSFORMER COMPONENTS
+         * ============================================================================
+         */
+        const transformerGroup = new THREE.Group();
+        scene.add(transformerGroup);
+
+        // --- A. Laminated Silicon Steel Core (Lõi thép kỹ thuật điện ghép lá) ---
+        const coreGroup = new THREE.Group();
+        transformerGroup.add(coreGroup);
+
+        const coreWidth = 4.4;
+        const coreHeight = 3.8;
+        const limbThickness = 0.85;
+        const coreDepth = 1.1;
+        const numLaminations = 14;
+        const plateDepth = coreDepth / numLaminations;
+
+        for (let i = 0; i < numLaminations; i++) {
+            const zPos = -coreDepth / 2 + (i + 0.5) * plateDepth;
+            const shade = i % 2 === 0 ? 0x526277 : 0x3b4859; // Subtle dark steel so glowing cyan field lines pop cleanly
+            const plateMat = new THREE.MeshStandardMaterial({
+                color: shade,
+                metalness: 0.75,
+                roughness: 0.38
+            });
+
+            // Left vertical limb
+            const leftLimb = new THREE.Mesh(new THREE.BoxGeometry(limbThickness, coreHeight, plateDepth * 0.88), plateMat);
+            leftLimb.position.set(-coreWidth / 2 + limbThickness / 2, 0.2, zPos);
+            leftLimb.castShadow = true;
+            leftLimb.receiveShadow = true;
+            coreGroup.add(leftLimb);
+
+            // Right vertical limb
+            const rightLimb = new THREE.Mesh(new THREE.BoxGeometry(limbThickness, coreHeight, plateDepth * 0.88), plateMat);
+            rightLimb.position.set(coreWidth / 2 - limbThickness / 2, 0.2, zPos);
+            rightLimb.castShadow = true;
+            rightLimb.receiveShadow = true;
+            coreGroup.add(rightLimb);
+
+            // Top yoke
+            const topYoke = new THREE.Mesh(new THREE.BoxGeometry(coreWidth, limbThickness, plateDepth * 0.88), plateMat);
+            topYoke.position.set(0, 0.2 + coreHeight / 2 - limbThickness / 2, zPos);
+            topYoke.castShadow = true;
+            coreGroup.add(topYoke);
+
+            // Bottom yoke
+            const bottomYoke = new THREE.Mesh(new THREE.BoxGeometry(coreWidth, limbThickness, plateDepth * 0.88), plateMat);
+            bottomYoke.position.set(0, 0.2 - coreHeight / 2 + limbThickness / 2, zPos);
+            bottomYoke.castShadow = true;
+            coreGroup.add(bottomYoke);
+        }
+
+        // --- B. Dynamic Windings N1 (Left) & N2 (Right) ---
+        const primaryCoilGroup = new THREE.Group();
+        const secondaryCoilGroup = new THREE.Group();
+        transformerGroup.add(primaryCoilGroup);
+        transformerGroup.add(secondaryCoilGroup);
+
+        const primaryCopperMat = new THREE.MeshStandardMaterial({
+            color: 0xea580c,
+            metalness: 0.85,
+            roughness: 0.22
+        });
+
+        const secondaryCopperMat = new THREE.MeshStandardMaterial({
+            color: 0xfacc15,
+            metalness: 0.85,
+            roughness: 0.22
+        });
+
+        function rebuildCoils() {
+            while (primaryCoilGroup.children.length > 0) primaryCoilGroup.remove(primaryCoilGroup.children[0]);
+            while (secondaryCoilGroup.children.length > 0) secondaryCoilGroup.remove(secondaryCoilGroup.children[0]);
+
+            const visTurns1 = Math.max(6, Math.round((state.n1 / 1000) * 26));
+            const visTurns2 = Math.max(6, Math.round((state.n2 / 1000) * 26));
+
+            const coilSpanY = 2.0;
+            const leftX = -coreWidth / 2 + limbThickness / 2;
+            const rightX = coreWidth / 2 - limbThickness / 2;
+
+            const bobbinMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+            const bobbin1 = new THREE.Mesh(new THREE.BoxGeometry(limbThickness + 0.12, coilSpanY + 0.15, coreDepth + 0.12), bobbinMat);
+            bobbin1.position.set(leftX, 0.2, 0);
+            primaryCoilGroup.add(bobbin1);
+
+            const bobbin2 = new THREE.Mesh(new THREE.BoxGeometry(limbThickness + 0.12, coilSpanY + 0.15, coreDepth + 0.12), bobbinMat);
+            bobbin2.position.set(rightX, 0.2, 0);
+            secondaryCoilGroup.add(bobbin2);
+
+            const tubeRadius1 = Math.min(0.055, (coilSpanY / visTurns1) * 0.42);
+            for (let i = 0; i < visTurns1; i++) {
+                const y = 0.2 - coilSpanY / 2 + (i + 0.5) * (coilSpanY / visTurns1);
+                const turn = createRoundedRectWire(limbThickness + 0.24, coreDepth + 0.24, tubeRadius1, primaryCopperMat);
+                turn.position.set(leftX, y, 0);
+                primaryCoilGroup.add(turn);
+            }
+
+            const tubeRadius2 = Math.min(0.055, (coilSpanY / visTurns2) * 0.42);
+            for (let i = 0; i < visTurns2; i++) {
+                const y = 0.2 - coilSpanY / 2 + (i + 0.5) * (coilSpanY / visTurns2);
+                const turn = createRoundedRectWire(limbThickness + 0.24, coreDepth + 0.24, tubeRadius2, secondaryCopperMat);
+                turn.position.set(rightX, y, 0);
+                secondaryCoilGroup.add(turn);
+            }
+        }
+
+        function createRoundedRectWire(w, d, radius, material) {
+            const hw = w / 2;
+            const hd = d / 2;
+            const curve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-hw, 0, -hd),
+                new THREE.Vector3(hw, 0, -hd),
+                new THREE.Vector3(hw, 0, hd),
+                new THREE.Vector3(-hw, 0, hd)
+            ], true);
+            const geo = new THREE.TubeGeometry(curve, 24, radius, 8, true);
+            return new THREE.Mesh(geo, material);
+        }
+
+        rebuildCoils();
+
+        // --- C. Delicate, Rounded-Corner Concentric Magnetic Field Lines (16 Fine Loops) ---
+        const fluxGroup = new THREE.Group();
+        transformerGroup.add(fluxGroup);
+
+        // Helper: Build a smooth rounded-rectangle closed CurvePath in 3D (XY plane at given z)
+        function createRoundedRectFieldCurve(width, height, cornerRadius, centerY, zOffset) {
+            const hw = width / 2;
+            const hh = height / 2;
+            const r = Math.min(cornerRadius, hw * 0.45, hh * 0.45);
+            const pts = [];
+            const arcSegments = 10;
+
+            // Bottom-left corner (angle PI to 1.5*PI) -> clockwise loop
+            // Let's trace clockwise: Left edge up -> Top-left arc -> Top edge right -> Top-right arc -> Right edge down -> Bottom-right arc -> Bottom edge left -> Bottom-left arc
+            // Top-left corner center: (-hw + r, centerY + hh - r), angles from PI to PI/2
+            for (let i = 0; i <= arcSegments; i++) {
+                const a = Math.PI - (i / arcSegments) * (Math.PI / 2);
+                pts.push(new THREE.Vector3(-hw + r + Math.cos(a) * r, centerY + hh - r + Math.sin(a) * r, zOffset));
+            }
+            // Top-right corner center: (hw - r, centerY + hh - r), angles from PI/2 to 0
+            for (let i = 0; i <= arcSegments; i++) {
+                const a = Math.PI / 2 - (i / arcSegments) * (Math.PI / 2);
+                pts.push(new THREE.Vector3(hw - r + Math.cos(a) * r, centerY + hh - r + Math.sin(a) * r, zOffset));
+            }
+            // Bottom-right corner center: (hw - r, centerY - hh + r), angles from 0 to -PI/2
+            for (let i = 0; i <= arcSegments; i++) {
+                const a = 0 - (i / arcSegments) * (Math.PI / 2);
+                pts.push(new THREE.Vector3(hw - r + Math.cos(a) * r, centerY - hh + r + Math.sin(a) * r, zOffset));
+            }
+            // Bottom-left corner center: (-hw + r, centerY - hh + r), angles from -PI/2 to -PI
+            for (let i = 0; i <= arcSegments; i++) {
+                const a = -Math.PI / 2 - (i / arcSegments) * (Math.PI / 2);
+                pts.push(new THREE.Vector3(-hw + r + Math.cos(a) * r, centerY - hh + r + Math.sin(a) * r, zOffset));
+            }
+
+            return new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.2);
+        }
+
+        // Create 16 delicate concentric magnetic field loops (4 radial layers x 2 front/back faces + 8 inner core layers)
+        const fieldLoops = [];
+        const fieldParticles = [];
+
+        const radialOffsets = [-0.26, -0.09, 0.09, 0.26]; // Spread across the width of the iron core limb
+        const zLayers = [
+            coreDepth / 2 + 0.025,   // Front face delicate glow
+            coreDepth * 0.22,        // Inner front depth
+            -coreDepth * 0.22,       // Inner back depth
+            -coreDepth / 2 - 0.025   // Back face delicate glow
+        ];
+
+        const baseLoopW = coreWidth - limbThickness;
+        const baseLoopH = coreHeight - limbThickness;
+
+        const sharedArrowGeo = new THREE.ConeGeometry(0.055, 0.17, 10);
+
+        radialOffsets.forEach((rOff, rIdx) => {
+            const loopW = baseLoopW + rOff * 2;
+            const loopH = baseLoopH + rOff * 2;
+            const cornerR = 0.42 + rOff * 0.6;
+
+            zLayers.forEach((zVal, zIdx) => {
+                const isSurface = (zIdx === 0 || zIdx === 3);
+                const curve = createRoundedRectFieldCurve(loopW, loopH, cornerR, 0.2, zVal);
+
+                // Ultra-fine glowing TubeGeometry (radius 0.011)
+                const tubeGeo = new THREE.TubeGeometry(curve, 96, isSurface ? 0.012 : 0.009, 6, true);
+                const tubeMat = new THREE.MeshBasicMaterial({
+                    color: 0x22d3ee,
+                    transparent: true,
+                    opacity: isSurface ? 0.42 : 0.22,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                });
+                const tubeMesh = new THREE.Mesh(tubeGeo, tubeMat);
+                fluxGroup.add(tubeMesh);
+                fieldLoops.push({ mat: tubeMat, isSurface, rIdx });
+
+                // Add smooth directional arrow beads along the front & back visible loops
+                if (isSurface) {
+                    const arrowsPerLoop = 6;
+                    for (let k = 0; k < arrowsPerLoop; k++) {
+                        const arrowMat = new THREE.MeshBasicMaterial({
+                            color: 0x67e8f9,
+                            transparent: true,
+                            opacity: 0.75,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false
+                        });
+                        const arrowMesh = new THREE.Mesh(sharedArrowGeo, arrowMat);
+                        fluxGroup.add(arrowMesh);
+                        fieldParticles.push({
+                            mesh: arrowMesh,
+                            mat: arrowMat,
+                            curve: curve,
+                            t: (k / arrowsPerLoop + rIdx * 0.06) % 1
+                        });
+                    }
+                }
+            });
+        });
+
+        // --- D. Primary Circuit (Left): AC Source + Knife Switch K1 + Charge Particles ---
+        const leftX = -coreWidth / 2 + limbThickness / 2;
+
+        const acBox = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 1.4, 1.2),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.4 })
+        );
+        acBox.position.set(-5.0, -0.5, 0);
+        acBox.castShadow = true;
+        scene.add(acBox);
+
+        const acBadge = createTextSprite("NGUỒN AC (~)", "#fb923c", 36);
+        acBadge.position.set(-5.0, 0.65, 0);
+        scene.add(acBadge);
+
+        const k1Base = new THREE.Mesh(
+            new THREE.BoxGeometry(1.3, 0.2, 0.7),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+        );
+        k1Base.position.set(-3.7, 1.35, 0);
+        scene.add(k1Base);
+
+        const terminalMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.2 });
+        const k1Hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.25, 12), terminalMat);
+        k1Hinge.position.set(-4.15, 1.5, 0);
+        scene.add(k1Hinge);
+
+        const k1Contact = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.22), terminalMat);
+        k1Contact.position.set(-3.25, 1.52, 0);
+        scene.add(k1Contact);
+
+        const k1BladePivot = new THREE.Group();
+        k1BladePivot.position.set(-4.15, 1.55, 0);
+        scene.add(k1BladePivot);
+
+        const k1BladeMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 0.08, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.15 })
+        );
+        k1BladeMesh.position.set(0.45, 0, 0);
+        k1BladePivot.add(k1BladeMesh);
+
+        const k1HandleMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.07, 0.07, 0.35, 12),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 })
+        );
+        k1HandleMesh.rotation.z = Math.PI / 2;
+        k1HandleMesh.position.set(1.02, 0.04, 0);
+        k1BladePivot.add(k1HandleMesh);
+
+        const k1Hitbox = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 1.1, 1.1),
+            new THREE.MeshBasicMaterial({ visible: false })
+        );
+        k1Hitbox.position.set(-3.7, 1.7, 0);
+        k1Hitbox.userData = { switchId: 'K1' };
+        scene.add(k1Hitbox);
+
+        const k1LabelSprite = createTextSprite("Cầu dao K₁", "#38bdf8", 32);
+        k1LabelSprite.position.set(-3.7, 2.35, 0);
+        scene.add(k1LabelSprite);
+
+        const sparkParticles = [];
+        const sparkGroup = new THREE.Group();
+        sparkGroup.position.set(-3.25, 1.58, 0);
+        scene.add(sparkGroup);
+        for (let i = 0; i < 14; i++) {
+            const sp = new THREE.Mesh(
+                new THREE.SphereGeometry(0.045, 6, 6),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a })
+            );
+            sp.visible = false;
+            sparkGroup.add(sp);
+            sparkParticles.push({
+                mesh: sp,
+                vel: new THREE.Vector3((Math.random() - 0.5) * 3, Math.random() * 2.5 + 0.5, (Math.random() - 0.5) * 3)
+            });
+        }
+
+        const primaryWirePath = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(-5.0, 0.2, 0),
+            new THREE.Vector3(-5.0, 1.55, 0),
+            new THREE.Vector3(-4.15, 1.55, 0),
+            new THREE.Vector3(-3.25, 1.55, 0),
+            new THREE.Vector3(leftX - 0.5, 1.55, 0),
+            new THREE.Vector3(leftX - 0.5, 1.15, 0),
+            new THREE.Vector3(leftX - 0.5, -0.75, 0),
+            new THREE.Vector3(leftX - 0.5, -1.5, 0),
+            new THREE.Vector3(-5.0, -1.5, 0),
+            new THREE.Vector3(-5.0, -1.2, 0)
+        ]);
+
+        drawWireSegment([
+            new THREE.Vector3(-5.0, 0.2, 0),
+            new THREE.Vector3(-5.0, 1.55, 0),
+            new THREE.Vector3(-4.15, 1.55, 0)
+        ], 0xf97316);
+
+        drawWireSegment([
+            new THREE.Vector3(-3.25, 1.55, 0),
+            new THREE.Vector3(leftX - 0.45, 1.55, 0),
+            new THREE.Vector3(leftX - 0.45, 1.15, 0)
+        ], 0xf97316);
+
+        drawWireSegment([
+            new THREE.Vector3(leftX - 0.45, -0.75, 0),
+            new THREE.Vector3(leftX - 0.45, -1.5, 0),
+            new THREE.Vector3(-5.0, -1.5, 0),
+            new THREE.Vector3(-5.0, -1.2, 0)
+        ], 0xf97316);
+
+        // --- E. Secondary Circuit (Right): Load Switch K2 + Incandescent Bulb ---
+        const rightX = coreWidth / 2 - limbThickness / 2;
+
+        const k2Base = new THREE.Mesh(
+            new THREE.BoxGeometry(1.3, 0.2, 0.7),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+        );
+        k2Base.position.set(3.7, 1.35, 0);
+        scene.add(k2Base);
+
+        const k2Hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.25, 12), terminalMat);
+        k2Hinge.position.set(3.25, 1.5, 0);
+        scene.add(k2Hinge);
+
+        const k2Contact = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.22), terminalMat);
+        k2Contact.position.set(4.15, 1.52, 0);
+        scene.add(k2Contact);
+
+        const k2BladePivot = new THREE.Group();
+        k2BladePivot.position.set(3.25, 1.55, 0);
+        scene.add(k2BladePivot);
+
+        const k2BladeMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 0.08, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.9, roughness: 0.15 })
+        );
+        k2BladeMesh.position.set(0.45, 0, 0);
+        k2BladePivot.add(k2BladeMesh);
+
+        const k2HandleMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.07, 0.07, 0.35, 12),
+            new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 })
+        );
+        k2HandleMesh.rotation.z = Math.PI / 2;
+        k2HandleMesh.position.set(1.02, 0.04, 0);
+        k2BladePivot.add(k2HandleMesh);
+
+        const k2Hitbox = new THREE.Mesh(
+            new THREE.BoxGeometry(1.6, 1.1, 1.1),
+            new THREE.MeshBasicMaterial({ visible: false })
+        );
+        k2Hitbox.position.set(3.7, 1.7, 0);
+        k2Hitbox.userData = { switchId: 'K2' };
+        scene.add(k2Hitbox);
+
+        const k2LabelSprite = createTextSprite("Khóa tải K₂", "#38bdf8", 32);
+        k2LabelSprite.position.set(3.7, 2.35, 0);
+        scene.add(k2LabelSprite);
+
+        const bulbGroup = new THREE.Group();
+        bulbGroup.position.set(5.1, -0.35, 0);
+        scene.add(bulbGroup);
+
+        const bulbSocket = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.32, 0.38, 0.55, 16),
+            new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.3 })
+        );
+        bulbSocket.position.y = -0.55;
+        bulbGroup.add(bulbSocket);
+
+        const bulbGlassMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.35,
+            roughness: 0.1,
+            metalness: 0.1
+        });
+        const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 24), bulbGlassMat);
+        bulbGlass.position.y = 0.05;
+        bulbGroup.add(bulbGlass);
+
+        const filamentMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+        const filamentMesh = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 8, 20), filamentMat);
+        filamentMesh.position.y = 0.05;
+        bulbGroup.add(filamentMesh);
+
+        const haloMat = new THREE.MeshBasicMaterial({
+            color: 0xfef08a,
+            transparent: true,
+            opacity: 0.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const haloMesh = new THREE.Mesh(new THREE.SphereGeometry(1.45, 24, 24), haloMat);
+        haloMesh.position.y = 0.05;
+        bulbGroup.add(haloMesh);
+
+        const bulbPointLight = new THREE.PointLight(0xfde047, 0, 10);
+        bulbPointLight.position.set(5.1, -0.2, 0.5);
+        scene.add(bulbPointLight);
+
+        const loadLabelSprite = createTextSprite("TẢI TIÊU THỤ", "#fde047", 32);
+        loadLabelSprite.position.set(5.1, 0.85, 0);
+        scene.add(loadLabelSprite);
+
+        drawWireSegment([
+            new THREE.Vector3(rightX + 0.45, 1.15, 0),
+            new THREE.Vector3(rightX + 0.45, 1.55, 0),
+            new THREE.Vector3(3.25, 1.55, 0)
+        ], 0xeab308);
+
+        drawWireSegment([
+            new THREE.Vector3(4.15, 1.55, 0),
+            new THREE.Vector3(5.1, 1.55, 0),
+            new THREE.Vector3(5.1, 0.65, 0)
+        ], 0xeab308);
+
+        drawWireSegment([
+            new THREE.Vector3(5.1, -0.82, 0),
+            new THREE.Vector3(5.1, -1.5, 0),
+            new THREE.Vector3(rightX + 0.45, -1.5, 0),
+            new THREE.Vector3(rightX + 0.45, -0.75, 0)
+        ], 0xeab308);
+
+        const secondaryWirePath = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(rightX + 0.45, -0.75, 0),
+            new THREE.Vector3(rightX + 0.45, 1.15, 0),
+            new THREE.Vector3(rightX + 0.45, 1.55, 0),
+            new THREE.Vector3(3.25, 1.55, 0),
+            new THREE.Vector3(4.15, 1.55, 0),
+            new THREE.Vector3(5.1, 1.55, 0),
+            new THREE.Vector3(5.1, -1.5, 0),
+            new THREE.Vector3(rightX + 0.45, -1.5, 0)
+        ], true);
+
+        function drawWireSegment(points, colorHex) {
+            const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.05);
+            const geo = new THREE.TubeGeometry(curve, 32, 0.045, 8, false);
+            const mat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.6, roughness: 0.35 });
+            const mesh = new THREE.Mesh(geo, mat);
+            scene.add(mesh);
+        }
+
+        // --- F. Animated Charge Carriers ---
+        const primaryCharges = [];
+        const secondaryCharges = [];
+        const chargeGeo = new THREE.SphereGeometry(0.068, 10, 10);
+
+        for (let i = 0; i < 18; i++) {
+            const m1 = new THREE.Mesh(chargeGeo, new THREE.MeshBasicMaterial({ color: 0xffedd5 }));
+            scene.add(m1);
+            primaryCharges.push({ mesh: m1, t: i / 18 });
+
+            const m2 = new THREE.Mesh(chargeGeo, new THREE.MeshBasicMaterial({ color: 0xfef9c3 }));
+            scene.add(m2);
+            secondaryCharges.push({ mesh: m2, t: i / 18 });
+        }
+
+        function createTextSprite(text, colorStr, fontSize = 32) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.beginPath();
+            ctx.roundRect(96, 32, 320, 64, 16);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = colorStr;
+            ctx.fillText(text, 256, 64);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(2.8, 0.7, 1);
+            return sprite;
+        }
+
+        /**
+         * ============================================================================
+         * 5. RAYCASTING FOR CLICKING 3D SWITCHES (K1 & K2)
+         * ============================================================================
+         */
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        let pointerDownPos = { x: 0, y: 0 };
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (dist > 6) return;
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+
+            const intersects = raycaster.intersectObjects([k1Hitbox, k2Hitbox]);
+            if (intersects.length > 0) {
+                const sw = intersects[0].object.userData.switchId;
+                if (sw) toggleSwitch(sw);
+            }
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointer, camera);
+            const intersects = raycaster.intersectObjects([k1Hitbox, k2Hitbox]);
+            renderer.domElement.style.cursor = intersects.length > 0 ? 'pointer' : 'grab';
+        });
+
+        /**
+         * ============================================================================
+         * 6. 2-CHANNEL REAL-TIME OSCILLOSCOPE (CANVAS 2D)
+         * ============================================================================
+         */
+        const oscCanvas = document.getElementById('oscilloscope-canvas');
+        const oscCtx = oscCanvas.getContext('2d');
+
+        function resizeOscCanvas() {
+            const rect = oscCanvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            oscCanvas.width = rect.width * dpr;
+            oscCanvas.height = rect.height * dpr;
+            oscCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeOscCanvas);
+        resizeOscCanvas();
+
+        function drawOscilloscope() {
+            const rect = oscCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            if (w === 0 || h === 0) return;
+            const midY = h / 2;
+
+            oscCtx.clearRect(0, 0, w, h);
+
+            // Grid lines
+            oscCtx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            oscCtx.lineWidth = 1;
+            const cols = 10;
+            const rows = 4;
+            for (let i = 1; i < cols; i++) {
+                const x = (w / cols) * i;
+                oscCtx.beginPath();
+                oscCtx.moveTo(x, 0);
+                oscCtx.lineTo(x, h);
+                oscCtx.stroke();
+            }
+            for (let j = 1; j < rows; j++) {
+                const y = (h / rows) * j;
+                oscCtx.beginPath();
+                oscCtx.moveTo(0, y);
+                oscCtx.lineTo(w, y);
+                oscCtx.stroke();
+            }
+
+            // Center Time Axis (t)
+            oscCtx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+            oscCtx.lineWidth = 1.2;
+            oscCtx.beginPath();
+            oscCtx.moveTo(0, midY);
+            oscCtx.lineTo(w, midY);
+            oscCtx.stroke();
+
+            const maxDisplayV = 480;
+            const pxPerVolt = (h * 0.43) / maxDisplayV;
+
+            const phys = getPhysics();
+            // Number of visible cycles scales smoothly with frequency f to demonstrate frequency invariance (f1 = f2)
+            const visibleCycles = 2.0 + ((state.freq - 10) / 90) * 3.5;
+
+            // 1. Primary Voltage u1(t) (Orange)
+            oscCtx.strokeStyle = '#fb923c';
+            oscCtx.lineWidth = 2.2;
+            oscCtx.beginPath();
+            for (let x = 0; x <= w; x += 2) {
+                const normX = x / w;
+                const theta = state.elecPhase - (1 - normX) * visibleCycles * Math.PI * 2;
+                const v1 = state.k1Closed ? (phys.u1 * Math.sin(theta)) : 0;
+                const y = midY - v1 * pxPerVolt;
+                if (x === 0) oscCtx.moveTo(x, y);
+                else oscCtx.lineTo(x, y);
+            }
+            oscCtx.stroke();
+
+            // 2. Secondary Voltage u2(t) (Emerald Green)
+            oscCtx.strokeStyle = '#34d399';
+            oscCtx.lineWidth = 2.2;
+            oscCtx.beginPath();
+            for (let x = 0; x <= w; x += 2) {
+                const normX = x / w;
+                const theta = state.elecPhase - (1 - normX) * visibleCycles * Math.PI * 2;
+                const v2 = phys.u2 * Math.sin(theta);
+                const y = midY - v2 * pxPerVolt;
+                if (x === 0) oscCtx.moveTo(x, y);
+                else oscCtx.lineTo(x, y);
+            }
+            oscCtx.stroke();
+
+            // Right-edge live dot markers
+            const v1Now = state.k1Closed ? phys.u1 * Math.sin(state.elecPhase) : 0;
+            const v2Now = phys.u2 * Math.sin(state.elecPhase);
+
+            oscCtx.fillStyle = '#fb923c';
+            oscCtx.beginPath();
+            oscCtx.arc(w - 4, midY - v1Now * pxPerVolt, 3.5, 0, Math.PI * 2);
+            oscCtx.fill();
+
+            oscCtx.fillStyle = '#34d399';
+            oscCtx.beginPath();
+            oscCtx.arc(w - 4, midY - v2Now * pxPerVolt, 3.5, 0, Math.PI * 2);
+            oscCtx.fill();
+        }
+
+        /**
+         * ============================================================================
+         * 7. UI CONTROLS & EVENT LISTENERS
+         * ============================================================================
+         */
+        const sliderU1 = document.getElementById('slider-u1');
+        const sliderFreq = document.getElementById('slider-freq');
+        const sliderN1 = document.getElementById('slider-n1');
+        const sliderN2 = document.getElementById('slider-n2');
+        const sliderVisSpeed = document.getElementById('slider-vis-speed');
+
+        sliderU1.addEventListener('input', (e) => {
+            state.u1 = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        sliderFreq.addEventListener('input', (e) => {
+            state.freq = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        sliderN1.addEventListener('input', (e) => {
+            state.n1 = parseInt(e.target.value, 10);
+            rebuildCoils();
+            updateUI();
+        });
+
+        sliderN2.addEventListener('input', (e) => {
+            state.n2 = parseInt(e.target.value, 10);
+            rebuildCoils();
+            updateUI();
+        });
+
+        sliderVisSpeed.addEventListener('input', (e) => {
+            state.visFluxFreq = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        function toggleSwitch(which) {
+            if (which === 'K1') {
+                state.k1Closed = !state.k1Closed;
+                if (state.k1Closed) {
+                    state.sparkTimer = 0.35;
+                }
+            } else if (which === 'K2') {
+                state.k2Closed = !state.k2Closed;
+            }
+            updateUI();
+        }
+
+        function togglePauseVisual() {
+            state.visPaused = !state.visPaused;
+            const btn = document.getElementById('btn-pause-visual');
+            if (state.visPaused) {
+                btn.innerHTML = '▶ Tiếp tục từ trường';
+                btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition';
+            } else {
+                btn.innerHTML = '⏸ Tạm dừng từ trường';
+                btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-medium bg-cyan-950/80 hover:bg-cyan-900/90 text-cyan-300 border border-cyan-500/40 transition';
+            }
+        }
+
+        function applyPreset(presetName) {
+            if (presetName === 'stepDown') {
+                state.u1 = 220;
+                state.n1 = 600;
+                state.n2 = 300;
+                state.freq = 50;
+                state.k1Closed = true;
+                state.k2Closed = true;
+            } else if (presetName === 'stepUp') {
+                state.u1 = 110;
+                state.n1 = 300;
+                state.n2 = 600;
+                state.freq = 50;
+                state.k1Closed = true;
+                state.k2Closed = true;
+            }
+
+            sliderU1.value = state.u1;
+            sliderFreq.value = state.freq;
+            sliderN1.value = state.n1;
+            sliderN2.value = state.n2;
+
+            rebuildCoils();
+            updateUI();
+        }
+
+        function toggleControlPanel() {
+            state.panelCollapsed = !state.panelCollapsed;
+            const body = document.getElementById('panel-body');
+            const chevron = document.getElementById('panel-chevron');
+            if (state.panelCollapsed) {
+                body.classList.add('hidden');
+                chevron.classList.add('rotate-180');
+            } else {
+                body.classList.remove('hidden');
+                chevron.classList.remove('rotate-180');
+            }
+        }
+
+        function updateUI() {
+            const phys = getPhysics();
+
+            // Sliders text
+            document.getElementById('disp-u1').textContent = `${state.u1} V`;
+            document.getElementById('disp-freq').textContent = `${state.freq} Hz`;
+            document.getElementById('disp-n1').textContent = `${state.n1} vòng`;
+            document.getElementById('disp-n2').textContent = `${state.n2} vòng`;
+            document.getElementById('disp-vis-speed').textContent = `${state.visFluxFreq.toFixed(2)} Hz`;
+
+            // Telemetry
+            document.getElementById('val-u1').textContent = `${state.k1Closed ? phys.u1.toFixed(1) : '0.0'} V`;
+            document.getElementById('val-u2').textContent = `${phys.u2.toFixed(1)} V`;
+            document.getElementById('val-ratio').textContent = `${phys.ratioN1N2.toFixed(2)}`;
+            document.getElementById('val-freq').textContent = `${state.freq} Hz`;
+            document.getElementById('osc-freq-tag').textContent = `f₁ = f₂ = ${state.freq} Hz`;
+
+            // Mode badge
+            const modeBadge = document.getElementById('status-mode-badge');
+            if (phys.isStepUp) {
+                modeBadge.textContent = 'MÁY TĂNG ÁP (N₂ > N₁)';
+                modeBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30';
+            } else if (phys.isStepDown) {
+                modeBadge.textContent = 'MÁY HẠ ÁP (N₂ < N₁)';
+                modeBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+            } else {
+                modeBadge.textContent = 'BIẾN ÁP CÁCH LY (N₂ = N₁)';
+                modeBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+            }
+
+            // Circuit status badge
+            const circuitBadge = document.getElementById('status-circuit-badge');
+            if (!state.k1Closed) {
+                circuitBadge.textContent = 'NGẮT NGUỒN (K₁ MỞ)';
+                circuitBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+            } else if (!state.k2Closed) {
+                circuitBadge.textContent = 'KHÔNG TẢI (K₂ MỞ)';
+                circuitBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-yellow-500/20 text-yellow-300 border border-yellow-500/30';
+            } else {
+                circuitBadge.textContent = 'CÓ TẢI HOẠT ĐỘNG';
+                circuitBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+            }
+
+            // Button K1 styling
+            const btnK1 = document.getElementById('btn-k1');
+            const dotK1 = document.getElementById('dot-k1');
+            const lblK1 = document.getElementById('label-k1');
+            if (state.k1Closed) {
+                btnK1.className = 'flex flex-col items-center justify-center p-2 rounded-xl border transition-all bg-emerald-500/20 border-emerald-500/50 text-emerald-300 shadow-lg';
+                dotK1.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                lblK1.textContent = 'ĐANG ĐÓNG (ON)';
+            } else {
+                btnK1.className = 'flex flex-col items-center justify-center p-2 rounded-xl border transition-all bg-rose-500/15 border-rose-500/40 text-rose-300';
+                dotK1.className = 'w-2 h-2 rounded-full bg-rose-400';
+                lblK1.textContent = 'ĐANG NGẮT (OFF)';
+            }
+
+            // Button K2 styling
+            const btnK2 = document.getElementById('btn-k2');
+            const dotK2 = document.getElementById('dot-k2');
+            const lblK2 = document.getElementById('label-k2');
+            if (state.k2Closed) {
+                btnK2.className = 'flex flex-col items-center justify-center p-2 rounded-xl border transition-all bg-emerald-500/20 border-emerald-500/50 text-emerald-300 shadow-lg';
+                dotK2.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                lblK2.textContent = 'ĐANG ĐÓNG (ON)';
+            } else {
+                btnK2.className = 'flex flex-col items-center justify-center p-2 rounded-xl border transition-all bg-slate-800/80 border-slate-700 text-slate-400';
+                dotK2.className = 'w-2 h-2 rounded-full bg-slate-500';
+                lblK2.textContent = 'HỞ MẠCH (OFF)';
+            }
+        }
+
+        updateUI();
+
+        /**
+         * ============================================================================
+         * 8. ANIMATION LOOP (GENTLE MAGNETIC FIELD + 3D + OSCILLOSCOPE)
+         * ============================================================================
+         */
+        let lastTime = performance.now();
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min((now - lastTime) / 1000, 0.05);
+            lastTime = now;
+
+            // Smoothly animate K1 and K2 mechanical knife blades
+            const targetAngleK1 = state.k1Closed ? 0 : 0.65;
+            k1BladePivot.rotation.z += (targetAngleK1 - k1BladePivot.rotation.z) * 14 * dt;
+
+            const targetAngleK2 = state.k2Closed ? 0 : 0.65;
+            k2BladePivot.rotation.z += (targetAngleK2 - k2BladePivot.rotation.z) * 14 * dt;
+
+            // Smooth magnetic flux envelope (rises smoothly when K1 closes, fades gently when K1 opens)
+            const targetFlux = state.k1Closed ? 1.0 : 0.0;
+            const fluxRate = state.k1Closed ? 10.0 : 3.2;
+            state.fluxStrength += (targetFlux - state.fluxStrength) * fluxRate * dt;
+            if (state.fluxStrength < 0.002) state.fluxStrength = 0;
+
+            // Spark effect when K1 closes
+            if (state.sparkTimer > 0) {
+                state.sparkTimer -= dt;
+                sparkParticles.forEach((p) => {
+                    p.mesh.visible = true;
+                    const progress = 1 - (state.sparkTimer / 0.35);
+                    p.mesh.position.copy(p.vel).multiplyScalar(progress * 0.45);
+                    p.mesh.scale.setScalar(Math.max(0.01, 1 - progress));
+                });
+            } else {
+                sparkParticles.forEach(p => p.mesh.visible = false);
+            }
+
+            // 1. Electrical phase for oscilloscope (scales gently with frequency f)
+            const oscVisualFreq = 1.6 + ((state.freq - 10) / 90) * 3.2;
+            state.elecPhase += 2 * Math.PI * oscVisualFreq * dt;
+
+            // 2. Slow, smooth visual phase for magnetic field lines & charge drift (0.05..0.80 Hz)
+            if (!state.visPaused) {
+                state.visFluxPhase += 2 * Math.PI * state.visFluxFreq * dt;
+            }
+
+            const slowSin = Math.sin(state.visFluxPhase);
+            const absSlowSin = Math.abs(slowSin);
+            const phys = getPhysics();
+
+            // Update live U1 & U2 readouts
+            document.getElementById('val-u2').textContent = `${phys.u2.toFixed(1)} V`;
+            document.getElementById('val-u1').textContent = `${state.k1Closed ? phys.u1.toFixed(1) : '0.0'} V`;
+
+            // --- Update Delicate Concentric Magnetic Field Lines & Gentle Reversal ---
+            const u1Scale = 0.45 + 0.55 * (state.u1 / 220);
+            const fieldAmplitude = state.fluxStrength * u1Scale;
+            // Smooth sinusoidal fade through zero when reversing direction (no harsh flashing!)
+            const gentleGlow = fieldAmplitude * (0.18 + 0.82 * absSlowSin);
+
+            // Soft color shift between cyan (+half cycle) and soft aqua-teal (-half cycle)
+            const loopHexColor = slowSin >= 0 ? 0x22d3ee : 0x2dd4bf;
+            const arrowHexColor = slowSin >= 0 ? 0x67e8f9 : 0x5eead4;
+
+            fieldLoops.forEach((loop) => {
+                if (state.fluxStrength < 0.01) {
+                    loop.mat.opacity = 0;
+                    return;
+                }
+                const baseAlpha = loop.isSurface ? 0.52 : 0.26;
+                loop.mat.opacity = Math.min(0.75, baseAlpha * gentleGlow);
+                loop.mat.color.setHex(loopHexColor);
+            });
+
+            // Smoothly glide directional arrows along the rounded curves
+            const driftSpeed = (state.visPaused ? 0 : (slowSin * fieldAmplitude * 0.14 * dt));
+            fieldParticles.forEach((p) => {
+                if (state.fluxStrength < 0.02 || gentleGlow < 0.03) {
+                    p.mesh.visible = false;
+                    return;
+                }
+                p.mesh.visible = true;
+                p.t = (p.t + driftSpeed) % 1;
+                if (p.t < 0) p.t += 1;
+
+                const pt = p.curve.getPointAt(p.t);
+                const tangent = p.curve.getTangentAt(p.t);
+
+                p.mesh.position.copy(pt);
+
+                // Orient arrow along tangent, reversing smoothly when slowSin crosses 0
+                const dir = slowSin >= 0 ? tangent : tangent.clone().negate();
+                const angle = Math.atan2(dir.y, dir.x) - Math.PI / 2;
+                p.mesh.rotation.set(0, 0, angle);
+
+                // Scale & opacity taper softly at reversal points (when slowSin ≈ 0)
+                const smoothScale = 0.45 + 0.65 * absSlowSin * fieldAmplitude;
+                p.mesh.scale.setScalar(smoothScale);
+                p.mat.opacity = Math.min(0.88, (0.25 + 0.75 * absSlowSin) * state.fluxStrength);
+                p.mat.color.setHex(arrowHexColor);
+            });
+
+            // --- Update Primary Charge Carriers i1(t) (Synchronized with gentle phase) ---
+            const i1Drift = (state.k1Closed && !state.visPaused) ? (slowSin * (state.u1 / 220) * 0.18 * dt) : 0;
+            primaryCharges.forEach((c) => {
+                if (!state.k1Closed) {
+                    c.mesh.visible = false;
+                    return;
+                }
+                c.mesh.visible = true;
+                c.t = (c.t + i1Drift) % 1;
+                if (c.t < 0) c.t += 1;
+                const pos = primaryWirePath.getPointAt(c.t);
+                c.mesh.position.copy(pos);
+            });
+
+            // --- Update Secondary Charge Carriers i2(t) ---
+            const hasSecondaryCurrent = state.k2Closed && state.fluxStrength > 0.03;
+            const i2Drift = (hasSecondaryCurrent && !state.visPaused) ? (slowSin * (phys.u2 / 220) * 0.18 * dt) : 0;
+            secondaryCharges.forEach((c) => {
+                if (!hasSecondaryCurrent) {
+                    c.mesh.visible = false;
+                    return;
+                }
+                c.mesh.visible = true;
+                c.t = (c.t + i2Drift) % 1;
+                if (c.t < 0) c.t += 1;
+                const pos = secondaryWirePath.getPointAt(c.t);
+                c.mesh.position.copy(pos);
+            });
+
+            // --- Update Load Incandescent Bulb Brightness (Steady RMS glow at 50Hz) ---
+            let brightness = 0;
+            if (state.k2Closed && phys.u2 > 1) {
+                brightness = Math.min(2.2, Math.pow(phys.u2 / 140, 1.35));
+            }
+
+            if (brightness > 0.01) {
+                filamentMat.color.setHex(0xfef08a);
+                haloMat.opacity = Math.min(0.65, brightness * 0.35);
+                haloMesh.scale.setScalar(0.85 + Math.min(0.8, brightness * 0.35));
+                bulbPointLight.intensity = Math.min(3.5, brightness * 1.6);
+            } else {
+                filamentMat.color.setHex(0x475569);
+                haloMat.opacity = 0;
+                bulbPointLight.intensity = 0;
+            }
+
+            // Render 3D & 2D Oscilloscope only when Tab 1 is active
+            if (state.activeTab === 'sim') {
+                controls.update();
+                renderer.render(scene, camera);
+                drawOscilloscope();
+            }
+        }
+
+        function onWindowResize() {
+            if (container.clientWidth === 0 || container.clientHeight === 0) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+        window.addEventListener('resize', onWindowResize);
+
+        window.onload = function () {
+            onWindowResize();
+            resizeOscCanvas();
+            animate(performance.now());
+        };
+    </script>
+</body>
+</html>
