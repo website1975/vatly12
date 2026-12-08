@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Thí Nghiệm Chuyển Động Brown - Vật Lí 12</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen w-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0 shadow-sm z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold shadow-sm">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base md:text-lg font-bold text-slate-900 leading-tight">Thí Nghiệm Chuyển Động Brown Trong Không Khí</h1>
+                <p class="text-xs text-slate-500 hidden sm:block">Vật lí 12 (GDPT 2018) • Bài 8: Mô hình động học phân tử chất khí</p>
+            </div>
+        </div>
+
+        <!-- View Mode Switcher -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
+            <button onclick="setViewMode('all')" id="btn-mode-all" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow-sm">
+                Đồng bộ 3 góc nhìn
+            </button>
+            <button onclick="setViewMode('setup')" id="btn-mode-setup" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/60 transition-all">
+                1. Sơ đồ thí nghiệm
+            </button>
+            <button onclick="setViewMode('microscope')" id="btn-mode-microscope" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/60 transition-all">
+                2. Kính hiển vi & Quỹ đạo
+            </button>
+            <button onclick="setViewMode('molecular')" id="btn-mode-molecular" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/60 transition-all">
+                3. Cơ chế vi mô (Va chạm)
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content: Locked 2-Column Layout -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        
+        <!-- Left Column: Visual Simulation Canvas Area -->
+        <section class="flex-1 h-full p-2.5 md:p-3 flex flex-col gap-2.5 overflow-hidden bg-slate-200/60">
+            
+            <!-- Grid Container for Canvases -->
+            <div id="canvas-grid" class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-2.5 h-full overflow-hidden">
+                
+                <!-- Panel 1: Macroscopic Lab Setup (Hình 8.2 / Sơ đồ thí nghiệm) -->
+                <div id="panel-setup" class="relative bg-slate-900 rounded-xl border border-slate-700/80 shadow-md overflow-hidden flex flex-col">
+                    <div class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between z-10">
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold flex items-center justify-center">1</span>
+                            <span class="text-xs font-semibold text-slate-100">Sơ đồ bố trí thí nghiệm</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleLamp()" id="btn-lamp" class="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500 text-slate-950 hover:bg-amber-400 transition">
+                                Đèn: BẬT
+                            </button>
+                            <button onclick="pumpSmoke()" class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-700 text-slate-200 hover:bg-slate-600 transition" title="Bơm thêm khói vào ống">
+                                + Bơm khói
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative w-full h-full">
+                        <canvas id="canvas-setup" class="w-full h-full block"></canvas>
+                        <div class="absolute bottom-2 left-2 right-2 bg-slate-950/75 backdrop-blur-sm border border-slate-800 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300 pointer-events-none">
+                            Chùm sáng chiếu ngang làm các <span class="text-amber-300 font-semibold">hạt khói tán xạ ánh sáng</span> (hiện tượng Tyndall), hiện lên như các điểm sáng lấp lánh dưới kính hiển vi.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel 2: Microscope View & Zigzag Trajectory (Hình 8.1) -->
+                <div id="panel-microscope" class="relative bg-slate-950 rounded-xl border border-slate-700/80 shadow-md overflow-hidden flex flex-col">
+                    <div class="px-3 py-2 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between z-10">
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 text-xs font-bold flex items-center justify-center">2</span>
+                            <span class="text-xs font-semibold text-slate-100">Thị trường kính hiển vi</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleMicroTheme()" id="btn-micro-theme" class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-700 text-slate-200 hover:bg-slate-600 transition">
+                                Nền sáng
+                            </button>
+                            <button onclick="clearTrail()" class="px-2 py-0.5 rounded text-[11px] font-medium bg-blue-600/80 text-white hover:bg-blue-600 transition">
+                                Xóa quỹ đạo
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative w-full h-full">
+                        <canvas id="canvas-microscope" class="w-full h-full block"></canvas>
+                        <div class="absolute top-2 left-2 bg-slate-900/80 backdrop-blur-sm border border-slate-700/80 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 pointer-events-none flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block animate-pulse"></span>
+                            <span>Hạt khói đang theo dõi</span>
+                        </div>
+                        <div class="absolute bottom-2 left-2 right-2 bg-slate-950/75 backdrop-blur-sm border border-slate-800 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300 pointer-events-none">
+                            Quỹ đạo của hạt khói là những <span class="text-sky-400 font-semibold">đường gấp khúc (zigzag)</span> bất kì không lặp lại. Không thấy phân tử khí!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel 3: Microscopic Molecular Kinetic Model (Hình 8.3) -->
+                <div id="panel-molecular" class="relative bg-sky-50 rounded-xl border border-slate-300 shadow-md overflow-hidden flex flex-col">
+                    <div class="px-3 py-2 bg-white border-b border-slate-200 flex items-center justify-between z-10">
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-bold flex items-center justify-center">3</span>
+                            <span class="text-xs font-semibold text-slate-800">Mô hình va chạm vi mô</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="toggleGasVisibility()" id="btn-gas-vis" class="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-600 text-white hover:bg-emerald-500 transition">
+                                Phân tử khí: HIỆN
+                            </button>
+                            <button onclick="toggleVectors()" id="btn-vectors" class="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition">
+                                Vectơ v: BẬT
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative w-full h-full">
+                        <canvas id="canvas-molecular" class="w-full h-full block"></canvas>
+                        <div class="absolute top-2 left-2 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg px-2.5 py-1 text-[11px] text-slate-700 shadow-sm pointer-events-none flex items-center gap-3">
+                            <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Hạt khói</span>
+                            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500 inline-block"></span> Phân tử khí</span>
+                        </div>
+                        <div class="absolute bottom-2 left-2 right-2 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-700 shadow-sm pointer-events-none">
+                            Các phân tử khí chuyển động nhiệt hỗn loạn va chạm <span class="text-rose-600 font-semibold">không cân bằng</span> vào hạt khói từ mọi phía.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Right Column: Controls & Physics Explanation -->
+        <aside class="w-full lg:w-[360px] xl:w-[390px] h-[42vh] lg:h-full bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shrink-0 z-10">
+            
+            <!-- Tabs for Control Panel vs Theory -->
+            <div class="flex border-b border-slate-200 shrink-0 bg-slate-50">
+                <button onclick="switchSidebarTab('controls')" id="tab-controls" class="flex-1 py-2.5 text-xs font-bold text-blue-600 border-b-2 border-blue-600 bg-white transition">
+                    Bảng Điều Khiển Thí Nghiệm
+                </button>
+                <button onclick="switchSidebarTab('theory')" id="tab-theory" class="flex-1 py-2.5 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition">
+                    Kiến Thức & Giải Thích
+                </button>
+            </div>
+
+            <!-- Tab 1: Controls -->
+            <div id="content-controls" class="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col justify-between gap-4">
+                <div class="space-y-4">
+                    
+                    <!-- Action Buttons -->
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="togglePlay()" id="btn-play" class="col-span-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+                            <span id="icon-play">❚❚</span>
+                            <span id="text-play">Tạm dừng</span>
+                        </button>
+                        <button onclick="clearTrail()" class="col-span-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200 transition">
+                            Xóa quỹ đạo
+                        </button>
+                        <button onclick="resetSimulation()" class="col-span-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs border border-slate-200 transition">
+                            Đặt lại
+                        </button>
+                    </div>
+
+                    <!-- Temperature Slider -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <label for="slider-temp" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                Nhiệt độ môi trường (T)
+                            </label>
+                            <span id="val-temp" class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
+                                300 K (27 °C)
+                            </span>
+                        </div>
+                        <input id="slider-temp" type="range" min="100" max="600" step="10" value="300" class="w-full">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-medium">
+                            <span>100 K (Lạnh)</span>
+                            <span>300 K (Phòng)</span>
+                            <span>600 K (Nóng)</span>
+                        </div>
+                    </div>
+
+                    <!-- Smoke Particle Size/Mass Slider -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <label for="slider-size" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                Kích thước hạt khói
+                            </label>
+                            <span id="val-size" class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                                Trung bình (1.0 µm)
+                            </span>
+                        </div>
+                        <input id="slider-size" type="range" min="12" max="42" step="2" value="22" class="w-full">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-medium">
+                            <span>Rất nhỏ (Dễ lệch)</span>
+                            <span>Vừa</span>
+                            <span>Lớn (Lực cân bằng)</span>
+                        </div>
+                    </div>
+
+                    <!-- Gas Density Slider -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <label for="slider-density" class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                                Mật độ phân tử khí
+                            </label>
+                            <span id="val-density" class="text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200">
+                                120 phân tử
+                            </span>
+                        </div>
+                        <input id="slider-density" type="range" min="40" max="240" step="10" value="120" class="w-full">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-medium">
+                            <span>Loãng</span>
+                            <span>Bình thường</span>
+                            <span>Dày đặc</span>
+                        </div>
+                    </div>
+
+                    <!-- Real-time Metrics Box -->
+                    <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-100 space-y-2">
+                        <div class="text-[11px] font-bold text-blue-900 uppercase tracking-wider">Thông số quan sát thời gian thực</div>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="bg-white p-2 rounded-lg border border-blue-100">
+                                <div class="text-[10px] text-slate-500">Tốc độ nhiệt TB khí</div>
+                                <div id="stat-gas-speed" class="font-bold text-slate-800 mt-0.5">~ 510 m/s</div>
+                            </div>
+                            <div class="bg-white p-2 rounded-lg border border-blue-100">
+                                <div class="text-[10px] text-slate-500">Số lần va chạm</div>
+                                <div id="stat-collisions" class="font-bold text-rose-600 mt-0.5">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Quick Observation Prompt -->
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 leading-relaxed">
+                    <span class="font-bold">💡 Gợi ý thí nghiệm:</span> Hãy thử tăng <b>Nhiệt độ</b> lên 600 K hoặc giảm <b>Kích thước hạt khói</b> xuống mức nhỏ nhất, sau đó quan sát độ mở rộng của đường quỹ đạo màu xanh!
+                </div>
+            </div>
+
+            <!-- Tab 2: Theory & SGK Note -->
+            <div id="content-theory" class="hidden flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3 text-xs text-slate-700 leading-relaxed">
+                
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                    <h3 class="font-bold text-blue-900 text-sm mb-1">1. Chuyển động Brown là gì?</h3>
+                    <p>Là chuyển động <b>hỗn loạn, không ngừng</b> của các hạt rất nhỏ (như hạt phấn hoa trong nước, hạt khói trong không khí) theo những <b>đường gấp khúc (zigzag)</b> bất kì.</p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                    <h3 class="font-bold text-slate-900 text-sm">2. Giải thích bằng thuyết động học phân tử</h3>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li>Các phân tử không khí chuyển động nhiệt hỗn loạn không ngừng và va chạm vào hạt khói từ mọi phía.</li>
+                        <li>Vì hạt khói có kích thước rất nhỏ nên tại mỗi thời điểm, số phân tử khí va chạm vào các phía của hạt khói <b>không cân bằng nhau</b>.</li>
+                        <li>Tổng hợp lực đẩy ngẫu nhiên thay đổi liên tục làm hạt khói bị đẩy giật cục theo quỹ đạo gấp khúc.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                    <h3 class="font-bold text-slate-900 text-sm">3. Các yếu tố ảnh hưởng</h3>
+                    <p>• <b>Nhiệt độ (T):</b> Nhiệt độ càng cao, các phân tử khí chuyển động càng nhanh → va chạm mạnh và nhiều hơn → chuyển động Brown càng mãnh liệt.</p>
+                    <p>• <b>Kích thước hạt:</b> Hạt càng lớn thì số va chạm từ các phía càng nhiều và gần như triệt tiêu lẫn nhau → hạt hầu như không dịch chuyển.</p>
+                </div>
+
+                <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 space-y-1">
+                    <h3 class="font-bold text-rose-900 text-sm flex items-center gap-1.5">
+                        <span>⚠️ Lưu ý quan trọng (Đính chính SGK)</span>
+                    </h3>
+                    <p class="text-rose-800">
+                        Phân tử khí có kích thước vô cùng nhỏ (cỡ $10^{-10}\text{ m}$) nên <b>không thể nhìn thấy</b> dưới kính hiển vi quang học thông thường. Những điểm sáng lấp lánh quan sát được trong ống thủy tinh chính là <b>các hạt khói</b> tán xạ ánh sáng đèn chiếu!
+                    </p>
+                </div>
+
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        /**
+         * MÔ PHỎNG THÍ NGHIỆM CHUYỂN ĐỘNG BROWN - VẬT LÍ 12 (GDPT 2018)
+         * Tích hợp 3 góc nhìn đồng bộ:
+         * 1. Sơ đồ thí nghiệm vĩ mô (Ống thủy tinh đựng khói + Đèn chiếu + Kính hiển vi)
+         * 2. Thị trường kính hiển vi (Quỹ đạo gấp khúc zigzag của hạt khói)
+         * 3. Cơ chế động học phân tử vi mô (Va chạm đàn hồi không cân bằng giữa phân tử khí và hạt khói)
+         */
+
+        // --- STATE MANAGEMENT ---
+        const state = {
+            isPlaying: true,
+            viewMode: 'all', // 'all', 'setup', 'microscope', 'molecular'
+            temperature: 300, // Kelvin (100 - 600)
+            smokeRadius: 22,  // Visual radius in molecular view (12 - 42)
+            gasCount: 120,    // Number of gas molecules (40 - 240)
+            lampOn: true,
+            microDarkTheme: true,
+            showGasMolecules: true,
+            showVectors: true,
+            collisionCount: 0,
+            smokeBurstTimer: 0
+        };
+
+        // --- DOM ELEMENTS ---
+        const canvasSetup = document.getElementById('canvas-setup');
+        const ctxSetup = canvasSetup.getContext('2d');
+
+        const canvasMicro = document.getElementById('canvas-microscope');
+        const ctxMicro = canvasMicro.getContext('2d');
+
+        const canvasMol = document.getElementById('canvas-molecular');
+        const ctxMol = canvasMol.getContext('2d');
+
+        // --- SIMULATION ENTITIES ---
+        // 1. Setup panel background smoke specks
+        let setupSpecks = [];
+        
+        // 2. Microscope panel background smoke particles
+        let microBgParticles = [];
+
+        // 3. Core Physics Engine Entities (Synchronized between Panel 2 & Panel 3)
+        // We normalize coordinates in [-1, 1] space for the tracked smoke particle so both views sync seamlessly
+        const trackedSmoke = {
+            x: 0, // in molecular canvas pixels
+            y: 0,
+            vx: 0,
+            vy: 0,
+            normX: 0, // normalized [-0.8, 0.8] for microscope trail
+            normY: 0,
+            trail: [], // Array of {nx, ny}
+            impulses: [] // Visual flash rings on collision {x, y, alpha, radius}
+        };
+
+        let gasMolecules = [];
+
+        // --- INITIALIZATION & RESIZING ---
+        function resizeCanvases() {
+            const containers = [
+                { canvas: canvasSetup, parent: canvasSetup.parentElement },
+                { canvas: canvasMicro, parent: canvasMicro.parentElement },
+                { canvas: canvasMol, parent: canvasMol.parentElement }
+            ];
+
+            containers.forEach(({ canvas, parent }) => {
+                if (parent.offsetWidth > 0 && parent.offsetHeight > 0) {
+                    const dpr = window.devicePixelRatio || 1;
+                    canvas.width = parent.offsetWidth * dpr;
+                    canvas.height = parent.offsetHeight * dpr;
+                    const ctx = canvas.getContext('2d');
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                }
+            });
+
+            // Keep tracked smoke centered if out of bounds after resize
+            const molW = canvasMol.parentElement.offsetWidth || 300;
+            const molH = canvasMol.parentElement.offsetHeight || 300;
+            if (trackedSmoke.x === 0 && trackedSmoke.y === 0) {
+                trackedSmoke.x = molW / 2;
+                trackedSmoke.y = molH / 2;
+            } else {
+                trackedSmoke.x = Math.max(state.smokeRadius + 10, Math.min(molW - state.smokeRadius - 10, trackedSmoke.x));
+                trackedSmoke.y = Math.max(state.smokeRadius + 10, Math.min(molH - state.smokeRadius - 10, trackedSmoke.y));
+            }
+        }
+
+        function initEntities() {
+            const molW = canvasMol.parentElement.offsetWidth || 320;
+            const molH = canvasMol.parentElement.offsetHeight || 350;
+
+            trackedSmoke.x = molW / 2;
+            trackedSmoke.y = molH / 2;
+            trackedSmoke.vx = 0;
+            trackedSmoke.vy = 0;
+            trackedSmoke.normX = 0;
+            trackedSmoke.normY = 0;
+            trackedSmoke.trail = [{ nx: 0, ny: 0 }];
+            trackedSmoke.impulses = [];
+            state.collisionCount = 0;
+
+            // Initialize gas molecules
+            gasMolecules = [];
+            for (let i = 0; i < state.gasCount; i++) {
+                spawnGasMolecule(molW, molH);
+            }
+
+            // Initialize setup specks
+            setupSpecks = [];
+            for (let i = 0; i < 65; i++) {
+                setupSpecks.push({
+                    rx: (Math.random() - 0.5) * 0.75,
+                    ry: (Math.random() - 0.5) * 0.75,
+                    size: Math.random() * 1.8 + 0.7,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Initialize microscope background particles
+            microBgParticles = [];
+            for (let i = 0; i < 28; i++) {
+                microBgParticles.push({
+                    nx: (Math.random() - 0.5) * 1.8,
+                    ny: (Math.random() - 0.5) * 1.8,
+                    size: Math.random() * 2 + 1.5,
+                    twinkle: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function spawnGasMolecule(w, h) {
+            let x, y, dist;
+            do {
+                x = Math.random() * (w - 16) + 8;
+                y = Math.random() * (h - 16) + 8;
+                dist = Math.hypot(x - trackedSmoke.x, y - trackedSmoke.y);
+            } while (dist < state.smokeRadius + 12);
+
+            const angle = Math.random() * Math.PI * 2;
+            // Maxwell-Boltzmann inspired speed variation around thermal speed
+            const speedFactor = 0.65 + Math.random() * 0.75;
+            gasMolecules.push({
+                x,
+                y,
+                dirX: Math.cos(angle),
+                dirY: Math.sin(angle),
+                speedFactor,
+                radius: 3.2
+            });
+        }
+
+        function adjustGasCount(newCount) {
+            const molW = canvasMol.parentElement.offsetWidth || 320;
+            const molH = canvasMol.parentElement.offsetHeight || 350;
+            while (gasMolecules.length < newCount) {
+                spawnGasMolecule(molW, molH);
+            }
+            while (gasMolecules.length > newCount) {
+                gasMolecules.pop();
+            }
+        }
+
+        // --- PHYSICS UPDATE LOOP ---
+        function updatePhysics() {
+            if (!state.isPlaying) return;
+
+            const molW = canvasMol.parentElement.offsetWidth || 320;
+            const molH = canvasMol.parentElement.offsetHeight || 350;
+
+            // Thermal velocity scales with sqrt(T)
+            const baseSpeed = 2.6 * Math.sqrt(state.temperature / 300);
+            
+            // Smoke mass scales with radius^2 (2D disk)
+            const smokeMass = Math.pow(state.smokeRadius / 10, 2.2) * 3.5;
+            const gasMass = 1.0;
+
+            // Update Gas Molecules & Elastic Collisions with Smoke Particle
+            for (let i = 0; i < gasMolecules.length; i++) {
+                const m = gasMolecules[i];
+                const speed = baseSpeed * m.speedFactor;
+                const vx = m.dirX * speed;
+                const vy = m.dirY * speed;
+
+                m.x += vx;
+                m.y += vy;
+
+                // Wall bounces for gas molecules
+                if (m.x < m.radius) {
+                    m.x = m.radius;
+                    m.dirX = Math.abs(m.dirX);
+                } else if (m.x > molW - m.radius) {
+                    m.x = molW - m.radius;
+                    m.dirX = -Math.abs(m.dirX);
+                }
+
+                if (m.y < m.radius) {
+                    m.y = m.radius;
+                    m.dirY = Math.abs(m.dirY);
+                } else if (m.y > molH - m.radius) {
+                    m.y = molH - m.radius;
+                    m.dirY = -Math.abs(m.dirY);
+                }
+
+                // Check collision with tracked Smoke Particle
+                const dx = m.x - trackedSmoke.x;
+                const dy = m.y - trackedSmoke.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = state.smokeRadius + m.radius;
+
+                if (dist < minDist && dist > 0.001) {
+                    // Normal vector from smoke to gas
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+
+                    // Separate overlapping particles
+                    const overlap = minDist - dist;
+                    m.x += nx * overlap;
+                    m.y += ny * overlap;
+
+                    // Relative velocity
+                    const rvx = vx - trackedSmoke.vx;
+                    const rvy = vy - trackedSmoke.vy;
+                    const velAlongNormal = rvx * nx + rvy * ny;
+
+                    // Only resolve if moving towards each other
+                    if (velAlongNormal < 0) {
+                        const restitution = 1.0; // Elastic collision
+                        const j = -(1 + restitution) * velAlongNormal / (1 / gasMass + 1 / smokeMass);
+
+                        const impulseX = j * nx;
+                        const impulseY = j * ny;
+
+                        // Update gas velocity
+                        const newGasVx = vx + (impulseX / gasMass);
+                        const newGasVy = vy + (impulseY / gasMass);
+                        const newGasSpeed = Math.hypot(newGasVx, newGasVy) || 1;
+                        m.dirX = newGasVx / newGasSpeed;
+                        m.dirY = newGasVy / newGasSpeed;
+
+                        // Update smoke velocity (Brownian kick!)
+                        trackedSmoke.vx -= (impulseX / smokeMass) * 1.45;
+                        trackedSmoke.vy -= (impulseY / smokeMass) * 1.45;
+
+                        state.collisionCount++;
+
+                        // Add visual collision ripple
+                        if (trackedSmoke.impulses.length < 18) {
+                            trackedSmoke.impulses.push({
+                                x: trackedSmoke.x + nx * state.smokeRadius,
+                                y: trackedSmoke.y + ny * state.smokeRadius,
+                                radius: 2,
+                                alpha: 0.9
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Slight viscous air drag on smoke particle so it exhibits realistic random walk rather than ballistic drift
+            const drag = 0.91;
+            trackedSmoke.vx *= drag;
+            trackedSmoke.vy *= drag;
+
+            trackedSmoke.x += trackedSmoke.vx;
+            trackedSmoke.y += trackedSmoke.vy;
+
+            // Keep smoke particle inside molecular chamber
+            const margin = state.smokeRadius + 12;
+            if (trackedSmoke.x < margin) {
+                trackedSmoke.x = margin;
+                trackedSmoke.vx = Math.abs(trackedSmoke.vx) * 0.5;
+            } else if (trackedSmoke.x > molW - margin) {
+                trackedSmoke.x = molW - margin;
+                trackedSmoke.vx = -Math.abs(trackedSmoke.vx) * 0.5;
+            }
+            if (trackedSmoke.y < margin) {
+                trackedSmoke.y = margin;
+                trackedSmoke.vy = Math.abs(trackedSmoke.vy) * 0.5;
+            } else if (trackedSmoke.y > molH - margin) {
+                trackedSmoke.y = molH - margin;
+                trackedSmoke.vy = -Math.abs(trackedSmoke.vy) * 0.5;
+            }
+
+            // Update normalized position for Microscope View
+            // Amplify displacement slightly in microscope view so zigzag pattern matches Textbook Fig 8.1 clearly
+            const stepDx = (trackedSmoke.vx / molW) * 4.2;
+            const stepDy = (trackedSmoke.vy / molH) * 4.2;
+            trackedSmoke.normX += stepDx;
+            trackedSmoke.normY += stepDy;
+
+            // Wrap or bounce softly in microscope view if it reaches edge
+            if (trackedSmoke.normX > 0.85) trackedSmoke.normX = 0.85;
+            if (trackedSmoke.normX < -0.85) trackedSmoke.normX = -0.85;
+            if (trackedSmoke.normY > 0.85) trackedSmoke.normY = 0.85;
+            if (trackedSmoke.normY < -0.85) trackedSmoke.normY = -0.85;
+
+            // Record zigzag trail point when particle moves enough
+            const lastPt = trackedSmoke.trail[trackedSmoke.trail.length - 1];
+            const distMoved = Math.hypot(trackedSmoke.normX - lastPt.nx, trackedSmoke.normY - lastPt.ny);
+            if (distMoved > 0.014) {
+                trackedSmoke.trail.push({ nx: trackedSmoke.normX, ny: trackedSmoke.normY });
+                if (trackedSmoke.trail.length > 450) {
+                    trackedSmoke.trail.shift();
+                }
+            }
+
+            // Update collision visual ripples
+            for (let i = trackedSmoke.impulses.length - 1; i >= 0; i--) {
+                const imp = trackedSmoke.impulses[i];
+                imp.radius += 0.8;
+                imp.alpha -= 0.05;
+                if (imp.alpha <= 0) trackedSmoke.impulses.splice(i, 1);
+            }
+
+            // Update background particles jitter
+            const jitterScale = 0.004 * Math.sqrt(state.temperature / 300);
+            microBgParticles.forEach(p => {
+                p.nx += (Math.random() - 0.5) * jitterScale;
+                p.ny += (Math.random() - 0.5) * jitterScale;
+                p.twinkle += 0.12;
+                if (p.nx > 0.95) p.nx = -0.95;
+                if (p.nx < -0.95) p.nx = 0.95;
+                if (p.ny > 0.95) p.ny = -0.95;
+                if (p.ny < -0.95) p.ny = 0.95;
+            });
+
+            setupSpecks.forEach(s => {
+                s.rx += (Math.random() - 0.5) * jitterScale * 1.5;
+                s.ry += (Math.random() - 0.5) * jitterScale * 1.5;
+                s.rx = Math.max(-0.42, Math.min(0.42, s.rx));
+                s.ry = Math.max(-0.42, Math.min(0.42, s.ry));
+                s.phase += 0.1;
+            });
+
+            if (state.smokeBurstTimer > 0) state.smokeBurstTimer--;
+
+            // Update UI collision counter periodically
+            if (Math.random() < 0.25) {
+                document.getElementById('stat-collisions').textContent = state.collisionCount.toLocaleString('vi-VN');
+            }
+        }
+
+        // --- RENDERING FUNCTIONS ---
+
+        // 1. Render Panel 1: Macroscopic Lab Apparatus (Hình 8.2)
+        function drawSetupCanvas() {
+            const w = canvasSetup.parentElement.offsetWidth;
+            const h = canvasSetup.parentElement.offsetHeight;
+            if (!w || !h) return;
+
+            ctxSetup.clearRect(0, 0, w, h);
+
+            // Background gradient
+            const bgGrad = ctxSetup.createLinearGradient(0, 0, 0, h);
+            bgGrad.addColorStop(0, '#0f172a');
+            bgGrad.addColorStop(1, '#1e293b');
+            ctxSetup.fillStyle = bgGrad;
+            ctxSetup.fillRect(0, 0, w, h);
+
+            const cx = w * 0.54;
+            const cy = h * 0.56;
+            const cellW = Math.min(w * 0.34, 115);
+            const cellH = Math.min(h * 0.38, 145);
+
+            // Light Source on the Left
+            const lampX = cx - cellW * 1.45;
+            const lampY = cy;
+            
+            // Light beam cone (Tyndall beam) if lamp is ON
+            if (state.lampOn) {
+                const beamGrad = ctxSetup.createLinearGradient(lampX + 20, lampY, cx + cellW * 0.7, lampY);
+                beamGrad.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+                beamGrad.addColorStop(0.5, 'rgba(250, 204, 21, 0.24)');
+                beamGrad.addColorStop(1, 'rgba(250, 204, 21, 0.02)');
+
+                ctxSetup.fillStyle = beamGrad;
+                ctxSetup.beginPath();
+                ctxSetup.moveTo(lampX + 18, lampY - 14);
+                ctxSetup.lineTo(cx + cellW * 0.75, lampY - 34);
+                ctxSetup.lineTo(cx + cellW * 0.75, lampY + 34);
+                ctxSetup.lineTo(lampX + 18, lampY + 14);
+                ctxSetup.closePath();
+                ctxSetup.fill();
+            }
+
+            // Draw Lamp Housing
+            ctxSetup.fillStyle = '#334155';
+            ctxSetup.strokeStyle = '#64748b';
+            ctxSetup.lineWidth = 1.5;
+            ctxSetup.beginPath();
+            ctxSetup.roundRect(lampX - 24, lampY - 18, 42, 36, 6);
+            ctxSetup.fill();
+            ctxSetup.stroke();
+
+            // Lamp Lens
+            ctxSetup.fillStyle = state.lampOn ? '#fde047' : '#475569';
+            ctxSetup.beginPath();
+            ctxSetup.ellipse(lampX + 18, lampY, 5, 14, 0, 0, Math.PI * 2);
+            ctxSetup.fill();
+
+            ctxSetup.fillStyle = '#cbd5e1';
+            ctxSetup.font = '600 11px Inter, sans-serif';
+            ctxSetup.textAlign = 'center';
+            ctxSetup.fillText('Đèn chiếu', lampX - 2, lampY + 32);
+
+            // Glass Smoke Cylinder (Ống thủy tinh đựng khói)
+            const tubeLeft = cx - cellW / 2;
+            const tubeTop = cy - cellH / 2;
+
+            // Cylinder interior
+            ctxSetup.fillStyle = 'rgba(148, 163, 184, 0.12)';
+            ctxSetup.fillRect(tubeLeft, tubeTop, cellW, cellH);
+
+            // Smoke cloud haze
+            const hazeAlpha = state.smokeBurstTimer > 0 ? 0.32 : 0.16;
+            const smokeGrad = ctxSetup.createRadialGradient(cx, cy, 5, cx, cy, cellW * 0.65);
+            smokeGrad.addColorStop(0, `rgba(226, 232, 240, ${hazeAlpha})`);
+            smokeGrad.addColorStop(1, 'rgba(226, 232, 240, 0)');
+            ctxSetup.fillStyle = smokeGrad;
+            ctxSetup.fillRect(tubeLeft, tubeTop, cellW, cellH);
+
+            // Sparkling smoke specks inside the glass cylinder
+            setupSpecks.forEach(s => {
+                const sx = cx + s.rx * cellW;
+                const sy = cy + s.ry * cellH;
+                const inBeam = Math.abs(sy - lampY) < 28;
+                const twinkle = 0.5 + 0.5 * Math.sin(s.phase);
+
+                if (state.lampOn && inBeam) {
+                    ctxSetup.fillStyle = `rgba(254, 240, 138, ${0.55 + twinkle * 0.45})`;
+                    ctxSetup.beginPath();
+                    ctxSetup.arc(sx, sy, s.size * 1.25, 0, Math.PI * 2);
+                    ctxSetup.fill();
+                } else {
+                    ctxSetup.fillStyle = 'rgba(148, 163, 184, 0.35)';
+                    ctxSetup.beginPath();
+                    ctxSetup.arc(sx, sy, s.size * 0.8, 0, Math.PI * 2);
+                    ctxSetup.fill();
+                }
+            });
+
+            // Cylinder glass walls
+            ctxSetup.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+            ctxSetup.lineWidth = 2;
+            ctxSetup.strokeRect(tubeLeft, tubeTop, cellW, cellH);
+
+            // Base stand
+            ctxSetup.fillStyle = '#475569';
+            ctxSetup.beginPath();
+            ctxSetup.roundRect(tubeLeft - 10, tubeTop + cellH, cellW + 20, 12, 4);
+            ctxSetup.fill();
+
+            // Glass Cover Slip (Nắp đậy thủy tinh)
+            ctxSetup.fillStyle = 'rgba(186, 230, 253, 0.35)';
+            ctxSetup.strokeStyle = '#7dd3fc';
+            ctxSetup.lineWidth = 1.5;
+            ctxSetup.fillRect(tubeLeft - 14, tubeTop - 6, cellW + 28, 6);
+            ctxSetup.strokeRect(tubeLeft - 14, tubeTop - 6, cellW + 28, 6);
+
+            // Microscope Objective Lens above the cover slip
+            const lensW = 38;
+            const lensH = Math.min(h * 0.22, 68);
+            const lensTop = tubeTop - lensH - 14;
+
+            const metalGrad = ctxSetup.createLinearGradient(cx - lensW / 2, 0, cx + lensW / 2, 0);
+            metalGrad.addColorStop(0, '#475569');
+            metalGrad.addColorStop(0.35, '#cbd5e1');
+            metalGrad.addColorStop(0.7, '#64748b');
+            metalGrad.addColorStop(1, '#334155');
+
+            ctxSetup.fillStyle = metalGrad;
+            ctxSetup.beginPath();
+            ctxSetup.roundRect(cx - lensW / 2, lensTop, lensW, lensH - 12, [4, 4, 0, 0]);
+            ctxSetup.fill();
+
+            // Tapered tip of objective lens
+            ctxSetup.beginPath();
+            ctxSetup.moveTo(cx - lensW / 2, lensTop + lensH - 12);
+            ctxSetup.lineTo(cx + lensW / 2, lensTop + lensH - 12);
+            ctxSetup.lineTo(cx + lensW * 0.32, lensTop + lensH);
+            ctxSetup.lineTo(cx - lensW * 0.32, lensTop + lensH);
+            ctxSetup.closePath();
+            ctxSetup.fill();
+
+            // Observation sight lines from lens to smoke
+            if (state.lampOn) {
+                ctxSetup.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+                ctxSetup.setLineDash([3, 3]);
+                ctxSetup.beginPath();
+                ctxSetup.moveTo(cx - 8, lensTop + lensH);
+                ctxSetup.lineTo(cx - 24, cy);
+                ctxSetup.moveTo(cx + 8, lensTop + lensH);
+                ctxSetup.lineTo(cx + 24, cy);
+                ctxSetup.stroke();
+                ctxSetup.setLineDash([]);
+            }
+
+            // Callout Labels (Vietnamese textbook style)
+            ctxSetup.fillStyle = '#e2e8f0';
+            ctxSetup.font = '500 11px Inter, sans-serif';
+            ctxSetup.textAlign = 'left';
+
+            const labelX = tubeLeft + cellW + 14;
+            if (w > 260) {
+                // Label 1: Ống kính kính hiển vi
+                drawCallout(ctxSetup, cx + lensW / 2 + 2, lensTop + lensH * 0.45, labelX, lensTop + lensH * 0.45, 'Kính hiển vi');
+                // Label 2: Nắp đậy thủy tinh
+                drawCallout(ctxSetup, tubeLeft + cellW + 14, tubeTop - 3, labelX, tubeTop - 3, 'Nắp thủy tinh');
+                // Label 3: Ống đựng khói
+                drawCallout(ctxSetup, tubeLeft + cellW, cy - 18, labelX, cy - 18, 'Ống đựng khói');
+                // Label 4: Hạt khói
+                drawCallout(ctxSetup, cx + 10, cy + 16, labelX, cy + 16, 'Hạt khói');
+            }
+        }
+
+        function drawCallout(ctx, x1, y1, x2, y2, text) {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText(text, x2 + 4, y2 + 3.5);
+        }
+
+        // 2. Render Panel 2: Microscope View & Zigzag Path (Hình 8.1)
+        function drawMicroscopeCanvas() {
+            const w = canvasMicro.parentElement.offsetWidth;
+            const h = canvasMicro.parentElement.offsetHeight;
+            if (!w || !h) return;
+
+            ctxMicro.clearRect(0, 0, w, h);
+
+            const isDark = state.microDarkTheme;
+            ctxMicro.fillStyle = isDark ? '#090d16' : '#f8fafc';
+            ctxMicro.fillRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const viewRadius = Math.min(w, h) * 0.44;
+
+            // Draw Microscope Circular Field of View & Reticle Grid
+            ctxMicro.save();
+            ctxMicro.beginPath();
+            ctxMicro.arc(cx, cy, viewRadius, 0, Math.PI * 2);
+            ctxMicro.clip();
+
+            // Subtle inner field illumination
+            const fieldGrad = ctxMicro.createRadialGradient(cx, cy, 10, cx, cy, viewRadius);
+            if (isDark) {
+                fieldGrad.addColorStop(0, state.lampOn ? '#172033' : '#0b0f19');
+                fieldGrad.addColorStop(1, '#05080f');
+            } else {
+                fieldGrad.addColorStop(0, '#ffffff');
+                fieldGrad.addColorStop(1, '#e2e8f0');
+            }
+            ctxMicro.fillStyle = fieldGrad;
+            ctxMicro.fillRect(0, 0, w, h);
+
+            // Measurement grid lines (thước trắc vi thị kính)
+            ctxMicro.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.15)';
+            ctxMicro.lineWidth = 1;
+            const step = viewRadius / 4;
+            for (let gx = cx - viewRadius; gx <= cx + viewRadius; gx += step) {
+                ctxMicro.beginPath();
+                ctxMicro.moveTo(gx, cy - viewRadius);
+                ctxMicro.lineTo(gx, cy + viewRadius);
+                ctxMicro.stroke();
+            }
+            for (let gy = cy - viewRadius; gy <= cy + viewRadius; gy += step) {
+                ctxMicro.beginPath();
+                ctxMicro.moveTo(cx - viewRadius, gy);
+                ctxMicro.lineTo(cx + viewRadius, gy);
+                ctxMicro.stroke();
+            }
+
+            // Draw other ambient smoke specks in background
+            if (state.lampOn) {
+                microBgParticles.forEach(p => {
+                    const px = cx + p.nx * viewRadius;
+                    const py = cy + p.ny * viewRadius;
+                    const alpha = 0.25 + 0.35 * Math.sin(p.twinkle);
+                    ctxMicro.fillStyle = isDark
+                        ? `rgba(253, 224, 71, ${alpha})`
+                        : `rgba(100, 116, 139, ${alpha})`;
+                    ctxMicro.beginPath();
+                    ctxMicro.arc(px, py, p.size, 0, Math.PI * 2);
+                    ctxMicro.fill();
+                });
+            }
+
+            // Draw Zigzag Brownian Trajectory (Quỹ đạo gấp khúc - Hình 8.1)
+            if (trackedSmoke.trail.length > 1) {
+                ctxMicro.strokeStyle = isDark ? '#38bdf8' : '#0284c7';
+                ctxMicro.lineWidth = 1.8;
+                ctxMicro.lineJoin = 'round';
+                ctxMicro.lineCap = 'round';
+                ctxMicro.beginPath();
+
+                for (let i = 0; i < trackedSmoke.trail.length; i++) {
+                    const pt = trackedSmoke.trail[i];
+                    const tx = cx + pt.nx * viewRadius * 0.9;
+                    const ty = cy + pt.ny * viewRadius * 0.9;
+                    if (i === 0) ctxMicro.moveTo(tx, ty);
+                    else ctxMicro.lineTo(tx, ty);
+                }
+                ctxMicro.stroke();
+
+                // Starting point dot
+                const startPt = trackedSmoke.trail[0];
+                ctxMicro.fillStyle = '#ef4444';
+                ctxMicro.beginPath();
+                ctxMicro.arc(cx + startPt.nx * viewRadius * 0.9, cy + startPt.ny * viewRadius * 0.9, 3, 0, Math.PI * 2);
+                ctxMicro.fill();
+            }
+
+            // Draw the Tracked Smoke Particle
+            const curX = cx + trackedSmoke.normX * viewRadius * 0.9;
+            const curY = cy + trackedSmoke.normY * viewRadius * 0.9;
+
+            if (state.lampOn) {
+                // Bright scattered light halo
+                const glow = ctxMicro.createRadialGradient(curX, curY, 1, curX, curY, 14);
+                glow.addColorStop(0, isDark ? 'rgba(253, 224, 71, 0.95)' : 'rgba(245, 158, 11, 0.9)');
+                glow.addColorStop(0.5, isDark ? 'rgba(250, 204, 21, 0.35)' : 'rgba(245, 158, 11, 0.25)');
+                glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                ctxMicro.fillStyle = glow;
+                ctxMicro.beginPath();
+                ctxMicro.arc(curX, curY, 14, 0, Math.PI * 2);
+                ctxMicro.fill();
+            }
+
+            ctxMicro.fillStyle = state.lampOn ? (isDark ? '#fef08a' : '#d97706') : '#64748b';
+            ctxMicro.beginPath();
+            ctxMicro.arc(curX, curY, 4.2, 0, Math.PI * 2);
+            ctxMicro.fill();
+
+            ctxMicro.restore();
+
+            // Outer Microscope Eyepiece Ring
+            ctxMicro.strokeStyle = isDark ? '#334155' : '#94a3b8';
+            ctxMicro.lineWidth = 4;
+            ctxMicro.beginPath();
+            ctxMicro.arc(cx, cy, viewRadius, 0, Math.PI * 2);
+            ctxMicro.stroke();
+        }
+
+        // 3. Render Panel 3: Microscopic Molecular Model (Hình 8.3)
+        function drawMolecularCanvas() {
+            const w = canvasMol.parentElement.offsetWidth;
+            const h = canvasMol.parentElement.offsetHeight;
+            if (!w || !h) return;
+
+            ctxMol.clearRect(0, 0, w, h);
+
+            // Clean bright lab diagram background matching Textbook Fig 8.3
+            ctxMol.fillStyle = '#e0f2fe';
+            ctxMol.fillRect(0, 0, w, h);
+
+            // Subtle inner frame
+            ctxMol.strokeStyle = '#7dd3fc';
+            ctxMol.lineWidth = 2;
+            ctxMol.strokeRect(6, 6, w - 12, h - 12);
+
+            // Draw local zigzag trace of the smoke particle in molecular chamber
+            const molW = w;
+            const molH = h;
+            if (trackedSmoke.trail.length > 1) {
+                ctxMol.strokeStyle = 'rgba(217, 119, 6, 0.35)';
+                ctxMol.lineWidth = 1.5;
+                ctxMol.beginPath();
+                // Show recent 80 steps
+                const startIdx = Math.max(0, trackedSmoke.trail.length - 80);
+                for (let i = startIdx; i < trackedSmoke.trail.length; i++) {
+                    const pt = trackedSmoke.trail[i];
+                    // Map normalized back near current smoke position smoothly
+                    const px = trackedSmoke.x + (pt.nx - trackedSmoke.normX) * (molW / 4.2);
+                    const py = trackedSmoke.y + (pt.ny - trackedSmoke.normY) * (molH / 4.2);
+                    if (i === startIdx) ctxMol.moveTo(px, py);
+                    else ctxMol.lineTo(px, py);
+                }
+                ctxMol.stroke();
+            }
+
+            // Draw Collision Ripples
+            trackedSmoke.impulses.forEach(imp => {
+                ctxMol.strokeStyle = `rgba(225, 29, 72, ${imp.alpha})`;
+                ctxMol.lineWidth = 2;
+                ctxMol.beginPath();
+                ctxMol.arc(imp.x, imp.y, imp.radius, 0, Math.PI * 2);
+                ctxMol.stroke();
+            });
+
+            // Draw Gas Molecules & Velocity Vectors (Hình 8.3 style)
+            if (state.showGasMolecules) {
+                const arrowLen = 10 + (state.temperature / 600) * 12;
+
+                gasMolecules.forEach(m => {
+                    // Velocity vector arrow
+                    if (state.showVectors) {
+                        const endX = m.x + m.dirX * arrowLen * m.speedFactor;
+                        const endY = m.y + m.dirY * arrowLen * m.speedFactor;
+
+                        ctxMol.strokeStyle = '#0284c7';
+                        ctxMol.lineWidth = 1.2;
+                        ctxMol.beginPath();
+                        ctxMol.moveTo(m.x, m.y);
+                        ctxMol.lineTo(endX, endY);
+                        ctxMol.stroke();
+
+                        // Arrowhead
+                        const angle = Math.atan2(m.dirY, m.dirX);
+                        ctxMol.fillStyle = '#0284c7';
+                        ctxMol.beginPath();
+                        ctxMol.moveTo(endX, endY);
+                        ctxMol.lineTo(endX - 4.5 * Math.cos(angle - Math.PI / 6), endY - 4.5 * Math.sin(angle - Math.PI / 6));
+                        ctxMol.lineTo(endX - 4.5 * Math.cos(angle + Math.PI / 6), endY - 4.5 * Math.sin(angle + Math.PI / 6));
+                        ctxMol.closePath();
+                        ctxMol.fill();
+                    }
+
+                    // Molecule sphere
+                    const mGrad = ctxMol.createRadialGradient(m.x - 1, m.y - 1, 0.5, m.x, m.y, m.radius);
+                    mGrad.addColorStop(0, '#bae6fd');
+                    mGrad.addColorStop(0.5, '#0ea5e9');
+                    mGrad.addColorStop(1, '#0369a1');
+                    ctxMol.fillStyle = mGrad;
+                    ctxMol.beginPath();
+                    ctxMol.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+                    ctxMol.fill();
+                });
+            }
+
+            // Draw Large Smoke Particle (Hạt khói)
+            const sx = trackedSmoke.x;
+            const sy = trackedSmoke.y;
+            const sr = state.smokeRadius;
+
+            const smokeSphereGrad = ctxMol.createRadialGradient(sx - sr * 0.3, sy - sr * 0.3, sr * 0.1, sx, sy, sr);
+            smokeSphereGrad.addColorStop(0, '#fde68a');
+            smokeSphereGrad.addColorStop(0.55, '#f59e0b');
+            smokeSphereGrad.addColorStop(1, '#b45309');
+
+            ctxMol.fillStyle = smokeSphereGrad;
+            ctxMol.beginPath();
+            ctxMol.arc(sx, sy, sr, 0, Math.PI * 2);
+            ctxMol.fill();
+
+            ctxMol.strokeStyle = '#78350f';
+            ctxMol.lineWidth = 1.5;
+            ctxMol.stroke();
+
+            // Net instantaneous impulse arrow on Smoke Particle
+            const vMag = Math.hypot(trackedSmoke.vx, trackedSmoke.vy);
+            if (vMag > 0.15) {
+                const netLen = Math.min(36, vMag * 18);
+                const nx = trackedSmoke.vx / vMag;
+                const ny = trackedSmoke.vy / vMag;
+                const ex = sx + nx * (sr + netLen);
+                const ey = sy + ny * (sr + netLen);
+
+                ctxMol.strokeStyle = '#e11d48';
+                ctxMol.lineWidth = 2.5;
+                ctxMol.beginPath();
+                ctxMol.moveTo(sx, sy);
+                ctxMol.lineTo(ex, ey);
+                ctxMol.stroke();
+
+                const angle = Math.atan2(ny, nx);
+                ctxMol.fillStyle = '#e11d48';
+                ctxMol.beginPath();
+                ctxMol.moveTo(ex, ey);
+                ctxMol.lineTo(ex - 7 * Math.cos(angle - Math.PI / 6), ey - 7 * Math.sin(angle - Math.PI / 6));
+                ctxMol.lineTo(ex - 7 * Math.cos(angle + Math.PI / 6), ey - 7 * Math.sin(angle + Math.PI / 6));
+                ctxMol.closePath();
+                ctxMol.fill();
+            }
+
+            // Label on Smoke Particle
+            if (sr >= 16) {
+                ctxMol.fillStyle = '#451a03';
+                ctxMol.font = 'bold 10px Inter, sans-serif';
+                ctxMol.textAlign = 'center';
+                ctxMol.fillText('Khói', sx, sy + 3.5);
+            }
+        }
+
+        // --- MAIN ANIMATION LOOP ---
+        function animate() {
+            updatePhysics();
+
+            if (state.viewMode === 'all' || state.viewMode === 'setup') {
+                drawSetupCanvas();
+            }
+            if (state.viewMode === 'all' || state.viewMode === 'microscope') {
+                drawMicroscopeCanvas();
+            }
+            if (state.viewMode === 'all' || state.viewMode === 'molecular') {
+                drawMolecularCanvas();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        // --- UI INTERACTION HANDLERS ---
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const grid = document.getElementById('canvas-grid');
+            const pSetup = document.getElementById('panel-setup');
+            const pMicro = document.getElementById('panel-microscope');
+            const pMol = document.getElementById('panel-molecular');
+
+            // Update button active styles
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.className = 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-white/60 transition-all';
+            });
+            const activeBtn = document.getElementById(`btn-mode-${mode}`);
+            if (activeBtn) {
+                activeBtn.className = 'mode-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-blue-600 text-white shadow-sm';
+            }
+
+            // Show/hide panels
+            if (mode === 'all') {
+                grid.className = 'flex-1 grid grid-cols-1 md:grid-cols-3 gap-2.5 h-full overflow-hidden';
+                pSetup.classList.remove('hidden');
+                pMicro.classList.remove('hidden');
+                pMol.classList.remove('hidden');
+            } else {
+                grid.className = 'flex-1 grid grid-cols-1 gap-2.5 h-full overflow-hidden';
+                pSetup.classList.toggle('hidden', mode !== 'setup');
+                pMicro.classList.toggle('hidden', mode !== 'microscope');
+                pMol.classList.toggle('hidden', mode !== 'molecular');
+            }
+
+            setTimeout(resizeCanvases, 10);
+        }
+
+        function switchSidebarTab(tab) {
+            const tabControls = document.getElementById('tab-controls');
+            const tabTheory = document.getElementById('tab-theory');
+            const contentControls = document.getElementById('content-controls');
+            const contentTheory = document.getElementById('content-theory');
+
+            if (tab === 'controls') {
+                tabControls.className = 'flex-1 py-2.5 text-xs font-bold text-blue-600 border-b-2 border-blue-600 bg-white transition';
+                tabTheory.className = 'flex-1 py-2.5 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition';
+                contentControls.classList.remove('hidden');
+                contentTheory.classList.add('hidden');
+            } else {
+                tabTheory.className = 'flex-1 py-2.5 text-xs font-bold text-blue-600 border-b-2 border-blue-600 bg-white transition';
+                tabControls.className = 'flex-1 py-2.5 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent transition';
+                contentTheory.classList.remove('hidden');
+                contentControls.classList.add('hidden');
+            }
+        }
+
+        function togglePlay() {
+            state.isPlaying = !state.isPlaying;
+            const icon = document.getElementById('icon-play');
+            const text = document.getElementById('text-play');
+            const btn = document.getElementById('btn-play');
+            if (state.isPlaying) {
+                icon.textContent = '❚❚';
+                text.textContent = 'Tạm dừng';
+                btn.classList.replace('bg-emerald-600', 'bg-blue-600');
+                btn.classList.replace('hover:bg-emerald-700', 'hover:bg-blue-700');
+            } else {
+                icon.textContent = '▶';
+                text.textContent = 'Tiếp tục';
+                btn.classList.replace('bg-blue-600', 'bg-emerald-600');
+                btn.classList.replace('hover:bg-blue-700', 'hover:bg-emerald-700');
+            }
+        }
+
+        function clearTrail() {
+            trackedSmoke.trail = [{ nx: trackedSmoke.normX, ny: trackedSmoke.normY }];
+            state.collisionCount = 0;
+            document.getElementById('stat-collisions').textContent = '0';
+        }
+
+        function resetSimulation() {
+            state.temperature = 300;
+            state.smokeRadius = 22;
+            state.gasCount = 120;
+            state.lampOn = true;
+            state.showGasMolecules = true;
+            state.showVectors = true;
+
+            document.getElementById('slider-temp').value = 300;
+            document.getElementById('slider-size').value = 22;
+            document.getElementById('slider-density').value = 120;
+
+            updateSliderLabels();
+            updateButtonStates();
+            initEntities();
+        }
+
+        function toggleLamp() {
+            state.lampOn = !state.lampOn;
+            updateButtonStates();
+        }
+
+        function pumpSmoke() {
+            state.smokeBurstTimer = 90;
+            // Add extra sparkles
+            for (let i = 0; i < 15; i++) {
+                setupSpecks.push({
+                    rx: (Math.random() - 0.5) * 0.7,
+                    ry: (Math.random() - 0.5) * 0.7,
+                    size: Math.random() * 1.8 + 0.8,
+                    phase: Math.random() * Math.PI * 2
+                });
+                if (setupSpecks.length > 110) setupSpecks.shift();
+            }
+        }
+
+        function toggleMicroTheme() {
+            state.microDarkTheme = !state.microDarkTheme;
+            updateButtonStates();
+        }
+
+        function toggleGasVisibility() {
+            state.showGasMolecules = !state.showGasMolecules;
+            updateButtonStates();
+        }
+
+        function toggleVectors() {
+            state.showVectors = !state.showVectors;
+            updateButtonStates();
+        }
+
+        function updateButtonStates() {
+            const btnLamp = document.getElementById('btn-lamp');
+            btnLamp.textContent = state.lampOn ? 'Đèn: BẬT' : 'Đèn: TẮT';
+            btnLamp.className = state.lampOn
+                ? 'px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500 text-slate-950 hover:bg-amber-400 transition'
+                : 'px-2 py-0.5 rounded text-[11px] font-medium bg-slate-700 text-slate-300 hover:bg-slate-600 transition';
+
+            const btnTheme = document.getElementById('btn-micro-theme');
+            btnTheme.textContent = state.microDarkTheme ? 'Nền sáng' : 'Nền tối';
+
+            const btnGas = document.getElementById('btn-gas-vis');
+            btnGas.textContent = state.showGasMolecules ? 'Phân tử khí: HIỆN' : 'Phân tử khí: ẨN';
+            btnGas.className = state.showGasMolecules
+                ? 'px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-600 text-white hover:bg-emerald-500 transition'
+                : 'px-2 py-0.5 rounded text-[11px] font-medium bg-slate-200 text-slate-700 hover:bg-slate-300 transition';
+
+            const btnVec = document.getElementById('btn-vectors');
+            btnVec.textContent = state.showVectors ? 'Vectơ v: BẬT' : 'Vectơ v: TẮT';
+        }
+
+        function updateSliderLabels() {
+            const celsius = state.temperature - 273;
+            document.getElementById('val-temp').textContent = `${state.temperature} K (${celsius} °C)`;
+
+            // Root mean square speed approximation for air (~510 m/s at 300 K)
+            const rmsSpeed = Math.round(510 * Math.sqrt(state.temperature / 300));
+            document.getElementById('stat-gas-speed').textContent = `~ ${rmsSpeed} m/s`;
+
+            let sizeDesc = 'Trung bình';
+            const um = ((state.smokeRadius / 22) * 1.0).toFixed(1);
+            if (state.smokeRadius <= 16) sizeDesc = 'Nhỏ';
+            else if (state.smokeRadius >= 32) sizeDesc = 'Lớn';
+            document.getElementById('val-size').textContent = `${sizeDesc} (${um} µm)`;
+
+            document.getElementById('val-density').textContent = `${state.gasCount} phân tử`;
+        }
+
+        // --- SLIDER EVENT LISTENERS ---
+        document.getElementById('slider-temp').addEventListener('input', (e) => {
+            state.temperature = parseInt(e.target.value, 10);
+            updateSliderLabels();
+        });
+
+        document.getElementById('slider-size').addEventListener('input', (e) => {
+            state.smokeRadius = parseInt(e.target.value, 10);
+            updateSliderLabels();
+        });
+
+        document.getElementById('slider-density').addEventListener('input', (e) => {
+            state.gasCount = parseInt(e.target.value, 10);
+            adjustGasCount(state.gasCount);
+            updateSliderLabels();
+        });
+
+        window.addEventListener('resize', resizeCanvases);
+
+        // --- STARTUP ---
+        window.onload = function () {
+            resizeCanvases();
+            initEntities();
+            updateSliderLabels();
+            animate();
+        };
+    </script>
+</body>
+</html>
