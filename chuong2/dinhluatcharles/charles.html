@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng Thí nghiệm Định luật Charles - Vật lí 12</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom scrollbar for tables and panels */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Range slider styling */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #0284c7;
+      cursor: pointer;
+      margin-top: -6px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+      border: 2px solid #ffffff;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: linear-gradient(90deg, #38bdf8 0%, #34d399 45%, #f59e0b 75%, #ef4444 100%);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between shadow-md shrink-0 z-10">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-lg">
+        V/T
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight">
+          THÍ NGHIỆM MINH HOẠ ĐỊNH LUẬT CHARLES
+        </h1>
+        <p class="text-[11px] text-slate-400 hidden sm:block">
+          Vật lí 12 — Kết nối tri thức với cuộc sống (Hình 10.3: Quá trình đẳng áp của một lượng khí xác định)
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="openModal('guideModal')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span>Hướng dẫn TN</span>
+      </button>
+      <button onclick="openModal('quizModal')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-medium flex items-center gap-1.5 shadow transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span>Kiểm tra nhanh</span>
+      </button>
+      <button onclick="resetExperiment()" title="Làm mới thí nghiệm" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/80 border border-slate-700 text-slate-300 hover:text-white transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT: LOCKED VIEWPORT SPLIT LAYOUT -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden p-2.5 gap-2.5">
+
+    <!-- LEFT COLUMN: INTERACTIVE LAB SIMULATION & CONTROLS (54% on desktop) -->
+    <section class="lg:w-[54%] h-[52%] lg:h-full flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <!-- Top Bar of Lab Canvas -->
+      <div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">
+            <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
+            Mô phỏng trực quan
+          </span>
+          <span class="text-xs text-slate-500 hidden sm:inline">Nhấp chọn cốc (3), (4), (5) trên bàn hoặc chỉnh nhiệt độ</span>
+        </div>
+
+        <!-- Toggles -->
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer" title="Hiển thị chuyển động nhiệt của các phân tử khí trong xi lanh">
+            <input type="checkbox" id="toggleMolecules" checked class="rounded text-sky-600 focus:ring-0">
+            <span class="font-medium text-slate-700">Phân tử khí</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer" title="Hiển thị nhãn số (1) - (6) trên thiết bị">
+            <input type="checkbox" id="toggleLabels" checked class="rounded text-sky-600 focus:ring-0">
+            <span class="font-medium text-slate-700">Nhãn số (1)-(6)</span>
+          </label>
+          <button id="btnToggleLegend" onclick="togglePartLegend()" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold transition" title="Ẩn/hiện bảng giải thích chi tiết các dụng cụ (1)-(6)">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="btnToggleLegendText">Ẩn chú thích</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer" title="Mô phỏng sai số ngẫu nhiên nhỏ (±0.1 ml) khi đọc vạch chia">
+            <input type="checkbox" id="toggleNoise" checked class="rounded text-sky-600 focus:ring-0">
+            <span class="font-medium text-slate-700">Sai số thực</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div id="labCanvasWrapper" class="relative flex-1 w-full bg-gradient-to-b from-slate-100 to-slate-200/70 overflow-hidden">
+        <canvas id="labCanvas" class="w-full h-full block cursor-pointer"></canvas>
+
+        <!-- Floating Live Readout Card (Top-Left inside Canvas) -->
+        <div class="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-sm border border-slate-200/90 rounded-xl p-2 shadow-md w-44 sm:w-48 pointer-events-none z-10">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5 flex items-center justify-between gap-1.5">
+            <span class="leading-tight">Thông số tức thời</span>
+            <span id="equilibriumBadge" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-semibold whitespace-nowrap shrink-0">Cân bằng nhiệt</span>
+          </div>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-600">Nhiệt độ nước:</span>
+              <span id="readoutWaterT" class="font-mono-num font-bold text-slate-800">25.0 °C</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-600">Nhiệt độ khí (t):</span>
+              <span id="readoutGasC" class="font-mono-num font-bold text-sky-700">25.0 °C</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-600">Nhiệt độ (T):</span>
+              <span id="readoutGasK" class="font-mono-num font-bold text-indigo-700">298.0 K</span>
+            </div>
+            <div class="pt-1 border-t border-slate-100 flex justify-between items-center">
+              <span class="text-slate-700 font-medium">Thể tích khí (V):</span>
+              <span id="readoutVol" class="font-mono-num font-bold text-sm text-rose-600">24.8 ml</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend / Part Quick Hint (Collapsible at Bottom-Left to free up viewport) -->
+        <div id="partLegendContainer" class="absolute bottom-2.5 left-2.5 z-10 max-w-[92%] sm:max-w-[78%]">
+          <!-- Expanded Legend Card -->
+          <div id="partLegendBox" class="bg-slate-900/85 backdrop-blur-md text-white text-[11px] px-3 py-2 rounded-xl shadow-lg border border-slate-700/80 transition-all duration-200">
+            <div class="flex items-center justify-between gap-3 mb-1 pb-1 border-b border-slate-700/70">
+              <span class="font-bold text-sky-300 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Chú thích dụng cụ (Hình 10.3 SGK Vật lí 12)
+              </span>
+              <button onclick="togglePartLegend(false)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[10px] font-medium flex items-center gap-1 transition" title="Thu gọn bảng chú thích">
+                <span>Thu gọn</span>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-[10.5px] text-slate-200 leading-snug">
+              <div><strong class="text-sky-300">(1)</strong> Xi lanh chia độ &amp; pít-tông tự do</div>
+              <div><strong class="text-sky-300">(2)</strong> Nhiệt kế điện tử đo nhiệt độ nước</div>
+              <div><strong class="text-sky-300">(3)</strong> Cốc nước đang đo &amp; cá từ khuấy</div>
+              <div><strong class="text-sky-300">(4), (5)</strong> Các cốc nước ở nhiệt độ khác</div>
+              <div class="sm:col-span-2"><strong class="text-sky-300">(6)</strong> Giá đỡ thí nghiệm ba chân &amp; khớp kẹp</div>
+            </div>
+          </div>
+
+          <!-- Collapsed Pill Button (Shown when legend is hidden) -->
+          <button id="partLegendCollapsedBtn" onclick="togglePartLegend(true)" class="hidden bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md text-white text-[11px] font-semibold px-3 py-1.5 rounded-full shadow-md border border-slate-700 items-center gap-1.5 transition">
+            <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span>Hiện chú thích dụng cụ (1)–(6)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Control Deck -->
+      <div class="p-3 bg-white border-t border-slate-200 shrink-0 space-y-2">
+        <!-- Mode Switcher: 4-Step Guided Procedure vs Free Exploration -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+          <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-xs">
+            <button id="btnModeGuided" onclick="setLabMode('guided')" class="px-2.5 py-1 rounded-md font-bold bg-indigo-600 text-white shadow-xs transition">
+              Quy trình 4 bước (SGK)
+            </button>
+            <button id="btnModeFree" onclick="setLabMode('free')" class="px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition">
+              Tùy chỉnh tự do
+            </button>
+          </div>
+
+          <div id="timerStatusBar" class="flex items-center gap-2 text-xs">
+            <span class="font-mono-num font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
+              ⏱ <span id="timerDisplay">00:00</span> / 03:00
+            </span>
+            <button id="btnSpeedTimer" onclick="toggleTimerSpeed()" class="px-2 py-0.5 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-[11px] transition" title="Tăng tốc thời gian cân bằng nhiệt (1x / 15x)">
+              Tốc độ: <span id="timerSpeedLabel">15x (Nhanh)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- GUIDED 4-STEP PROCEDURE PANEL -->
+        <div id="guidedProcedurePanel" class="space-y-2">
+          <!-- Step Indicator Pills -->
+          <div class="grid grid-cols-4 gap-1.5 text-[11px] font-semibold">
+            <button onclick="jumpToStep(1)" id="stepPill1" class="py-1.5 px-2 rounded-lg border text-center truncate transition bg-indigo-50 border-indigo-400 text-indigo-800">
+              1. Chuẩn bị 30mL
+            </button>
+            <button onclick="jumpToStep(2)" id="stepPill2" class="py-1.5 px-2 rounded-lg border text-center truncate transition bg-slate-50 border-slate-200 text-slate-600">
+              2. Ghi ban đầu
+            </button>
+            <button onclick="jumpToStep(3)" id="stepPill3" class="py-1.5 px-2 rounded-lg border text-center truncate transition bg-slate-50 border-slate-200 text-slate-600">
+              3. Cốc đá (3)
+            </button>
+            <button onclick="jumpToStep(4)" id="stepPill4" class="py-1.5 px-2 rounded-lg border text-center truncate transition bg-slate-50 border-slate-200 text-slate-600">
+              4. Cốc (4) &amp; (5)
+            </button>
+          </div>
+
+          <!-- Active Step Instruction & Action Buttons -->
+          <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="text-xs text-slate-800 leading-snug">
+              <div id="stepTitle" class="font-bold text-indigo-900">Bước 1: Bôi dầu vào pit-tông, chỉnh mức 30 mL &amp; bịt nút cao su</div>
+              <div id="stepDesc" class="text-[11px] text-slate-600 mt-0.5">
+                Bôi dầu bôi trơn giúp pit-tông chuyển động trơn tru không ma sát, đặt vạch 30 mL ở nhiệt độ phòng (27.0°C) và bịt kín đầu ra.
+              </div>
+            </div>
+            <div id="stepActions" class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <!-- Populated dynamically by updateGuidedUI() -->
+            </div>
+          </div>
+        </div>
+
+        <!-- FREE EXPLORATION PANEL -->
+        <div id="freeControlsPanel" class="hidden space-y-2">
+          <!-- Row 1: Temperature Slider & Stirrer -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div class="flex-1">
+              <div class="flex justify-between items-center mb-1">
+                <label for="tempSlider" class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                  <span>Điều chỉnh nhiệt độ nguồn nhiệt (Cốc đang đo):</span>
+                </label>
+                <span id="sliderTempLabel" class="font-mono-num text-xs font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">27.0 °C</span>
+              </div>
+              <input id="tempSlider" type="range" min="2" max="90" step="0.5" value="27" class="w-full">
+              <div class="flex justify-between text-[10px] text-slate-400 mt-0.5 font-mono-num">
+                <span>2°C (Nước đá)</span>
+                <span>27°C (Phòng)</span>
+                <span>50°C (Ấm)</span>
+                <span>90°C (Nóng)</span>
+              </div>
+            </div>
+
+            <!-- Stirrer & Record -->
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btnStirrer" onclick="toggleStirrer()" class="px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition bg-pink-50 border-pink-300 text-pink-700 shadow-sm">
+                <span id="stirrerDot" class="w-2.5 h-2.5 rounded-full bg-pink-500 animate-spin"></span>
+                <span>Khuấy từ: BẬT</span>
+              </button>
+
+              <button onclick="recordDataPoint()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>Ghi số liệu</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 2: Quick Beaker Switch Buttons (Matches (3), (4), (5) in Fig 10.3) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 text-xs">
+            <span class="text-slate-500 font-medium">Chuyển nhanh cốc nước:</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="selectBeaker(0)" id="btnBeaker0" class="beaker-btn px-2.5 py-1 rounded-md border text-xs font-medium transition bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                Cốc (3): Nước đá (3°C)
+              </button>
+              <button onclick="selectBeaker(1)" id="btnBeaker1" class="beaker-btn px-2.5 py-1 rounded-md border text-xs font-medium transition bg-sky-600 text-white border-sky-600">
+                Cốc (4): Nước ấm (45°C)
+              </button>
+              <button onclick="selectBeaker(2)" id="btnBeaker2" class="beaker-btn px-2.5 py-1 rounded-md border text-xs font-medium transition bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100">
+                Cốc (5): Nước nóng (80°C)
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: DATA TABLE, ANALYSIS & GRAPH (46% on desktop) -->
+    <section class="lg:w-[46%] h-[48%] lg:h-full flex flex-col bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <!-- Navigation Tabs -->
+      <div class="flex items-center justify-between bg-slate-50 border-b border-slate-200 px-3 pt-2 shrink-0">
+        <div class="flex gap-1">
+          <button onclick="switchRightTab('data')" id="tabBtnData" class="px-3.5 py-2 text-xs font-bold rounded-t-lg border-t border-x border-slate-200 bg-white text-sky-700 -mb-px flex items-center gap-1.5">
+            <span>Bảng số liệu & Xử lý</span>
+            <span id="dataCountBadge" class="px-1.5 py-0.2 rounded-full bg-sky-100 text-sky-700 text-[10px]">0</span>
+          </button>
+          <button onclick="switchRightTab('graph')" id="tabBtnGraph" class="px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            <span>Đồ thị V(T) & V(t)</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 pb-1">
+          <button onclick="loadSampleData()" class="px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-semibold transition">
+            Nạp mẫu chuẩn
+          </button>
+          <button onclick="exportCSV()" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-[11px] font-semibold transition" title="Xuất file CSV">
+            Xuất CSV
+          </button>
+          <button onclick="clearData()" class="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[11px] font-semibold transition" title="Xóa toàn bộ bảng">
+            Xóa hết
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: DATA TABLE & STATISTICAL ANALYSIS -->
+      <div id="panelData" class="flex-1 flex flex-col overflow-hidden p-3 gap-2.5">
+        <!-- Data Table Wrapper -->
+        <div class="flex-1 overflow-auto border border-slate-200 rounded-lg">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10 border-b border-slate-200">
+              <tr>
+                <th class="py-2 px-2.5 font-semibold text-center w-12">Lần</th>
+                <th class="py-2 px-2.5 font-semibold text-right">t (°C)</th>
+                <th class="py-2 px-2.5 font-semibold text-right">T = t + 273 (K)</th>
+                <th class="py-2 px-2.5 font-semibold text-right">V (ml)</th>
+                <th class="py-2 px-2.5 font-semibold text-right">V / T (ml/K)</th>
+                <th class="py-2 px-2 text-center w-10">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody" class="divide-y divide-slate-100 font-mono-num">
+              <!-- Rows injected via JS -->
+            </tbody>
+          </table>
+          <div id="emptyTableHint" class="p-6 text-center text-slate-400 text-xs space-y-2">
+            <p>Chưa có dữ liệu đo nào được ghi lại.</p>
+            <p>Hãy thay đổi nhiệt độ nước, đợi cân bằng nhiệt rồi nhấn <strong class="text-emerald-600">"Ghi số liệu"</strong> (hoặc bấm <strong class="text-indigo-600">"Nạp mẫu chuẩn"</strong> để xem ngay).</p>
+          </div>
+        </div>
+
+        <!-- Statistical Processing Box -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 shrink-0 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+              Kết quả xử lý số liệu thực nghiệm
+            </h3>
+            <span id="statStatus" class="text-[11px] text-slate-500">Cần tối thiểu 2 lần đo</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="bg-white p-2 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500">Trung bình (V/T)</div>
+              <div id="statMeanRatio" class="font-mono-num font-bold text-slate-800 text-sm mt-0.5">—</div>
+            </div>
+            <div class="bg-white p-2 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500">Sai số Δ(V/T)</div>
+              <div id="statAbsErr" class="font-mono-num font-bold text-amber-700 text-sm mt-0.5">—</div>
+            </div>
+            <div class="bg-white p-2 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500">Sai số tỉ đối (δ)</div>
+              <div id="statRelErr" class="font-mono-num font-bold text-emerald-700 text-sm mt-0.5">—</div>
+            </div>
+            <div class="bg-white p-2 rounded-lg border border-slate-200">
+              <div class="text-[10px] text-slate-500">Ngoại suy 0 K (t₀)</div>
+              <div id="statAbsZero" class="font-mono-num font-bold text-indigo-700 text-sm mt-0.5">—</div>
+            </div>
+          </div>
+
+          <div id="statConclusion" class="text-[11px] text-slate-600 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 leading-relaxed">
+            <strong>Nhận xét:</strong> Thực hiện đo ở ít nhất 3 mức nhiệt độ khác nhau để kiểm nghiệm hệ thức <span class="font-mono-num font-semibold text-sky-700">V/T = hằng số</span>.
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: INTERACTIVE GRAPH (V-T AND V-t) -->
+      <div id="panelGraph" class="hidden flex-1 flex flex-col overflow-hidden p-3 gap-2">
+        <!-- Graph Mode & Zoom Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200 shrink-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-semibold text-slate-600">Hệ trục:</span>
+            <button onclick="setGraphMode('VT')" id="btnModeVT" class="px-2.5 py-1 rounded text-xs font-bold bg-sky-600 text-white shadow-sm transition">
+              Đồ thị V theo T (K)
+            </button>
+            <button onclick="setGraphMode('Vt')" id="btnModeVt" class="px-2.5 py-1 rounded text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">
+              Đồ thị V theo t (°C)
+            </button>
+          </div>
+
+          <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+            <input type="checkbox" id="toggleExtrapolate" checked onchange="drawGraph()" class="rounded text-sky-600 focus:ring-0">
+            <span class="font-medium text-slate-700">Ngoại suy về 0 K (-273°C)</span>
+          </label>
+        </div>
+
+        <!-- Graph Canvas -->
+        <div id="graphCanvasWrapper" class="relative flex-1 w-full bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <canvas id="graphCanvas" class="w-full h-full block"></canvas>
+        </div>
+
+        <!-- Regression Equation Footer -->
+        <div id="graphEquationBox" class="bg-sky-50 border border-sky-200 rounded-lg px-3 py-2 text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span>Phương trình đường khớp tuyến tính: <strong id="regressionEq" class="font-mono-num">Chưa đủ dữ liệu</strong></span>
+          <span id="rSquaredText" class="font-mono-num text-[11px] font-semibold text-sky-700"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TOAST MESSAGE -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toastContent" class="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastText">Đã ghi số liệu!</span>
+    </div>
+  </div>
+
+  <!-- MODAL 1: EXPERIMENT GUIDE (SGK VẬT LÍ 12) -->
+  <div id="guideModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base">Hướng dẫn thí nghiệm minh hoạ định luật Charles</h2>
+        <button onclick="closeModal('guideModal')" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+        <div class="bg-sky-50 border-l-4 border-sky-500 p-3 rounded-r-lg">
+          <p class="font-bold text-sky-900">1. Chuẩn bị dụng cụ &amp; vật liệu</p>
+          <p class="mt-1">Xi lanh thủy tinh dung tích <strong>50 mL</strong>, độ chia nhỏ nhất <strong>1 mL</strong> (1); nhiệt kế điện tử (2); ba cốc thủy tinh (3), (4), (5); nút cao su để bịt đầu ra của xi lanh; giá đỡ (6); nước đá, nước ấm, nước nóng và dầu bôi trơn.</p>
+        </div>
+        <div>
+          <p class="font-bold text-slate-900 mb-1">2. Quy trình tiến hành 4 bước</p>
+          <ol class="list-decimal pl-5 space-y-1.5">
+            <li><strong>Bước 1:</strong> Bôi dầu bôi trơn vào pit-tông, chỉnh pit-tông về mức <strong>30 mL</strong>, bịt đầu ra bằng nút cao su.</li>
+            <li><strong>Bước 2:</strong> Ghi nhận nhiệt độ phòng (mặc định <strong>27,0 °C</strong>) và thể tích không khí ban đầu trong xi lanh (<strong>30,0 mL</strong>).</li>
+            <li><strong>Bước 3:</strong> Đổ nước đá vào cốc (3), nhúng xi lanh và nhiệt kế vào cốc (3), chạy bộ đếm thời gian cân bằng nhiệt <strong>3 phút</strong> rồi ghi <strong>V</strong> và <strong>t</strong>.</li>
+            <li><strong>Bước 4:</strong> Lần lượt thực hiện tương tự với cốc nước ấm (4) và cốc nước nóng (5), sau đó kiểm tra hệ thức <span class="font-mono-num font-bold text-indigo-700">V / T = hằng số</span> và đồ thị <span class="font-mono-num font-bold">V(T)</span>, <span class="font-mono-num font-bold">V(t)</span>.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button onclick="closeModal('guideModal')" class="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: QUICK QUIZ FOR STUDENTS -->
+  <div id="quizModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-amber-600 text-white flex items-center justify-between">
+        <h2 class="font-bold text-sm sm:text-base">Câu hỏi củng cố kiến thức Định luật Charles</h2>
+        <button onclick="closeModal('quizModal')" class="text-amber-100 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm" id="quizContainer">
+        <!-- Quiz rendered via JS -->
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <span id="quizScoreText" class="text-xs font-bold text-slate-700"></span>
+        <div class="flex gap-2">
+          <button onclick="checkQuizAnswers()" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Kiểm tra đáp án</button>
+          <button onclick="closeModal('quizModal')" class="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & PHYSICS CONSTANTS
+    // =========================================================================
+    // At room temperature t0 = 27.0 °C (T0 = 300.0 K), initial trapped air volume is V0 = 30.00 mL
+    // Cylinder scale range: 20 mL to 45 mL (50 mL glass cylinder, least count 1 mL)
+    const ROOM_TEMP_C = 27.0;
+    const INITIAL_VOL_ML = 30.0;
+
+    const PHYSICS = {
+      kRatio: INITIAL_VOL_ML / (ROOM_TEMP_C + 273.0), // 30.0 / 300.0 = 0.1000 mL/K
+      minScaleVol: 20,
+      maxScaleVol: 45
+    };
+
+    const state = {
+      labMode: 'guided',          // 'guided' (4-step procedure) | 'free' (free exploration)
+      step: 1,                    // 1..4 in guided mode
+      lubricated: false,          // Step 1: oil applied to piston
+      pistonSet30: false,         // Step 1: piston set to 30 mL
+      rubberStopperSealed: false, // Step 1: outlet sealed with rubber stopper
+      initialRecorded: false,     // Step 2: room T & 30 mL recorded
+      immersed: false,            // Cylinder & thermometer immersed in active beaker
+      step4SubPhase: 'warm',      // 'warm' for beaker (4) -> 'hot' for beaker (5)
+
+      // Timer state for 3-minute (180s) thermal equilibrium
+      timerRunning: false,
+      timerElapsedSec: 0,         // 0 to 180 seconds
+      timerDurationSec: 180,      // 3 minutes = 180s
+      timerFastForward: true,     // 15x speed by default so 180s finishes in ~12s while watching progress
+      timerCompleted: false,
+
+      beakers: [
+        { id: 3, label: '(3)', name: 'Nước đá', tempC: 3.0, filled: false },
+        { id: 4, label: '(4)', name: 'Nước ấm', tempC: 47.0, filled: false },
+        { id: 5, label: '(5)', name: 'Nước nóng', tempC: 77.0, filled: false }
+      ],
+      activeBeakerIdx: 1,         // Default start at room bath (4)
+      targetWaterTempC: ROOM_TEMP_C,
+      currentWaterTempC: ROOM_TEMP_C,
+      currentGasTempC: ROOM_TEMP_C,
+      currentVolumeMl: INITIAL_VOL_ML,
+      stirrerOn: true,
+      stirrerAngle: 0,
+      showMolecules: true,
+      showLabels: true,
+      showLegendBox: true,
+      includeNoise: true,
+      records: [],
+      graphMode: 'VT',
+      molecules: [],
+      beakerHitboxes: []
+    };
+
+    // =========================================================================
+    // 2. GAS MOLECULE KINETIC SIMULATION INSIDE CYLINDER
+    // =========================================================================
+    function initMolecules(count = 40) {
+      state.molecules = [];
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        state.molecules.push({
+          nx: 0.15 + Math.random() * 0.7,
+          ny: 0.15 + Math.random() * 0.7,
+          vx: Math.cos(angle),
+          vy: Math.sin(angle),
+          radius: 2.3 + Math.random() * 0.8
+        });
+      }
+    }
+
+    function updatePhysics(dt) {
+      // 1. Update 3-minute (180s) thermal equilibrium countdown/countup timer
+      if (state.timerRunning && state.immersed) {
+        const speedMult = state.timerFastForward ? 15 : 1;
+        state.timerElapsedSec = Math.min(state.timerDurationSec, state.timerElapsedSec + dt * speedMult);
+
+        if (state.timerElapsedSec >= state.timerDurationSec) {
+          state.timerRunning = false;
+          state.timerCompleted = true;
+          // Snap gas temperature cleanly to bath temperature once 3 min equilibrium completes
+          state.currentGasTempC = state.currentWaterTempC;
+          showToast('Đã đủ 3 phút cân bằng nhiệt! Hãy ghi giá trị V và t.');
+          updateGuidedUI();
+        }
+      }
+
+      // 2. Water temperature approaches targetWaterTempC
+      const waterRate = 3.5;
+      state.currentWaterTempC += (state.targetWaterTempC - state.currentWaterTempC) * Math.min(1, waterRate * dt);
+
+      // 3. Gas temperature approaches water temperature (faster when immersed + stirrer ON)
+      let heatTransferCoeff = state.immersed ? (state.stirrerOn ? 2.4 : 0.9) : 0.25;
+      if (state.timerRunning && state.immersed) {
+        // Sync thermal equilibrium progress with the 3-minute timer window
+        const progress = state.timerElapsedSec / state.timerDurationSec;
+        const startT = ROOM_TEMP_C;
+        const syncedT = startT + (state.currentWaterTempC - startT) * progress;
+        state.currentGasTempC += (syncedT - state.currentGasTempC) * Math.min(1, 8.0 * dt);
+      } else {
+        state.currentGasTempC += (state.currentWaterTempC - state.currentGasTempC) * Math.min(1, heatTransferCoeff * dt);
+      }
+
+      // 4. Calculate ideal Charles's Law volume: V = k * (t + 273)
+      const T_kelvin = state.currentGasTempC + 273.0;
+      const idealV = PHYSICS.kRatio * T_kelvin;
+
+      // Piston moves smoothly (slightly smoother when oil is applied)
+      const pistonResponse = state.lubricated ? 7.5 : 4.0;
+      state.currentVolumeMl += (idealV - state.currentVolumeMl) * Math.min(1, pistonResponse * dt);
+
+      // 5. Stirrer rotation & gas molecules
+      if (state.stirrerOn) {
+        state.stirrerAngle += 14 * dt;
+      }
+
+      const speedFactor = Math.sqrt(T_kelvin / 300.0) * 1.45;
+      for (const m of state.molecules) {
+        m.nx += m.vx * speedFactor * dt;
+        m.ny += m.vy * speedFactor * dt;
+
+        if (m.nx < 0.08) { m.nx = 0.08; m.vx = Math.abs(m.vx); }
+        if (m.nx > 0.92) { m.nx = 0.92; m.vx = -Math.abs(m.vx); }
+        if (m.ny < 0.06) { m.ny = 0.06; m.vy = Math.abs(m.vy); }
+        if (m.ny > 0.94) { m.ny = 0.94; m.vy = -Math.abs(m.vy); }
+      }
+
+      updateReadoutUI();
+      updateTimerUI();
+    }
+
+    function updateTimerUI() {
+      const total = Math.floor(state.timerElapsedSec);
+      const mins = String(Math.floor(total / 60)).padStart(2, '0');
+      const secs = String(total % 60).padStart(2, '0');
+      document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
+    }
+
+    function toggleTimerSpeed() {
+      state.timerFastForward = !state.timerFastForward;
+      document.getElementById('timerSpeedLabel').textContent = state.timerFastForward ? '15x (Nhanh)' : '1x (Thực)';
+    }
+
+    function updateReadoutUI() {
+      const tWater = state.currentWaterTempC;
+      const tGas = state.currentGasTempC;
+      const T = tGas + 273.0;
+      const V = state.currentVolumeMl;
+
+      document.getElementById('readoutWaterT').textContent = `${tWater.toFixed(1)} °C`;
+      document.getElementById('readoutGasC').textContent = `${tGas.toFixed(1)} °C`;
+      document.getElementById('readoutGasK').textContent = `${T.toFixed(1)} K`;
+      document.getElementById('readoutVol').textContent = `${V.toFixed(1)} ml`;
+
+      const badge = document.getElementById('equilibriumBadge');
+      if (state.timerRunning) {
+        badge.textContent = 'Đang đợi 3 phút...';
+        badge.className = 'px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 text-[9px] font-semibold whitespace-nowrap shrink-0';
+      } else if (Math.abs(tWater - tGas) < 0.25 && Math.abs(state.targetWaterTempC - tWater) < 0.25) {
+        badge.textContent = 'Cân bằng nhiệt';
+        badge.className = 'px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-semibold whitespace-nowrap shrink-0';
+      } else {
+        badge.textContent = 'Đang truyền nhiệt...';
+        badge.className = 'px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[9px] font-semibold whitespace-nowrap shrink-0';
+      }
+    }
+
+    // =========================================================================
+    // 3. LAB CANVAS RENDERING (50 mL CYLINDER, STOPPER, BATHS (3), (4), (5), STAND (6))
+    // =========================================================================
+    const labCanvas = document.getElementById('labCanvas');
+    const labCtx = labCanvas.getContext('2d');
+
+    function resizeLabCanvas() {
+      const wrapper = document.getElementById('labCanvasWrapper');
+      const dpr = window.devicePixelRatio || 1;
+      labCanvas.width = wrapper.clientWidth * dpr;
+      labCanvas.height = wrapper.clientHeight * dpr;
+      labCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getWaterColorByTemp(tempC) {
+      const clamped = Math.max(0, Math.min(90, tempC));
+      if (clamped <= 25) {
+        const t = clamped / 25;
+        const r = Math.round(125 + (147 - 125) * t);
+        const g = Math.round(211 + (197 - 211) * t);
+        const b = Math.round(252 + (253 - 252) * t);
+        return `rgba(${r}, ${g}, ${b}, 0.65)`;
+      } else {
+        const t = (clamped - 25) / 65;
+        const r = Math.round(147 + (251 - 147) * t);
+        const g = Math.round(197 + (113 - 197) * t);
+        const b = Math.round(253 + (133 - 253) * t);
+        return `rgba(${r}, ${g}, ${b}, 0.68)`;
+      }
+    }
+
+    function drawLabScene() {
+      const W = labCanvas.width / (window.devicePixelRatio || 1);
+      const H = labCanvas.height / (window.devicePixelRatio || 1);
+      const ctx = labCtx;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Laboratory Table Surface
+      const tableY = H * 0.78;
+      const tableGrad = ctx.createLinearGradient(0, tableY, 0, H);
+      tableGrad.addColorStop(0, '#e2e8f0');
+      tableGrad.addColorStop(0.15, '#cbd5e1');
+      tableGrad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = tableGrad;
+      ctx.fillRect(0, tableY, W, H - tableY);
+
+      // Table edge highlight
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, tableY);
+      ctx.lineTo(W, tableY);
+      ctx.stroke();
+
+      // Scale factor based on viewport size (zoomed in for clearer visual presentation)
+      const scale = Math.max(0.74, Math.min(W / 570, H / 365));
+      const leftSafeMargin = Math.min(W * 0.31, 178);
+      const availW = Math.max(230, W - leftSafeMargin - 12 * scale);
+      const standX = leftSafeMargin + availW * 0.08;
+      const activeX = leftSafeMargin + availW * 0.28; // Shifted right to avoid live readout card overlap
+
+      // -----------------------------------------------------------------------
+      // PART (6): HEAVY TRIPOD STAND & CLAMP ARM
+      // -----------------------------------------------------------------------
+      drawStand(ctx, standX, activeX, tableY, scale);
+
+      // -----------------------------------------------------------------------
+      // ACTIVE BEAKER UNDER CYLINDER (WITH MAGNETIC STIRRER BAR)
+      // -----------------------------------------------------------------------
+      const activeBeaker = state.beakers[state.activeBeakerIdx];
+      const beakerW = 104 * scale;
+      const beakerH = 112 * scale;
+      const beakerBottomY = tableY + 4 * scale;
+      const beakerTopY = beakerBottomY - beakerH;
+
+      drawBeaker(
+        ctx,
+        activeX,
+        beakerTopY,
+        beakerW,
+        beakerH,
+        state.currentWaterTempC,
+        true,
+        activeBeaker.label,
+        activeBeaker.name,
+        activeBeaker.filled || state.labMode === 'free',
+        scale
+      );
+
+      // -----------------------------------------------------------------------
+      // PART (2): DIGITAL THERMOMETER MOUNTED NEXT TO CYLINDER
+      // -----------------------------------------------------------------------
+      const probeBottomActive = state.immersed ? (beakerBottomY - 22 * scale) : (beakerTopY - 6 * scale);
+      drawDigitalThermometer(ctx, activeX - 44 * scale, beakerTopY - 68 * scale, probeBottomActive, scale, state.currentWaterTempC);
+
+      // -----------------------------------------------------------------------
+      // PART (1): 50 mL GRADUATED GLASS CYLINDER, RUBBER STOPPER & FREE PISTON
+      // -----------------------------------------------------------------------
+      const cylOffsetY = state.immersed ? (22 * scale) : (-16 * scale);
+      drawGraduatedCylinder(
+        ctx,
+        activeX + 6 * scale,
+        beakerTopY - 125 * scale + cylOffsetY,
+        beakerBottomY - 26 * scale + cylOffsetY,
+        scale
+      );
+
+      // -----------------------------------------------------------------------
+      // SIDE BEAKERS ON THE TABLE (MATCHING (3), (4), (5) IN PROCEDURE)
+      // -----------------------------------------------------------------------
+      state.beakerHitboxes = [];
+      state.beakerHitboxes.push({
+        idx: state.activeBeakerIdx,
+        x: activeX - beakerW / 2,
+        y: beakerTopY,
+        w: beakerW,
+        h: beakerH
+      });
+
+      const inactiveIndices = [0, 1, 2].filter(i => i !== state.activeBeakerIdx);
+      const sideSpacing = Math.min(92 * scale, Math.max(76 * scale, (W - activeX - 52 * scale) / Math.max(1, inactiveIndices.length)));
+      inactiveIndices.forEach((bIdx, posIndex) => {
+        const bx = activeX + (86 * scale) + posIndex * sideSpacing;
+        const b = state.beakers[bIdx];
+        const sw = 74 * scale;
+        const sh = 90 * scale;
+        const bTop = beakerBottomY - sh;
+
+        drawBeaker(ctx, bx, bTop, sw, sh, b.tempC, false, b.label, b.name, b.filled || state.labMode === 'free', scale);
+
+        state.beakerHitboxes.push({
+          idx: bIdx,
+          x: bx - sw / 2,
+          y: bTop,
+          w: sw,
+          h: sh
+        });
+      });
+    }
+
+    function drawStand(ctx, standX, activeX, tableY, scale) {
+      // Vertical steel rod
+      const rodTop = tableY - 310 * scale;
+      const rodW = 10 * scale;
+
+      const rodGrad = ctx.createLinearGradient(standX - rodW/2, 0, standX + rodW/2, 0);
+      rodGrad.addColorStop(0, '#64748b');
+      rodGrad.addColorStop(0.4, '#e2e8f0');
+      rodGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = rodGrad;
+      ctx.fillRect(standX - rodW/2, rodTop, rodW, tableY - rodTop + 6 * scale);
+
+      // Heavy cast-iron tripod base (Dark charcoal like Fig 10.3)
+      ctx.save();
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.5;
+
+      // Left leg
+      ctx.beginPath();
+      ctx.moveTo(standX - 15 * scale, tableY - 22 * scale);
+      ctx.lineTo(standX - 95 * scale, tableY + 6 * scale);
+      ctx.lineTo(standX - 95 * scale, tableY + 18 * scale);
+      ctx.lineTo(standX - 72 * scale, tableY + 18 * scale);
+      ctx.lineTo(standX - 10 * scale, tableY - 4 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right leg
+      ctx.beginPath();
+      ctx.moveTo(standX + 15 * scale, tableY - 22 * scale);
+      ctx.lineTo(standX + 85 * scale, tableY + 4 * scale);
+      ctx.lineTo(standX + 85 * scale, tableY + 15 * scale);
+      ctx.lineTo(standX + 65 * scale, tableY + 15 * scale);
+      ctx.lineTo(standX + 10 * scale, tableY - 4 * scale);
+      ctx.closePath();
+      ctx.fill();
+
+      // Center hub
+      ctx.beginPath();
+      ctx.roundRect(standX - 24 * scale, tableY - 30 * scale, 48 * scale, 32 * scale, 8 * scale);
+      ctx.fill();
+      ctx.restore();
+
+      // Horizontal clamp rod & bosshead at height y = tableY - 205*scale
+      const clampY = tableY - 205 * scale;
+      const hRodGrad = ctx.createLinearGradient(0, clampY - 4*scale, 0, clampY + 4*scale);
+      hRodGrad.addColorStop(0, '#94a3b8');
+      hRodGrad.addColorStop(0.5, '#f1f5f9');
+      hRodGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = hRodGrad;
+      ctx.fillRect(standX - 42 * scale, clampY - 4 * scale, (activeX - standX + 35 * scale), 8 * scale);
+
+      // Bosshead connector on vertical rod
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(standX, clampY, 14 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Thumbscrew on bosshead
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(standX - 2 * scale, clampY - 26 * scale, 4 * scale, 12 * scale);
+      ctx.beginPath();
+      ctx.ellipse(standX, clampY - 27 * scale, 6 * scale, 3 * scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cylinder holder collar around cylinder
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.roundRect(activeX - 28 * scale, clampY - 12 * scale, 64 * scale, 24 * scale, 4 * scale);
+      ctx.fill();
+      ctx.stroke();
+
+      // Brass/Gold accent rings on collar (just like Fig 10.3)
+      ctx.fillStyle = '#ca8a04';
+      ctx.fillRect(activeX - 29 * scale, clampY - 10 * scale, 66 * scale, 4 * scale);
+      ctx.fillRect(activeX - 29 * scale, clampY + 6 * scale, 66 * scale, 4 * scale);
+
+      if (state.showLabels) {
+        drawCalloutBadge(ctx, standX - 28 * scale, rodTop + 45 * scale, '(6)');
+      }
+    }
+
+    function drawBeaker(ctx, cx, topY, w, h, tempC, isActive, labelNum, subName = '', hasWater = true, scale = 1) {
+      const left = cx - w / 2;
+      const waterLevelY = topY + h * 0.24;
+      const waterH = h * 0.74;
+
+      ctx.save();
+
+      if (hasWater) {
+        // Water fill inside beaker
+        ctx.fillStyle = getWaterColorByTemp(tempC);
+        ctx.beginPath();
+        ctx.roundRect(left + 3, waterLevelY, w - 6, waterH, [0, 0, 10, 10]);
+        ctx.fill();
+
+        // Water meniscus top surface
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(left + 4, waterLevelY);
+        ctx.lineTo(left + w - 4, waterLevelY);
+        ctx.stroke();
+
+        // Ice cubes if cold/ice bath (<= 6°C)
+        if (tempC <= 6) {
+          ctx.fillStyle = 'rgba(240, 249, 255, 0.85)';
+          ctx.strokeStyle = 'rgba(125, 211, 252, 0.9)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(left + w * 0.16, waterLevelY + 3, 14, 11, 3);
+          ctx.roundRect(left + w * 0.56, waterLevelY + 5, 13, 10, 3);
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else {
+        // Empty beaker indicator badge
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'italic 9.5px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Cốc rỗng', cx, topY + h * 0.58);
+      }
+
+      // Steam effect if hot (> 55°C)
+      if (tempC > 55) {
+        const steamAlpha = Math.min(0.45, (tempC - 55) / 80);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${steamAlpha})`;
+        ctx.lineWidth = 2;
+        const t = performance.now() * 0.002;
+        for (let i = -1; i <= 1; i++) {
+          const sx = cx + i * (w * 0.22);
+          ctx.beginPath();
+          ctx.moveTo(sx, topY - 4);
+          ctx.bezierCurveTo(sx - 6, topY - 16, sx + 6, topY - 26, sx, topY - 38 - (Math.sin(t + i) * 4));
+          ctx.stroke();
+        }
+      }
+
+      // Pink Magnetic Stirrer Bar ("Con cá từ màu hồng" in Fig 10.3) inside active beaker
+      if (isActive) {
+        const barY = topY + h - 10;
+        const barHalfW = Math.abs(Math.cos(state.stirrerAngle)) * 16 + 4;
+        const grad = ctx.createLinearGradient(cx - barHalfW, barY - 5, cx + barHalfW, barY + 5);
+        grad.addColorStop(0, '#db2777');
+        grad.addColorStop(0.5, '#f472b6');
+        grad.addColorStop(1, '#be185d');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(cx - barHalfW, barY - 5, barHalfW * 2, 9, 4.5);
+        ctx.fill();
+
+        // Swirling water current lines when stirrer is ON
+        if (state.stirrerOn) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+          ctx.lineWidth = 1.2;
+          const phase = (state.stirrerAngle % (Math.PI * 2)) / (Math.PI * 2);
+          ctx.beginPath();
+          ctx.ellipse(cx, barY - 12, (w * 0.28) * (0.6 + 0.4 * phase), 3, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Glass Beaker Outline & Spout
+      ctx.strokeStyle = isActive ? 'rgba(71, 85, 105, 0.85)' : 'rgba(100, 116, 139, 0.7)';
+      ctx.lineWidth = isActive ? 2.2 : 1.8;
+      ctx.beginPath();
+      ctx.moveTo(left - 3, topY);
+      ctx.lineTo(left, topY + 5);
+      ctx.lineTo(left, topY + h - 10);
+      ctx.quadraticCurveTo(left, topY + h, left + 10, topY + h);
+      ctx.lineTo(left + w - 10, topY + h);
+      ctx.quadraticCurveTo(left + w, topY + h, left + w, topY + h - 10);
+      ctx.lineTo(left + w, topY + 5);
+      ctx.lineTo(left + w + 5, topY); // Beaker pouring lip
+      ctx.stroke();
+
+      // Glass specular highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.fillRect(left + 6, topY + 8, 5, h - 22);
+
+      // Beaker graduation marks
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+      ctx.lineWidth = 1;
+      for (let g = 1; g <= 3; g++) {
+        const gy = topY + h - g * (h * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(left + w * 0.65, gy);
+        ctx.lineTo(left + w * 0.82, gy);
+        ctx.stroke();
+      }
+
+      // Label & Temperature tag for inactive beakers
+      if (state.showLabels) {
+        const statusTag = hasWater ? `${tempC.toFixed(0)}°C` : 'Chưa đổ';
+        if (isActive) {
+          drawCalloutBadge(ctx, cx, topY + h + 20 * scale, labelNum);
+          const fontSize = Math.max(9.5, Math.round(10 * Math.min(1.2, scale)));
+          ctx.fillStyle = '#0369a1';
+          ctx.font = `700 ${fontSize}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(`Đang đo (${tempC.toFixed(0)}°C)`, cx, topY + h + 36 * scale);
+        } else {
+          drawCalloutBadge(ctx, cx, topY - 18 * scale, labelNum);
+          const fontSize = Math.max(10, Math.round(10.5 * Math.min(1.25, scale)));
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.fillText(subName, cx, topY + h + 15 * scale);
+          ctx.fillStyle = '#475569';
+          ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+          ctx.fillText(`(${statusTag})`, cx, topY + h + 15 * scale + fontSize + 2);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawDigitalThermometer(ctx, x, topY, probeBottomY, scale, tempC) {
+      ctx.save();
+      const bodyW = 24 * scale;
+      const bodyH = 74 * scale;
+
+      // Metal probe dipping into water
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(x, topY + bodyH);
+      ctx.lineTo(x, probeBottomY);
+      ctx.stroke();
+
+      // Thermometer black plastic casing (Part (2) in Fig 10.3)
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(x - bodyW / 2, topY, bodyW, bodyH, 5 * scale);
+      ctx.fill();
+
+      // LCD Screen
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x - bodyW * 0.34, topY + 10 * scale, bodyW * 0.68, bodyH * 0.56);
+
+      // Vertical rotated LCD text showing temperature
+      ctx.save();
+      ctx.translate(x + 3 * scale, topY + bodyH * 0.38);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `bold ${Math.max(8, Math.round(9.5 * scale))}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`${tempC.toFixed(1)}°`, 0, 0);
+      ctx.restore();
+
+      if (state.showLabels) {
+        drawCalloutBadge(ctx, x - 34 * scale, topY + bodyH * 0.5, '(2)');
+      }
+      ctx.restore();
+    }
+
+    function drawGraduatedCylinder(ctx, cx, topY, bottomY, scale) {
+      ctx.save();
+      const cylW = 48 * scale;
+      const cylH = bottomY - topY;
+      const left = cx - cylW / 2;
+
+      // 50 mL cylinder scale: ticks from 20 mL (lower) to 45 mL (higher)
+      // Larger volume V -> higher position on scale (smaller Y coordinate)
+      const usableBottom = bottomY - 10 * scale;
+      const usableTop = topY + 32 * scale;
+      const volRatio = (state.currentVolumeMl - 15) / (48 - 15);
+      const pistonBottomY = usableBottom - Math.max(0.06, Math.min(0.95, volRatio)) * (usableBottom - usableTop);
+
+      // Trapped Air Chamber Highlight
+      const airGrad = ctx.createLinearGradient(left, pistonBottomY, left + cylW, usableBottom);
+      airGrad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+      airGrad.addColorStop(1, 'rgba(14, 165, 233, 0.22)');
+      ctx.fillStyle = airGrad;
+      ctx.fillRect(left + 3, pistonBottomY, cylW - 6, usableBottom - pistonBottomY);
+
+      // Gas molecules inside trapped air volume
+      if (state.showMolecules) {
+        const hotRatio = Math.max(0, Math.min(1, (state.currentGasTempC - 2) / 85));
+        const r = Math.round(14 + 225 * hotRatio);
+        const g = Math.round(165 - 95 * hotRatio);
+        const b = Math.round(233 - 185 * hotRatio);
+        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+
+        const chamberW = cylW - 10;
+        const chamberH = Math.max(12, usableBottom - pistonBottomY - 4);
+        for (const m of state.molecules) {
+          const mx = left + 5 + m.nx * chamberW;
+          const my = pistonBottomY + 2 + m.ny * chamberH;
+          ctx.beginPath();
+          ctx.arc(mx, my, m.radius * Math.min(1.15, scale), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Movable Piston + Lubricant Sheen + Plunger Shaft
+      const stopperH = 18 * scale;
+      const stopperTopY = pistonBottomY - stopperH;
+
+      const shaftW = cylW * 0.56;
+      const shaftTopY = stopperTopY - 82 * scale;
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(cx - shaftW / 2, shaftTopY, shaftW, stopperTopY - shaftTopY);
+      ctx.strokeRect(cx - shaftW / 2, shaftTopY, shaftW, stopperTopY - shaftTopY);
+
+      ctx.fillStyle = 'rgba(241, 245, 249, 0.9)';
+      ctx.beginPath();
+      ctx.roundRect(cx - cylW * 0.52, shaftTopY - 6 * scale, cylW * 1.04, 7 * scale, 3 * scale);
+      ctx.fill();
+      ctx.stroke();
+
+      // Rubber piston seal
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(left + 2, stopperTopY, cylW - 4, 6 * scale);
+      ctx.fillStyle = state.lubricated ? '#eab308' : '#475569';
+      ctx.fillRect(left + 3, stopperTopY + 6 * scale, cylW - 6, 5 * scale);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(left + 2, stopperTopY + 11 * scale, cylW - 4, 7 * scale);
+
+      // Outer Glass Cylinder Wall
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(left - 5 * scale, topY);
+      ctx.lineTo(left + cylW + 5 * scale, topY);
+      ctx.moveTo(left, topY);
+      ctx.lineTo(left, bottomY - 6 * scale);
+      ctx.quadraticCurveTo(left, bottomY, left + 6 * scale, bottomY);
+      ctx.lineTo(left + cylW - 6 * scale, bottomY);
+      ctx.quadraticCurveTo(left + cylW, bottomY, left + cylW, bottomY - 6 * scale);
+      ctx.lineTo(left + cylW, topY);
+      ctx.stroke();
+
+      // Rubber stopper sealing the bottom outlet when sealed
+      if (state.rubberStopperSealed) {
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.roundRect(left + 4 * scale, bottomY - 2 * scale, cylW - 8 * scale, 10 * scale, 3 * scale);
+        ctx.fill();
+      }
+
+      // Volume Graduation Scale (50 mL cylinder, ĐCNN 1 mL; ticks 20..45 mL)
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#334155';
+      ctx.font = `600 ${Math.max(8, Math.round(8.5 * scale))}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'left';
+
+      for (let v = 20; v <= 45; v += 1) {
+        const r = (v - 15) / (48 - 15);
+        const tickY = usableBottom - r * (usableBottom - usableTop);
+        const isMajor = (v % 5 === 0);
+        const tickLen = isMajor ? 10 * scale : 5 * scale;
+
+        ctx.lineWidth = isMajor ? 1.4 : 0.8;
+        ctx.beginPath();
+        ctx.moveTo(left + 2, tickY);
+        ctx.lineTo(left + 2 + tickLen, tickY);
+        ctx.stroke();
+
+        if (isMajor) {
+          ctx.fillText(`${v}`, left + 4 + tickLen, tickY + 3);
+        }
+      }
+
+      // Red pointer line at piston bottom edge
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([3, 2]);
+      ctx.beginPath();
+      ctx.moveTo(left - 4, pistonBottomY);
+      ctx.lineTo(left + cylW + 8, pistonBottomY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (state.showLabels) {
+        drawCalloutBadge(ctx, left + cylW + 26 * scale, topY + cylH * 0.35, '(1)');
+      }
+
+      ctx.restore();
+    }
+
+    function drawCalloutBadge(ctx, x, y, text) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(x - 14, y - 10, 28, 20, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    // Click on Canvas Beakers to Switch Active Bath
+    labCanvas.addEventListener('click', (e) => {
+      const rect = labCanvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      for (const box of state.beakerHitboxes) {
+        if (clickX >= box.x && clickX <= box.x + box.w && clickY >= box.y && clickY <= box.y + box.h) {
+          if (box.idx !== state.activeBeakerIdx) {
+            if (state.labMode === 'guided') {
+              state.beakers[box.idx].filled = true;
+              state.immersed = true;
+            }
+            selectBeaker(box.idx);
+          }
+          break;
+        }
+      }
+    });
+
+    // =========================================================================
+    // 4. GUIDED 4-STEP PROCEDURE & FREE EXPLORATION CONTROLS
+    // =========================================================================
+    function setLabMode(mode) {
+      state.labMode = mode;
+      const btnGuided = document.getElementById('btnModeGuided');
+      const btnFree = document.getElementById('btnModeFree');
+      const guidedPanel = document.getElementById('guidedProcedurePanel');
+      const freePanel = document.getElementById('freeControlsPanel');
+
+      if (mode === 'guided') {
+        btnGuided.className = 'px-2.5 py-1 rounded-md font-bold bg-indigo-600 text-white shadow-xs transition';
+        btnFree.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition';
+        guidedPanel.classList.remove('hidden');
+        freePanel.classList.add('hidden');
+        updateGuidedUI();
+      } else {
+        btnFree.className = 'px-2.5 py-1 rounded-md font-bold bg-sky-600 text-white shadow-xs transition';
+        btnGuided.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition';
+        freePanel.classList.remove('hidden');
+        guidedPanel.classList.add('hidden');
+        state.immersed = true;
+        state.beakers.forEach(b => b.filled = true);
+      }
+    }
+
+    function jumpToStep(stepNum) {
+      state.step = stepNum;
+      updateGuidedUI();
+    }
+
+    function applyOilAndSet30mL() {
+      state.lubricated = true;
+      state.pistonSet30 = true;
+      state.targetWaterTempC = ROOM_TEMP_C;
+      state.currentWaterTempC = ROOM_TEMP_C;
+      state.currentGasTempC = ROOM_TEMP_C;
+      state.currentVolumeMl = INITIAL_VOL_ML;
+      showToast('Đã bôi dầu vào pit-tông và chỉnh mức 30.0 mL');
+      updateGuidedUI();
+    }
+
+    function sealWithRubberStopper() {
+      if (!state.pistonSet30) {
+        showToast('Hãy chỉnh pit-tông về mức 30 mL trước khi bịt nút cao su!');
+        return;
+      }
+      state.rubberStopperSealed = true;
+      showToast('Đã bịt kín đầu ra xi lanh bằng nút cao su');
+      updateGuidedUI();
+    }
+
+    function recordInitialStep2() {
+      if (!state.rubberStopperSealed) {
+        showToast('Cần hoàn tất Bước 1 (chỉnh 30 mL và bịt nút cao su) trước!');
+        return;
+      }
+      const tC = ROOM_TEMP_C;
+      const T = tC + 273.0;
+      const V = INITIAL_VOL_ML;
+      state.records.push({ tC, T, V, ratio: V / T });
+      state.initialRecorded = true;
+      renderDataTable();
+      analyzeData();
+      drawGraph();
+      showToast(`Đã ghi nhiệt độ phòng (${tC.toFixed(1)}°C) và thể tích ban đầu (${V.toFixed(1)} mL)`);
+      state.step = 3;
+      updateGuidedUI();
+    }
+
+    function pourIceAndImmerseStep3() {
+      state.beakers[0].filled = true; // Cốc (3) nước đá
+      state.activeBeakerIdx = 0;
+      state.targetWaterTempC = state.beakers[0].tempC;
+      state.immersed = true;
+      state.timerElapsedSec = 0;
+      state.timerCompleted = false;
+      state.timerRunning = true;
+      showToast('Đã đổ nước đá vào cốc (3), nhúng xi lanh + nhiệt kế và bắt đầu đếm 3 phút');
+      updateGuidedUI();
+    }
+
+    function recordStep3Measurement() {
+      recordDataPoint();
+      state.step = 4;
+      state.step4SubPhase = 'warm';
+      updateGuidedUI();
+    }
+
+    function startStep4Bath(phase) {
+      state.step4SubPhase = phase;
+      const bathIdx = (phase === 'warm') ? 1 : 2; // Cốc (4) nước ấm hoặc Cốc (5) nước nóng
+      state.beakers[bathIdx].filled = true;
+      state.activeBeakerIdx = bathIdx;
+      state.targetWaterTempC = state.beakers[bathIdx].tempC;
+      state.immersed = true;
+      state.timerElapsedSec = 0;
+      state.timerCompleted = false;
+      state.timerRunning = true;
+      const bath = state.beakers[bathIdx];
+      showToast(`Đã đổ ${bath.name} vào cốc ${bath.label}, nhúng thiết bị và chạy bộ đếm 3 phút`);
+      updateGuidedUI();
+    }
+
+    function recordStep4Measurement() {
+      recordDataPoint();
+      if (state.step4SubPhase === 'warm') {
+        state.step4SubPhase = 'hot';
+        state.timerCompleted = false;
+        state.timerElapsedSec = 0;
+      }
+      updateGuidedUI();
+    }
+
+    function updateGuidedUI() {
+      // Update step pills
+      for (let s = 1; s <= 4; s++) {
+        const pill = document.getElementById(`stepPill${s}`);
+        if (s === state.step) {
+          pill.className = 'py-1.5 px-2 rounded-lg border text-center truncate transition bg-indigo-600 border-indigo-600 text-white shadow-xs';
+        } else if (s < state.step) {
+          pill.className = 'py-1.5 px-2 rounded-lg border text-center truncate transition bg-emerald-50 border-emerald-300 text-emerald-800';
+        } else {
+          pill.className = 'py-1.5 px-2 rounded-lg border text-center truncate transition bg-slate-50 border-slate-200 text-slate-600';
+        }
+      }
+
+      const titleEl = document.getElementById('stepTitle');
+      const descEl = document.getElementById('stepDesc');
+      const actionsEl = document.getElementById('stepActions');
+
+      if (state.step === 1) {
+        titleEl.textContent = 'Bước 1: Bôi dầu vào pit-tông, chỉnh mức 30 mL & bịt nút cao su';
+        descEl.textContent = `Trạng thái: Dầu bôi trơn (${state.lubricated ? 'Đã bôi' : 'Chưa'}) • Mức 30 mL (${state.pistonSet30 ? 'Đã chỉnh' : 'Chưa'}) • Nút cao su (${state.rubberStopperSealed ? 'Đã bịt' : 'Chưa'}).`;
+        actionsEl.innerHTML = `
+          <button onclick="applyOilAndSet30mL()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition">
+            1a. Bôi dầu &amp; chỉnh 30 mL
+          </button>
+          <button onclick="sealWithRubberStopper()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">
+            1b. Bịt nút cao su
+          </button>
+          <button onclick="jumpToStep(2)" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+            Tiếp →
+          </button>
+        `;
+      } else if (state.step === 2) {
+        titleEl.textContent = 'Bước 2: Ghi nhiệt độ phòng và thể tích không khí ban đầu';
+        descEl.textContent = `Nhiệt độ phòng t₀ = ${ROOM_TEMP_C.toFixed(1)} °C (${(ROOM_TEMP_C + 273).toFixed(1)} K), thể tích ban đầu V₀ = ${INITIAL_VOL_ML.toFixed(1)} mL.`;
+        actionsEl.innerHTML = `
+          <button onclick="recordInitialStep2()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+            Ghi t₀ &amp; V₀ (30 mL)
+          </button>
+        `;
+      } else if (state.step === 3) {
+        titleEl.textContent = 'Bước 3: Đổ nước đá vào cốc (3), nhúng xi lanh + nhiệt kế, đợi 3 phút rồi ghi V, t';
+        descEl.textContent = state.timerCompleted
+          ? 'Đã đủ 3 phút cân bằng nhiệt với nước đá trong cốc (3). Nhấn "Ghi V & t (Cốc 3)" để lưu số liệu.'
+          : 'Nhúng thiết bị vào cốc nước đá (3), chạy bộ đếm 3 phút (có thể bật 15x để tua nhanh), đợi cân bằng nhiệt rồi ghi số liệu.';
+        actionsEl.innerHTML = `
+          <button onclick="pourIceAndImmerseStep3()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">
+            Đổ nước đá &amp; chạy 3 phút
+          </button>
+          <button onclick="recordStep3Measurement()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+            Ghi V &amp; t (Cốc 3)
+          </button>
+        `;
+      } else {
+        const isWarm = (state.step4SubPhase === 'warm');
+        const bathLabel = isWarm ? 'cốc nước ấm (4)' : 'cốc nước nóng (5)';
+        titleEl.textContent = `Bước 4: Thực hiện tương tự với ${bathLabel}`;
+        descEl.textContent = isWarm
+          ? 'Đổ nước ấm vào cốc (4), nhúng xi lanh và nhiệt kế, đợi cân bằng nhiệt 3 phút rồi ghi V, t; sau đó làm tiếp với cốc nước nóng (5).'
+          : 'Đổ nước nóng vào cốc (5), nhúng xi lanh và nhiệt kế, đợi cân bằng nhiệt 3 phút rồi ghi V, t để hoàn tất chuỗi đo.';
+        actionsEl.innerHTML = `
+          <button onclick="startStep4Bath('${state.step4SubPhase}')" class="px-2.5 py-1.5 rounded-lg ${isWarm ? 'bg-amber-600 hover:bg-amber-700' : 'bg-rose-600 hover:bg-rose-700'} text-white text-xs font-semibold transition">
+            Đổ ${isWarm ? 'nước ấm (4)' : 'nước nóng (5)'} &amp; chạy 3 phút
+          </button>
+          <button onclick="recordStep4Measurement()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+            Ghi V &amp; t (${isWarm ? 'Cốc 4' : 'Cốc 5'})
+          </button>
+        `;
+      }
+    }
+
+    const tempSlider = document.getElementById('tempSlider');
+    const sliderTempLabel = document.getElementById('sliderTempLabel');
+
+    tempSlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      state.targetWaterTempC = val;
+      state.beakers[state.activeBeakerIdx].tempC = val;
+      sliderTempLabel.textContent = `${val.toFixed(1)} °C`;
+      updateBeakerButtonLabels();
+    });
+
+    function selectBeaker(idx) {
+      state.activeBeakerIdx = idx;
+      const selected = state.beakers[idx];
+      selected.filled = true;
+      state.immersed = true;
+      state.targetWaterTempC = selected.tempC;
+      tempSlider.value = selected.tempC;
+      sliderTempLabel.textContent = `${selected.tempC.toFixed(1)} °C`;
+
+      [0, 1, 2].forEach(i => {
+        const btn = document.getElementById(`btnBeaker${i}`);
+        if (btn) {
+          if (i === idx) {
+            btn.className = 'beaker-btn px-2.5 py-1 rounded-md border text-xs font-semibold transition bg-sky-600 text-white border-sky-600 shadow-xs';
+          } else {
+            btn.className = 'beaker-btn px-2.5 py-1 rounded-md border text-xs font-medium transition bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100';
+          }
+        }
+      });
+      showToast(`Đã chọn cốc ${selected.label} (${selected.name})`);
+    }
+
+    function updateBeakerButtonLabels() {
+      state.beakers.forEach((b, i) => {
+        const btn = document.getElementById(`btnBeaker${i}`);
+        if (btn) {
+          btn.textContent = `Cốc ${b.label}: ${b.name} (${b.tempC.toFixed(0)}°C)`;
+        }
+      });
+    }
+
+    function toggleStirrer() {
+      state.stirrerOn = !state.stirrerOn;
+      const btn = document.getElementById('btnStirrer');
+      const dot = document.getElementById('stirrerDot');
+      if (state.stirrerOn) {
+        btn.className = 'px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition bg-pink-50 border-pink-300 text-pink-700 shadow-sm';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-pink-500 animate-spin';
+        btn.querySelector('span:last-child').textContent = 'Khuấy từ: BẬT';
+      } else {
+        btn.className = 'px-3 py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition bg-slate-100 border-slate-300 text-slate-600';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        btn.querySelector('span:last-child').textContent = 'Khuấy từ: TẮT';
+      }
+    }
+
+    document.getElementById('toggleMolecules').addEventListener('change', (e) => {
+      state.showMolecules = e.target.checked;
+    });
+    document.getElementById('toggleLabels').addEventListener('change', (e) => {
+      state.showLabels = e.target.checked;
+    });
+    document.getElementById('toggleNoise').addEventListener('change', (e) => {
+      state.includeNoise = e.target.checked;
+    });
+
+    function togglePartLegend(forceState) {
+      state.showLegendBox = (typeof forceState === 'boolean') ? forceState : !state.showLegendBox;
+      const box = document.getElementById('partLegendBox');
+      const collapsedBtn = document.getElementById('partLegendCollapsedBtn');
+      const headerBtn = document.getElementById('btnToggleLegend');
+      const headerBtnText = document.getElementById('btnToggleLegendText');
+
+      if (state.showLegendBox) {
+        box.classList.remove('hidden');
+        collapsedBtn.classList.add('hidden');
+        collapsedBtn.classList.remove('inline-flex');
+        headerBtn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold transition';
+        headerBtnText.textContent = 'Ẩn chú thích';
+      } else {
+        box.classList.add('hidden');
+        collapsedBtn.classList.remove('hidden');
+        collapsedBtn.classList.add('inline-flex');
+        headerBtn.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition';
+        headerBtnText.textContent = 'Chú thích';
+      }
+    }
+
+    function resetExperiment() {
+      state.beakers = [
+        { id: 3, label: '(3)', name: 'Nước đá', tempC: 3.0, filled: false },
+        { id: 4, label: '(4)', name: 'Nước ấm', tempC: 47.0, filled: false },
+        { id: 5, label: '(5)', name: 'Nước nóng', tempC: 77.0, filled: false }
+      ];
+      state.step = 1;
+      state.lubricated = false;
+      state.pistonSet30 = false;
+      state.rubberStopperSealed = false;
+      state.initialRecorded = false;
+      state.immersed = false;
+      state.step4SubPhase = 'warm';
+      state.timerRunning = false;
+      state.timerElapsedSec = 0;
+      state.timerCompleted = false;
+
+      state.activeBeakerIdx = 1;
+      state.targetWaterTempC = ROOM_TEMP_C;
+      state.currentWaterTempC = ROOM_TEMP_C;
+      state.currentGasTempC = ROOM_TEMP_C;
+      state.currentVolumeMl = INITIAL_VOL_ML;
+      tempSlider.value = ROOM_TEMP_C;
+      sliderTempLabel.textContent = `${ROOM_TEMP_C.toFixed(1)} °C`;
+
+      clearData();
+      updateBeakerButtonLabels();
+      updateGuidedUI();
+      updateTimerUI();
+      showToast('Đã đặt lại toàn bộ thí nghiệm về trạng thái ban đầu');
+    }
+
+    // =========================================================================
+    // 5. DATA RECORDING, STATISTICAL ANALYSIS & CSV EXPORT
+    // =========================================================================
+    function recordDataPoint() {
+      const tC = parseFloat(state.currentGasTempC.toFixed(1));
+      const T = parseFloat((tC + 273.0).toFixed(1));
+
+      // Apply optional realistic reading uncertainty (±0.08 ml)
+      const noise = state.includeNoise ? (Math.random() - 0.5) * 0.16 : 0;
+      const V = parseFloat((state.currentVolumeMl + noise).toFixed(2));
+      const ratio = V / T;
+
+      state.records.push({ tC, T, V, ratio });
+      renderDataTable();
+      analyzeData();
+      if (state.graphMode) drawGraph();
+
+      showToast(`Đã ghi lần đo #${state.records.length}: t = ${tC}°C, V = ${V} ml`);
+    }
+
+    function deleteRecord(index) {
+      state.records.splice(index, 1);
+      renderDataTable();
+      analyzeData();
+      drawGraph();
+    }
+
+    function clearData() {
+      state.records = [];
+      renderDataTable();
+      analyzeData();
+      drawGraph();
+    }
+
+    function loadSampleData() {
+      // Standard textbook-like experimental dataset
+      const sampleTemps = [8.0, 22.0, 38.0, 55.0, 72.0, 86.0];
+      const sampleNoises = [0.04, -0.05, 0.06, -0.04, 0.05, -0.03];
+      state.records = sampleTemps.map((tC, idx) => {
+        const T = tC + 273.0;
+        const V = parseFloat((PHYSICS.kRatio * T + sampleNoises[idx]).toFixed(2));
+        return { tC, T, V, ratio: V / T };
+      });
+      renderDataTable();
+      analyzeData();
+      drawGraph();
+      showToast('Đã nạp bộ số liệu mẫu chuẩn (6 lần đo từ 8°C đến 86°C)');
+    }
+
+    function renderDataTable() {
+      const tbody = document.getElementById('dataTableBody');
+      const emptyHint = document.getElementById('emptyTableHint');
+      const countBadge = document.getElementById('dataCountBadge');
+
+      countBadge.textContent = state.records.length;
+
+      if (state.records.length === 0) {
+        tbody.innerHTML = '';
+        emptyHint.classList.remove('hidden');
+        return;
+      }
+
+      emptyHint.classList.add('hidden');
+      tbody.innerHTML = state.records.map((row, i) => `
+        <tr class="hover:bg-sky-50/60 transition">
+          <td class="py-1.5 px-2.5 text-center font-semibold text-slate-600">${i + 1}</td>
+          <td class="py-1.5 px-2.5 text-right text-slate-800">${row.tC.toFixed(1)}</td>
+          <td class="py-1.5 px-2.5 text-right text-indigo-700 font-semibold">${row.T.toFixed(1)}</td>
+          <td class="py-1.5 px-2.5 text-right text-rose-600 font-bold">${row.V.toFixed(2)}</td>
+          <td class="py-1.5 px-2.5 text-right text-emerald-700 font-semibold">${row.ratio.toFixed(5)}</td>
+          <td class="py-1.5 px-2 text-center">
+            <button onclick="deleteRecord(${i})" class="text-slate-400 hover:text-rose-600 font-bold px-1.5 py-0.5 rounded" title="Xóa dòng này">&times;</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function linearRegression(points) {
+      // points: [{x, y}, ...] -> returns { slope, intercept, r2 }
+      const n = points.length;
+      if (n < 2) return null;
+
+      let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0, sumYY = 0;
+      for (const p of points) {
+        sumX += p.x;
+        sumY += p.y;
+        sumXY += p.x * p.y;
+        sumXX += p.x * p.x;
+        sumYY += p.y * p.y;
+      }
+
+      const denom = (n * sumXX - sumX * sumX);
+      if (Math.abs(denom) < 1e-12) return null;
+
+      const slope = (n * sumXY - sumX * sumY) / denom;
+      const intercept = (sumY - slope * sumX) / n;
+
+      // Coefficient of determination R^2
+      const ssTot = sumYY - (sumY * sumY) / n;
+      const ssRes = points.reduce((acc, p) => {
+        const pred = slope * p.x + intercept;
+        return acc + (p.y - pred) ** 2;
+      }, 0);
+      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 1;
+
+      return { slope, intercept, r2 };
+    }
+
+    function analyzeData() {
+      const n = state.records.length;
+      const statusEl = document.getElementById('statStatus');
+      const meanEl = document.getElementById('statMeanRatio');
+      const absErrEl = document.getElementById('statAbsErr');
+      const relErrEl = document.getElementById('statRelErr');
+      const absZeroEl = document.getElementById('statAbsZero');
+      const conclusionEl = document.getElementById('statConclusion');
+
+      if (n === 0) {
+        statusEl.textContent = 'Chưa có dữ liệu';
+        meanEl.textContent = '—';
+        absErrEl.textContent = '—';
+        relErrEl.textContent = '—';
+        absZeroEl.textContent = '—';
+        conclusionEl.innerHTML = '<strong>Nhận xét:</strong> Thực hiện đo ở ít nhất 3 mức nhiệt độ khác nhau để kiểm nghiệm hệ thức <span class="font-mono-num font-semibold text-sky-700">V/T = hằng số</span>.';
+        return;
+      }
+
+      // 1. Mean of V/T
+      const meanRatio = state.records.reduce((s, r) => s + r.ratio, 0) / n;
+      meanEl.textContent = meanRatio.toFixed(5);
+
+      if (n < 2) {
+        statusEl.textContent = 'Cần thêm ít nhất 1 lần đo nữa';
+        absErrEl.textContent = '—';
+        relErrEl.textContent = '—';
+        absZeroEl.textContent = '—';
+        return;
+      }
+
+      // 2. Mean absolute error Δ(V/T) and relative error (%)
+      const absErr = state.records.reduce((s, r) => s + Math.abs(r.ratio - meanRatio), 0) / n;
+      const relErr = (absErr / meanRatio) * 100;
+
+      absErrEl.textContent = `±${absErr.toFixed(5)}`;
+      relErrEl.textContent = `${relErr.toFixed(2)}%`;
+
+      // 3. Linear regression V = a * t + b -> Extrapolate t0 where V = 0 => t0 = -b / a
+      const regCelsius = linearRegression(state.records.map(r => ({ x: r.tC, y: r.V })));
+      let t0Text = '—';
+      if (regCelsius && Math.abs(regCelsius.slope) > 1e-6) {
+        const t0 = -regCelsius.intercept / regCelsius.slope;
+        t0Text = `${t0.toFixed(1)} °C`;
+      }
+      absZeroEl.textContent = t0Text;
+      statusEl.textContent = `Đã xử lý ${n} mẫu đo`;
+
+      conclusionEl.innerHTML = `<strong>Kết luận:</strong> Trong sai số thực nghiệm <span class="font-mono-num font-bold text-emerald-700">${relErr.toFixed(2)}%</span>, tỉ số <span class="font-mono-num font-bold text-sky-700">V/T ≈ ${meanRatio.toFixed(4)} ml/K</span> không đổi. Ngoại suy đồ thị cắt trục hoành tại <span class="font-mono-num font-bold text-indigo-700">${t0Text}</span> (xấp xỉ độ không tuyệt đối -273°C).`;
+    }
+
+    function exportCSV() {
+      if (state.records.length === 0) {
+        showToast('Bảng số liệu đang trống, chưa thể xuất CSV!');
+        return;
+      }
+      let csv = 'Lan do,Nhiet do t (C),Nhiet do tuyet doi T (K),The tich V (ml),Ti so V/T (ml/K)\n';
+      state.records.forEach((r, i) => {
+        csv += `${i + 1},${r.tC.toFixed(1)},${r.T.toFixed(1)},${r.V.toFixed(2)},${r.ratio.toFixed(5)}\n`;
+      });
+
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'thi_nghiem_dinh_luat_charles.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã tải xuống file thi_nghiem_dinh_luat_charles.csv');
+    }
+
+    // =========================================================================
+    // 6. INTERACTIVE GRAPH RENDERING (V-T AND V-t)
+    // =========================================================================
+    const graphCanvas = document.getElementById('graphCanvas');
+    const graphCtx = graphCanvas.getContext('2d');
+
+    function switchRightTab(tab) {
+      const panelData = document.getElementById('panelData');
+      const panelGraph = document.getElementById('panelGraph');
+      const btnData = document.getElementById('tabBtnData');
+      const btnGraph = document.getElementById('tabBtnGraph');
+
+      if (tab === 'data') {
+        panelData.classList.remove('hidden');
+        panelGraph.classList.add('hidden');
+        btnData.className = 'px-3.5 py-2 text-xs font-bold rounded-t-lg border-t border-x border-slate-200 bg-white text-sky-700 -mb-px flex items-center gap-1.5';
+        btnGraph.className = 'px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+      } else {
+        panelData.classList.add('hidden');
+        panelGraph.classList.remove('hidden');
+        btnGraph.className = 'px-3.5 py-2 text-xs font-bold rounded-t-lg border-t border-x border-slate-200 bg-white text-sky-700 -mb-px flex items-center gap-1.5';
+        btnData.className = 'px-3.5 py-2 text-xs font-semibold rounded-t-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+        resizeGraphCanvas();
+        drawGraph();
+      }
+    }
+
+    function setGraphMode(mode) {
+      state.graphMode = mode;
+      const btnVT = document.getElementById('btnModeVT');
+      const btnVt = document.getElementById('btnModeVt');
+      if (mode === 'VT') {
+        btnVT.className = 'px-2.5 py-1 rounded text-xs font-bold bg-sky-600 text-white shadow-sm transition';
+        btnVt.className = 'px-2.5 py-1 rounded text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition';
+      } else {
+        btnVt.className = 'px-2.5 py-1 rounded text-xs font-bold bg-sky-600 text-white shadow-sm transition';
+        btnVT.className = 'px-2.5 py-1 rounded text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition';
+      }
+      drawGraph();
+    }
+
+    function resizeGraphCanvas() {
+      const wrapper = document.getElementById('graphCanvasWrapper');
+      if (!wrapper || wrapper.clientWidth === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      graphCanvas.width = wrapper.clientWidth * dpr;
+      graphCanvas.height = wrapper.clientHeight * dpr;
+      graphCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawGraph() {
+      const W = graphCanvas.width / (window.devicePixelRatio || 1);
+      const H = graphCanvas.height / (window.devicePixelRatio || 1);
+      if (W <= 0 || H <= 0) return;
+
+      const ctx = graphCtx;
+      ctx.clearRect(0, 0, W, H);
+
+      const extrapolate = document.getElementById('toggleExtrapolate').checked;
+      const isVT = (state.graphMode === 'VT');
+
+      // Axis domain limits
+      let xMin, xMax, yMin = 0, yMax = 36;
+      if (isVT) {
+        xMin = extrapolate ? 0 : 250;
+        xMax = 400;
+        yMin = extrapolate ? 0 : 18;
+      } else {
+        xMin = extrapolate ? -300 : 0;
+        xMax = 110;
+        yMin = extrapolate ? 0 : 18;
+      }
+
+      const pad = { top: 28, right: 26, bottom: 42, left: 48 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const mapX = (x) => pad.left + ((x - xMin) / (xMax - xMin)) * plotW;
+      const mapY = (y) => pad.top + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+      // Grid lines
+      ctx.strokeStyle = '#f1f5f9';
+      ctx.lineWidth = 1;
+      const xStep = isVT ? (extrapolate ? 50 : 25) : (extrapolate ? 50 : 20);
+      const yStep = extrapolate ? 5 : 2;
+
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#64748b';
+
+      // Vertical grid & X ticks
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let x = Math.ceil(xMin / xStep) * xStep; x <= xMax; x += xStep) {
+        const px = mapX(x);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, pad.top + plotH);
+        ctx.stroke();
+        ctx.fillText(`${x}`, px, pad.top + plotH + 6);
+      }
+
+      // Horizontal grid & Y ticks
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (let y = Math.ceil(yMin / yStep) * yStep; y <= yMax; y += yStep) {
+        const py = mapY(y);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(pad.left + plotW, py);
+        ctx.stroke();
+        ctx.fillText(`${y}`, pad.left - 6, py);
+      }
+
+      // Main Axes (highlight x=0 and y=0 if inside domain)
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6;
+
+      // Y-axis (at x = 0 if in range, else at left border)
+      const yAxisX = (xMin <= 0 && xMax >= 0) ? mapX(0) : pad.left;
+      ctx.beginPath();
+      ctx.moveTo(yAxisX, pad.top - 6);
+      ctx.lineTo(yAxisX, pad.top + plotH);
+      ctx.stroke();
+
+      // X-axis (at y = 0 if in range, else at bottom border)
+      const xAxisY = (yMin <= 0 && yMax >= 0) ? mapY(0) : pad.top + plotH;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, xAxisY);
+      ctx.lineTo(pad.left + plotW + 6, xAxisY);
+      ctx.stroke();
+
+      // Axis Titles
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('V (ml)', yAxisX + 6, pad.top - 12);
+
+      ctx.textAlign = 'right';
+      ctx.fillText(isVT ? 'T (K)' : 't (°C)', pad.left + plotW, xAxisY - 14);
+
+      // Plot Data & Regression Line
+      const eqEl = document.getElementById('regressionEq');
+      const r2El = document.getElementById('rSquaredText');
+
+      if (state.records.length === 0) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Chưa có điểm đo. Hãy ghi số liệu hoặc bấm "Nạp mẫu chuẩn".', pad.left + plotW / 2, pad.top + plotH / 2);
+        eqEl.textContent = 'Chưa có dữ liệu';
+        r2El.textContent = '';
+        return;
+      }
+
+      const pts = state.records.map(r => ({
+        x: isVT ? r.T : r.tC,
+        y: r.V
+      })).sort((a, b) => a.x - b.x);
+
+      const reg = linearRegression(pts);
+      if (reg) {
+        const minMeasuredX = pts[0].x;
+        const maxMeasuredX = pts[pts.length - 1].x;
+
+        // Dashed Extrapolation segment (from zero-volume intercept up to minMeasuredX)
+        if (extrapolate) {
+          const xZeroV = -reg.intercept / reg.slope;
+          const startX = Math.max(xMin, xZeroV);
+          ctx.save();
+          ctx.strokeStyle = '#6366f1';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(mapX(startX), mapY(reg.slope * startX + reg.intercept));
+          ctx.lineTo(mapX(minMeasuredX), mapY(reg.slope * minMeasuredX + reg.intercept));
+          ctx.stroke();
+          ctx.restore();
+
+          // Highlight intercept point (0 K or ~ -273°C)
+          if (xZeroV >= xMin && xZeroV <= xMax) {
+            ctx.fillStyle = '#4f46e5';
+            ctx.beginPath();
+            ctx.arc(mapX(xZeroV), mapY(0), 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(isVT ? 'O(0,0)' : `(${xZeroV.toFixed(1)}°C, 0)`, mapX(xZeroV) + 5, mapY(0) - 10);
+          }
+        }
+
+        // Solid Trendline over measured region
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(mapX(minMeasuredX), mapY(reg.slope * minMeasuredX + reg.intercept));
+        ctx.lineTo(mapX(maxMeasuredX), mapY(reg.slope * maxMeasuredX + reg.intercept));
+        ctx.stroke();
+
+        // Update Equation Text
+        if (isVT) {
+          const sign = reg.intercept >= 0 ? '+' : '-';
+          eqEl.textContent = `V = ${reg.slope.toFixed(4)}·T ${sign} ${Math.abs(reg.intercept).toFixed(2)} (ml)`;
+        } else {
+          eqEl.textContent = `V = ${reg.slope.toFixed(4)}·t + ${reg.intercept.toFixed(2)} (ml)`;
+        }
+        r2El.textContent = `Hệ số tương quan R² = ${reg.r2.toFixed(5)}`;
+      } else {
+        eqEl.textContent = 'Cần ít nhất 2 điểm đo để vẽ đường khớp';
+        r2El.textContent = '';
+      }
+
+      // Draw Experimental Data Points
+      for (const p of pts) {
+        const px = mapX(p.x);
+        const py = mapY(p.y);
+
+        ctx.fillStyle = '#e11d48';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // =========================================================================
+    // 7. MODALS, QUIZ & TOAST HELPERS
+    // =========================================================================
+    const quizQuestions = [
+      {
+        q: 'Câu 1: Trong thí nghiệm minh hoạ định luật Charles (Hình 10.3), vì sao pít-tông trong xi lanh phải dịch chuyển tự do không ma sát?',
+        options: [
+          'Để giữ cho thể tích khối khí không đổi.',
+          'Để áp suất của khối khí bên trong xi lanh luôn cân bằng với áp suất khí quyển bên ngoài (quá trình đẳng áp).',
+          'Để nhiệt độ khí không bị truyền ra môi trường.'
+        ],
+        answer: 1
+      },
+      {
+        q: 'Câu 2: Vai trò của con cá từ màu hồng xoay ở đáy cốc nước (3) là gì?',
+        options: [
+          'Tạo dòng đối lưu giúp nhiệt độ nước trong cốc đồng đều và truyền nhiệt nhanh vào xi lanh.',
+          'Làm tăng áp suất của nước tác dụng lên đáy xi lanh.',
+          'Đo thể tích của khối khí trong xi lanh.'
+        ],
+        answer: 0
+      },
+      {
+        q: 'Câu 3: Khi kéo dài đường biểu diễn sự phụ thuộc của thể tích V theo nhiệt độ t (°C) trong quá trình đẳng áp, đường thẳng này cắt trục hoành ở giá trị xấp xỉ nào?',
+        options: [
+          '0 °C',
+          '-100 °C',
+          '-273 °C (tức 0 K - độ không tuyệt đối)'
+        ],
+        answer: 2
+      }
+    ];
+
+    function renderQuiz() {
+      const container = document.getElementById('quizContainer');
+      container.innerHTML = quizQuestions.map((item, qIdx) => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2" id="quizBlock${qIdx}">
+          <p class="font-bold text-slate-800">${item.q}</p>
+          <div class="space-y-1.5">
+            ${item.options.map((opt, oIdx) => `
+              <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 hover:border-amber-400 cursor-pointer transition">
+                <input type="radio" name="quiz_${qIdx}" value="${oIdx}" class="mt-0.5 text-amber-600 focus:ring-0">
+                <span>${opt}</span>
+              </label>
+            `).join('')}
+          </div>
+          <div id="quizFeedback${qIdx}" class="text-xs font-semibold hidden"></div>
+        </div>
+      `).join('');
+    }
+
+    function checkQuizAnswers() {
+      let score = 0;
+      quizQuestions.forEach((item, qIdx) => {
+        const selected = document.querySelector(`input[name="quiz_${qIdx}"]:checked`);
+        const fb = document.getElementById(`quizFeedback${qIdx}`);
+        fb.classList.remove('hidden');
+        if (!selected) {
+          fb.textContent = '⚠ Bạn chưa chọn đáp án cho câu này.';
+          fb.className = 'text-xs font-semibold text-amber-600';
+        } else if (parseInt(selected.value, 10) === item.answer) {
+          score++;
+          fb.textContent = '✓ Chính xác!';
+          fb.className = 'text-xs font-semibold text-emerald-600';
+        } else {
+          fb.textContent = `✗ Chưa đúng. Đáp án đúng là: "${item.options[item.answer]}"`;
+          fb.className = 'text-xs font-semibold text-rose-600';
+        }
+      });
+      document.getElementById('quizScoreText').textContent = `Kết quả: ${score}/${quizQuestions.length} câu đúng`;
+    }
+
+    function openModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (id === 'quizModal') renderQuiz();
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastText').textContent = msg;
+      box.classList.remove('translate-y-20', 'opacity-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('translate-y-20', 'opacity-0');
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 8. MAIN ANIMATION LOOP & INITIALIZATION
+    // =========================================================================
+    let lastTimestamp = 0;
+    function animationLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updatePhysics(dt);
+      drawLabScene();
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeLabCanvas();
+      resizeGraphCanvas();
+      drawGraph();
+    });
+
+    window.onload = function () {
+      initMolecules(40);
+      resizeLabCanvas();
+      updateBeakerButtonLabels();
+      updateGuidedUI();
+      updateTimerUI();
+      renderDataTable();
+      requestAnimationFrame(animationLoop);
+    };
+  </script>
+</body>
+</html>
