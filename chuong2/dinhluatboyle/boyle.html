@@ -3,376 +3,1090 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ứng Dụng Tích Hợp Định luật Boyle</title>
-    <!-- Tải Tailwind CSS -->
+    <title>Mô Phỏng Thí Nghiệm Boyle (2D & 3D) - Động Học & Bảng Số Liệu</title>
     <script src="https://cdn.tailwindcss.com"></script>
-   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-<script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']], // Bắt buộc nhận diện $...$
-        displayMath: [['$$', '$$'], ['\\[', '\\]']]
-      },
-      // ...
-    };
-</script>
-    <style>
-        /* Thiết lập font Inter mặc định và làm cho giao diện đẹp hơn */
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f7f9fb;
-        }
-
-        /* Styling cho bình khí (Mô phỏng) */
-        #cylinder-container {
-            width: 100px;
-            height: 250px; /* Chiều cao tối đa của bình */
-            background-color: #e0f2fe; /* light blue-100 */
-            border: 3px solid #075985; /* cyan-700 */
-            border-radius: 8px;
-            position: relative;
-            margin: 20px auto;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            overflow: hidden; 
-        }
-
-        /* Đại diện cho khí - Thay đổi chiều cao dựa trên thể tích */
-        #gas-volume {
-            position: absolute;
-            bottom: 0;
-            width: 100%;
-            background-color: #38bdf8; /* sky-400 */
-            transition: height 0.3s ease;
-            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.2);
-        }
-
-        /* Piston - Thanh chắn phía trên khí */
-        #piston {
-            position: absolute;
-            bottom: 0; /* Vị trí được điều khiển bằng JS */
-            width: 120px;
-            height: 10px;
-            background-color: #ef4444; /* red-500 */
-            border: 2px solid #b91c1c; /* red-700 */
-            border-radius: 5px;
-            left: -10px;
-            cursor: grab;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-            z-index: 10;
-        }
-
-        /* Styling cho các tiêu đề lý thuyết */
-        .section-title {
-            @apply text-2xl font-bold text-indigo-700 mt-6 mb-3 border-b pb-1;
-        }
-        .subsection-title {
-            @apply text-xl font-semibold text-gray-800 mt-4 mb-2;
-        }
-        .list-item-content {
-            @apply mb-2 p-2 bg-gray-50 rounded-lg;
-        }
-        .math-display {
-            @apply text-center text-lg font-mono my-4 p-2 bg-indigo-50 rounded-lg;
-        }
-    </style>
     <script>
-        // Hằng số và biến trạng thái
-        const GAS_CONSTANT_R = 8.314; // Hằng số khí lý tưởng
-        const INITIAL_VOLUME = 100; // Thể tích ban đầu (đơn vị tùy ý)
-        const INITIAL_PRESSURE = 100; // Áp suất ban đầu (đơn vị: kPa)
-        const K_CONSTANT = INITIAL_PRESSURE * INITIAL_VOLUME; // Hằng số pV = nRT = K
-        const MAX_HEIGHT = 250; // Chiều cao tối đa của bình (px)
-        const MIN_HEIGHT = 50;  // Chiều cao tối thiểu của khí (px)
-
-        let currentVolume = INITIAL_VOLUME;
-        let currentPressure = INITIAL_PRESSURE;
-        let collectedData = [];
-
-        // Tham chiếu DOM
-        let cylinderContainer;
-        let gasVolumeElement;
-        let pistonElement;
-        let pressureDisplay;
-        let volumeDisplay;
-        let dataTableBody;
-        let statusMessage;
-
-        // Hàm chuyển đổi chiều cao (px) sang Thể tích (đơn vị tùy ý)
-        const heightToVolume = (h) => (h - MIN_HEIGHT) * (INITIAL_VOLUME / (MAX_HEIGHT - MIN_HEIGHT)) + (INITIAL_VOLUME / 5);
-        
-        // Hàm chuyển đổi Thể tích sang chiều cao (px)
-        const volumeToHeight = (V) => (V - (INITIAL_VOLUME / 5)) * ((MAX_HEIGHT - MIN_HEIGHT) / INITIAL_VOLUME) + MIN_HEIGHT;
-
-        // Hàm tính toán và cập nhật mô phỏng
-        const updateSimulation = (newVolume) => {
-            const minV = heightToVolume(MIN_HEIGHT);
-            const maxV = heightToVolume(MAX_HEIGHT);
-
-            if (newVolume < minV) newVolume = minV;
-            if (newVolume > maxV) newVolume = maxV;
-            
-            currentVolume = newVolume;
-            currentPressure = K_CONSTANT / currentVolume;
-
-            const newHeight = volumeToHeight(currentVolume);
-
-            pistonElement.style.bottom = `${newHeight}px`;
-            gasVolumeElement.style.height = `${newHeight}px`;
-
-            pressureDisplay.textContent = currentPressure.toFixed(2);
-            volumeDisplay.textContent = currentVolume.toFixed(2);
-            
-            statusMessage.textContent = 'Thay đổi thể tích để quan sát áp suất.';
-            statusMessage.classList.remove('text-green-600', 'text-red-600');
-            statusMessage.classList.add('text-gray-600');
-        };
-
-        // Hàm ghi lại dữ liệu
-        const recordData = () => {
-            if (collectedData.length > 0) {
-                const lastData = collectedData[collectedData.length - 1];
-                if (Math.abs(lastData.V - currentVolume) < 0.1) {
-                    statusMessage.textContent = 'Giá trị này đã được ghi lại (thay đổi quá ít). Vui lòng điều chỉnh thêm.';
-                    statusMessage.classList.remove('text-green-600');
-                    statusMessage.classList.add('text-red-600');
-                    return;
-                }
-            }
-            
-            const p = currentPressure;
-            const V = currentVolume;
-            const invV = 1 / V; 
-            
-            const newData = { V: V, P: p, invV: invV };
-            collectedData.push(newData);
-            
-            // Cập nhật bảng
-            const newRow = dataTableBody.insertRow();
-            newRow.insertCell(0).textContent = collectedData.length;
-            newRow.insertCell(1).textContent = V.toFixed(2);
-            newRow.insertCell(2).textContent = p.toFixed(2);
-            newRow.insertCell(3).textContent = invV.toFixed(4); 
-            
-            statusMessage.textContent = `Đã ghi lại điểm dữ liệu #${collectedData.length}.`;
-            statusMessage.classList.remove('text-red-600');
-            statusMessage.classList.add('text-green-600');
-        };
-
-        // Khởi tạo trạng thái và sự kiện khi DOM đã tải
-        window.onload = function() {
-            cylinderContainer = document.getElementById('cylinder-container');
-            gasVolumeElement = document.getElementById('gas-volume');
-            pistonElement = document.getElementById('piston');
-            pressureDisplay = document.getElementById('pressure-value');
-            volumeDisplay = document.getElementById('volume-value');
-            dataTableBody = document.getElementById('data-table-body');
-            statusMessage = document.getElementById('status-message');
-
-            document.getElementById('record-button').addEventListener('click', recordData);
-
-            // Thiết lập trạng thái ban đầu
-            updateSimulation(INITIAL_VOLUME);
-
-            // --- Xử lý sự kiện kéo (Drag) Piston ---
-            let isDragging = false;
-            let startY = 0;
-            let startPistonBottom = 0;
-
-            const startDrag = (e) => {
-                e.preventDefault();
-                isDragging = true;
-                pistonElement.style.cursor = 'grabbing';
-                startY = e.clientY || e.changedTouches[0].clientY; 
-                startPistonBottom = parseFloat(pistonElement.style.bottom);
-            };
-
-            const doDrag = (e) => {
-                if (!isDragging) return;
-                
-                const clientY = e.clientY || e.changedTouches[0].clientY;
-                const deltaY = startY - clientY; 
-                
-                let newBottom = startPistonBottom + deltaY;
-
-                if (newBottom < MIN_HEIGHT) newBottom = MIN_HEIGHT;
-                if (newBottom > MAX_HEIGHT) newBottom = MAX_HEIGHT;
-
-                const newVolume = heightToVolume(newBottom);
-                updateSimulation(newVolume);
-            };
-
-            const endDrag = () => {
-                isDragging = false;
-                pistonElement.style.cursor = 'grab';
-            };
-
-            // Sự kiện chuột
-            pistonElement.addEventListener('mousedown', startDrag);
-            document.addEventListener('mousemove', doDrag);
-            document.addEventListener('mouseup', endDrag);
-
-            // Sự kiện cảm ứng (Touch)
-            pistonElement.addEventListener('touchstart', startDrag);
-            document.addEventListener('touchmove', doDrag);
-            document.addEventListener('touchend', endDrag);
+        window.MathJax = {
+            tex: { inlineMath: [['\\(', '\\)']] },
+            svg: { fontCache: 'global' }
         };
     </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Three.js & OrbitControls cho Tab 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
 </head>
-<body class="p-4 sm:p-8 min-h-screen">
+<body class="bg-slate-100 text-slate-800 h-screen overflow-hidden flex flex-col">
 
-    <div class="max-w-7xl mx-auto bg-white p-6 rounded-xl shadow-2xl">
-        <h1 class="text-3xl font-bold text-center text-indigo-800 mb-6 border-b-4 border-indigo-200 pb-3">
-		LÝ THUYẾT ĐỊNH LUẬT BOYLE
-        </h1>
-
-        <div class="flex flex-col lg:flex-row gap-8">
-            
-            <!-- Cột 1: Mô Phỏng & Thu thập Dữ liệu (Khoảng 1/3) -->
-            <div class="lg:w-1/3 flex flex-col items-center p-4 bg-indigo-50 rounded-xl shadow-md border border-indigo-200">
-                <h2 class="text-2xl font-bold mb-4 text-indigo-700">I. THÍ NGHIỆM VÀ DỮ LIỆU</h2>
-
-                <!-- Hiển thị Giá trị -->
-                <div class="text-center mb-6 w-full p-3 bg-white rounded-lg shadow-inner">
-                    <p class="text-xl font-medium">Áp suất (p): <span id="pressure-value" class="font-bold text-3xl text-red-600">100.00</span> kPa</p>
-                    <p class="text-xl font-medium">Thể tích (V): <span id="volume-value" class="font-bold text-3xl text-blue-600">100.00</span> đơn vị</p>
-                </div>
-
-                <!-- Bình Khí và Piston -->
-                <div id="cylinder-container">
-                    <div id="gas-volume"></div>
-                    <div id="piston" style="bottom: 100px;"></div>
-                </div>
-
-                <div class="mt-6 w-full text-center">
-                    <button id="record-button" 
-                            class="w-full sm:w-auto px-6 py-3 bg-green-600 text-white font-semibold rounded-lg shadow-lg hover:bg-green-700 transition duration-200 transform hover:scale-105">
-                        Ghi lại Dữ liệu ($V, p$)
-                    </button>
-                    <p id="status-message" class="mt-3 text-sm h-5 font-medium text-gray-600">Sẵn sàng.</p>
-                </div>
-
-                <!-- Bảng Dữ liệu Thu thập -->
-                <h3 class="text-lg font-semibold mt-8 mb-2 text-indigo-600">Bảng Dữ liệu Thu thập</h3>
-                <div class="overflow-x-auto w-full shadow-lg rounded-lg border border-gray-300">
-                    <table class="min-w-full divide-y divide-gray-300">
-                        <thead class="bg-indigo-200">
-                            <tr>
-                                <th class="px-2 py-3 text-left text-xs font-bold text-indigo-800 uppercase tracking-wider">#</th>
-                                <th class="px-2 py-3 text-left text-xs font-bold text-indigo-800 uppercase tracking-wider">V (đv)</th>
-                                <th class="px-2 py-3 text-left text-xs font-bold text-indigo-800 uppercase tracking-wider">p (kPa)</th>
-                                <th class="px-2 py-3 text-left text-xs font-bold text-indigo-800 uppercase tracking-wider">1/V (1/đv)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="data-table-body" class="bg-white divide-y divide-gray-200 text-sm">
-                            <!-- Dữ liệu sẽ được chèn vào đây -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Cột 2: Lý Thuyết (Khoảng 2/3) -->
-            <div class="lg:w-2/3 p-4 bg-white rounded-xl shadow-lg border border-gray-200 overflow-y-auto ">
-                <!-- I. TRẠNG THÁI VÀ QUÁ TRÌNH BIẾN ĐỔI -->
-                <h3 class="subsection-title text-indigo-600 font-bold">I. TRẠNG THÁI VÀ QUÁ TRÌNH BIẾN ĐỔI CỦA KHÍ LÝ TƯỞNG</h3>
-
-                <ul class="space-y-3 text-gray-700">
-                    <li>
-                        <p class="font-bold">1. Thông số khí là gì?</p>
-                        <div class="list-item-content">
-                            <p>Ba thông số cơ bản xác định trạng thái vật lý của lượng khí:</p>
-                            <ul class="list-disc list-inside ml-4">
-                                <li>**Áp suất ($p$)**: Lực nén vuông góc lên một đơn vị diện tích.</li>
-                                <li>**Thể tích ($V$)**: Thể tích không gian khí chiếm giữ.</li>
-                                <li>**Nhiệt độ tuyệt đối ($T$)**: Đặc trưng cho mức độ chuyển động phân tử (thang Kelvin).</li>
-                            </ul>
-                        </div>
-                    </li>
-                    <li>
-                        <p class="font-bold">2. Trạng thái khí là gì?</p>
-                        <div class="list-item-content">
-                            Là tập hợp ba thông số trạng thái: $(p, V, T)$. Ví dụ: Trạng thái 1 là $(p_1, V_1, T_1)$.
-                        </div>
-                    </li>
-                    <li>
-                        <p class="font-bold">3. Quá trình biến đổi trạng thái là gì?</p>
-                        <div class="list-item-content">
-                            Quá trình khí chuyển từ trạng thái này sang trạng thái khác, tức là có ít nhất một thông số $(p, V, T)$ thay đổi.
-                        </div>
-                    </li>
-                    <li>
-                        <p class="font-bold">4. Thế nào là Đẳng quá trình? Liệt kê ba Đẳng quá trình</p>
-                        <div class="list-item-content">
-                            Là quá trình biến đổi trạng thái trong đó **một thông số được giữ không đổi**.
-                            <ul class="list-disc list-inside ml-4 mt-2 font-medium">
-                                <li>**Đẳng nhiệt** ($T = \text{const}$): Nghiên cứu bởi ĐL Boyle. (Áp dụng cho mô phỏng cột 1)</li>
-                                <li>**Đẳng tích** ($V = \text{const}$): Nghiên cứu bởi ĐL Charles.</li>
-                                <li>**Đẳng áp** ($p = \text{const}$): Nghiên cứu bởi ĐL Gay-Lussac.</li>
-                            </ul>
-                        </div>
-                    </li>
-                </ul>
-
-                <!-- II. ĐỊNH LUẬT BOYLE - MARIOTTE -->
-                <h3 class="subsection-title text-red-600 font-bold">II. ĐỊNH LUẬT BOYLE - MARIOTTE ($T = \text{const}$)</h3>
-                
-                <p class="font-bold text-lg mt-4">1. Thí Nghiệm: Hướng dẫn học sinh cách sử dụng mô phỏng</p>
-                <div class="p-3 bg-yellow-100 border-l-4 border-yellow-500 rounded-lg text-sm text-gray-700">
-                    Mô phỏng ở **Cột 1** đang hoạt động trong điều kiện **Đẳng nhiệt** ($T$ không đổi). Học sinh hãy kéo Piston đỏ để thay đổi Thể tích ($V$) và quan sát sự biến đổi của Áp suất ($p$). Sử dụng nút **"Ghi lại Dữ liệu"** để thu thập các cặp $(V, p)$ nhằm kiểm chứng định luật bằng đồ thị.
-                </div>
-
-                <p class="font-bold text-lg mt-4">2. Phát biểu định luật</p>
-                <blockquote class="p-4 my-2 border-l-4 border-indigo-500 bg-indigo-50 italic text-gray-800 rounded-lg">
-                    Trong quá trình đẳng nhiệt của một lượng khí nhất định, **áp suất tỉ lệ nghịch với thể tích**.
-                </blockquote>
-                
-                <p class="font-bold mt-2">Biểu thức toán học:</p>
-                <div class="math-display">
-                    $$p \propto \frac{1}{V} \quad \text{hay} \quad p \cdot V = \text{const}$$
-                    $$p_1 V_1 = p_2 V_2 = \dots = p_n V_n$$
-                </div>
-
-                <p class="font-bold text-lg mt-6">3. Đồ thị đường đẳng nhiệt được vẽ trong ba hệ</p>
-                <p class="text-sm text-gray-600 mb-2">Đường biểu diễn sự phụ thuộc của áp suất theo thể tích khi nhiệt độ không đổi được gọi là **Đường đẳng nhiệt**.</p>
-                
-                
-
-                <div class="overflow-x-auto mt-3">
-                    <table class="w-full text-sm text-left text-gray-500 shadow-md rounded-lg">
-                        <thead class="text-xs text-gray-700 uppercase bg-gray-50">
-                            <tr>
-                                <th scope="col" class="px-3 py-3">Hệ Tọa Độ</th>
-                                <th scope="col" class="px-3 py-3">Hình Dạng Đồ Thị</th>
-                                <th scope="col" class="px-3 py-3">Ý Nghĩa</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr class="bg-white border-b">
-                                <td class="px-3 py-4 font-medium text-gray-900 whitespace-nowrap">$p$ **theo** $V$</td>
-                                <td class="px-3 py-4">Đường **Hypebol**</td>
-                                <td class="px-3 py-4">Thể hiện mối quan hệ tỉ lệ nghịch ($p \cdot V = \text{const}$).</td>
-                            </tr>
-                            <tr class="bg-white border-b">
-                                <td class="px-3 py-4 font-medium text-gray-900 whitespace-nowrap">$p$ **theo** $1/V$</td>
-                                <td class="px-3 py-4">Đường **Thẳng** đi qua gốc tọa độ</td>
-                                <td class="px-3 py-4">Chứng minh mối quan hệ tỉ lệ thuận giữa $p$ và $1/V$ ($p \propto 1/V$).</td>
-                            </tr>
-                            <tr class="bg-white">
-                                <td class="px-3 py-4 font-medium text-gray-900 whitespace-nowrap">$p-T$ **và** $V-T$</td>
-                                <td class="px-3 py-4">Đường thẳng song song trục $p$ hoặc $V$</td>
-                                <td class="px-3 py-4">Biểu diễn $T$ là thông số không đổi.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <p class="font-bold text-lg mt-6">4. Giới thiệu về hoàn cảnh ra đời thí nghiệm này</p>
-                <div class="p-3 bg-gray-50 border-l-4 border-gray-300 rounded-lg text-sm text-gray-700">
-                    Định luật được **Robert Boyle** (Ireland) công bố năm 1662, sử dụng thí nghiệm **ống thủy tinh hình chữ J** với thủy ngân. Ông đã đo áp suất và thể tích của khối khí bị kẹt để tìm ra mối quan hệ $p \cdot V = \text{const}$.
-                </div>
-                
+    <!-- Header -->
+    <header class="bg-[#000080] text-white px-5 py-2 flex items-center justify-between shadow-md shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-white/15 flex items-center justify-center font-bold text-lg">B</div>
+            <div>
+                <h1 class="text-sm md:text-base font-bold tracking-wide uppercase">Thí Nghiệm Kinh Điển Của Robert Boyle (1662)</h1>
+                <p class="text-[11px] text-blue-200">Mô phỏng động học phân tử, dòng chảy thủy ngân (2D / 3D) &amp; khảo sát đường đẳng nhiệt</p>
             </div>
         </div>
-    </div>
+        <div class="hidden md:flex items-center gap-3 text-xs bg-white/10 px-3 py-1 rounded border border-white/20">
+            <span>\(P_0 = 29\frac{11}{16}\text{ inHg} \approx 29.69\text{ inHg}\)</span>
+            <span>|</span>
+            <span>\(T = \text{const}\)</span>
+        </div>
+    </header>
 
+    <!-- Main Dashboard -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2.5 p-2.5 overflow-hidden">
+        
+        <!-- CỘT TRÁI: KHU VỰC QUAN SÁT ỐNG CHỮ J (2D & 3D) -->
+        <section class="lg:col-span-5 bg-white rounded-xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+            <!-- Thanh chuyển Tab 2D / 3D -->
+            <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center shrink-0">
+                <div class="flex rounded-lg bg-slate-200 p-0.5 text-xs font-bold">
+                    <button id="btnMode2D" onclick="switchViewMode('2D')" class="px-3 py-1 rounded-md bg-white text-[#000080] shadow-sm transition cursor-pointer">
+                        Bản 2D (Chi tiết)
+                    </button>
+                    <button id="btnMode3D" onclick="switchViewMode('3D')" class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                        Bản 3D (Xoay 360°)
+                    </button>
+                </div>
+                <span id="statusBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Ban đầu (L = 48")</span>
+            </div>
+
+            <!-- Khung Canvas 2D & 3D -->
+            <div class="flex-1 relative bg-white overflow-hidden">
+                <!-- Canvas 2D -->
+                <canvas id="tubeCanvas2D" class="w-full h-full block"></canvas>
+                
+                <!-- Container 3D -->
+                <div id="container3D" class="w-full h-full hidden relative bg-gradient-to-b from-slate-50 to-slate-200">
+                    <div class="absolute top-2 left-2.5 z-10 bg-white/85 backdrop-blur-xs px-2.5 py-1 rounded border border-slate-300 text-[11px] text-slate-700 pointer-events-none">
+                        Chuột trái: Xoay | Cuộn: Phóng to | Chuột phải: Di chuyển
+                    </div>
+                    <button onclick="resetCamera3D()" class="absolute top-2 right-2.5 z-10 bg-white/90 hover:bg-white px-2.5 py-1 rounded border border-slate-300 text-[11px] font-semibold text-[#000080] shadow-xs cursor-pointer">
+                        Góc nhìn chuẩn
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bảng điều khiển rót thủy ngân -->
+            <div class="p-2.5 bg-slate-50 border-t border-slate-200 space-y-2 shrink-0">
+                <div class="flex items-center justify-between text-xs font-semibold">
+                    <label for="mercurySlider" class="text-slate-700">Lượng thủy ngân rót thêm:</label>
+                    <span class="text-blue-700 font-mono text-sm" id="lblAddedHg">0.0 in</span>
+                </div>
+                <input type="range" id="mercurySlider" min="0" max="100" step="0.5" value="0" 
+                    class="w-full h-2 bg-slate-300 rounded-lg appearance-none cursor-pointer accent-[#000080]">
+                
+                <div class="grid grid-cols-4 gap-2">
+                    <button id="btnPourStep" class="col-span-2 bg-[#000080] hover:bg-blue-900 text-white text-xs font-semibold py-1.5 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1 cursor-pointer">
+                        <span>+ Rót thêm Hg</span>
+                    </button>
+                    <button id="btnRecord" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-1.5 px-2 rounded-lg shadow-xs transition cursor-pointer">
+                        Ghi số liệu
+                    </button>
+                    <button id="btnReset" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold py-1.5 px-2 rounded-lg transition cursor-pointer">
+                        Làm lại
+                    </button>
+                </div>
+
+                <!-- Các mốc nhanh lịch sử -->
+                <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-200/80 text-[11px]">
+                    <span class="text-slate-500 font-medium">Mốc nhanh:</span>
+                    <button onclick="setTargetL(48)" class="px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-blue-50 font-mono cursor-pointer">48"</button>
+                    <button onclick="setTargetL(36)" class="px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-blue-50 font-mono cursor-pointer">36"</button>
+                    <button onclick="setTargetL(24)" class="px-2 py-0.5 rounded bg-blue-50 border border-blue-400 text-blue-800 font-bold font-mono cursor-pointer">24" (Hình)</button>
+                    <button onclick="setTargetL(16)" class="px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-blue-50 font-mono cursor-pointer">16"</button>
+                    <button onclick="setTargetL(12)" class="px-2 py-0.5 rounded bg-white border border-slate-300 hover:bg-blue-50 font-mono cursor-pointer">12"</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CỘT PHẢI: SỐ LIỆU & ĐỒ THỊ -->
+        <section class="lg:col-span-7 flex flex-col gap-2.5 overflow-hidden">
+            
+            <!-- Thẻ thông số tức thời -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 shrink-0">
+                <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
+                    <div class="text-[11px] text-slate-500 font-medium">Chiều dài cột khí \(L\)</div>
+                    <div class="text-base md:text-lg font-bold text-blue-700 font-mono"><span id="valL">48.0</span> <span class="text-xs font-normal text-slate-500">in</span></div>
+                </div>
+                <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
+                    <div class="text-[11px] text-slate-500 font-medium">Chênh lệch Hg \(\Delta h\)</div>
+                    <div class="text-base md:text-lg font-bold text-slate-800 font-mono"><span id="valDh">0.0</span> <span class="text-xs font-normal text-slate-500">in</span></div>
+                </div>
+                <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
+                    <div class="text-[11px] text-slate-500 font-medium">Áp suất khí \(P\)</div>
+                    <div class="text-base md:text-lg font-bold text-rose-700 font-mono"><span id="valP">29.7</span> <span class="text-xs font-normal text-slate-500">inHg</span></div>
+                </div>
+                <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
+                    <div class="text-[11px] text-slate-500 font-medium">Tích số \(P \times L\)</div>
+                    <div class="text-base md:text-lg font-bold text-emerald-700 font-mono"><span id="valPL">1425</span></div>
+                </div>
+            </div>
+
+            <!-- Khu vực Bảng số liệu & Đồ thị -->
+            <div class="flex-1 grid grid-cols-1 md:grid-cols-12 gap-2.5 overflow-hidden">
+                
+                <!-- BẢNG SỐ LIỆU -->
+                <div class="md:col-span-5 bg-white rounded-xl shadow-xs border border-slate-200 flex flex-col overflow-hidden">
+                    <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center shrink-0">
+                        <h2 class="font-bold text-xs text-[#660000] uppercase">Bảng số liệu đo</h2>
+                        <button id="btnClearTable" class="text-[11px] text-rose-600 hover:underline font-medium cursor-pointer">Xóa bảng</button>
+                    </div>
+                    <div class="flex-1 overflow-y-auto">
+                        <table class="w-full text-xs text-center border-collapse">
+                            <thead class="bg-slate-100 text-slate-700 sticky top-0 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-1.5 px-1 font-semibold">#</th>
+                                    <th class="py-1.5 px-1 font-semibold">\(L\) (in)</th>
+                                    <th class="py-1.5 px-1 font-semibold">\(\Delta h\) (in)</th>
+                                    <th class="py-1.5 px-1 font-semibold">\(P\) (inHg)</th>
+                                    <th class="py-1.5 px-1 font-semibold">\(P \cdot L\)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataTableBody" class="divide-y divide-slate-100 font-mono"></tbody>
+                        </table>
+                    </div>
+                    <div class="p-2 bg-amber-50 border-t border-amber-200 text-[11px] text-amber-900 shrink-0 leading-snug">
+                        <strong>Quy luật:</strong> Khi nén cột khí giảm một nửa (\(48'' \to 24''\)), mật độ va chạm phân tử tăng gấp đôi làm áp suất \(P\) tăng gấp đôi.
+                    </div>
+                </div>
+
+                <!-- ĐỒ THỊ -->
+                <div class="md:col-span-7 bg-white rounded-xl shadow-xs border border-slate-200 flex flex-col overflow-hidden">
+                    <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex flex-wrap justify-between items-center gap-1 shrink-0">
+                        <h2 class="font-bold text-xs text-[#000080] uppercase">Đồ thị đường đẳng nhiệt</h2>
+                        <div class="flex rounded-lg bg-slate-200 p-0.5 text-[11px] font-semibold">
+                            <button id="tabPL" onclick="switchChartMode('PL')" class="px-2.5 py-0.5 rounded-md bg-white text-[#000080] shadow-xs transition cursor-pointer">\(P - L\)</button>
+                            <button id="tabPInvL" onclick="switchChartMode('PInvL')" class="px-2.5 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">\(P - 1/L\)</button>
+                        </div>
+                    </div>
+                    <div class="flex-1 relative bg-white p-2 overflow-hidden">
+                        <canvas id="chartCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600 shrink-0">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-blue-600 inline-block"></span> Lý thuyết</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span> Điểm đã ghi</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border border-slate-800 inline-block"></span> Hiện tại</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. THÔNG SỐ VẬT LÝ & TRẠNG THÁI ĐỘNG HỌC
+        // =========================================================================
+        const P0 = 29 + 11 / 16; // 29.6875 inHg
+        const L0 = 48.0;          // 48 inch
+        const CONSTANT_PV = P0 * L0; // 1425.0
+
+        // Biến mục tiêu (từ thanh trượt) và biến động lực học (có quán tính & dao động)
+        let targetL = 48.0;
+        let simL = 48.0;          // Giá trị L đang dao động thực tế
+        let velL = 0.0;           // Vận tốc dao động cột thủy ngân
+
+        // Trạng thái tia chất lỏng đang rót
+        let pourStreamAlpha = 0.0;
+        let pourStreamBottomInch = 0.0;
+        let lastSliderChangeTime = 0;
+        let splashRipples = [];   // Các vòng gợn sóng khi giọt Hg rơi trúng mặt thoáng
+
+        let viewMode = '2D';      // '2D' hoặc '3D'
+        let chartMode = 'PL';     // 'PL' hoặc 'PInvL'
+        let recordedData = [];
+
+        // Hệ hạt phân tử khí (tọa độ chuẩn hóa u in [0, 1], v in [0, 1])
+        const NUM_PARTICLES = 36;
+        const gasParticles = [];
+        for (let i = 0; i < NUM_PARTICLES; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 0.4 + Math.random() * 0.5;
+            gasParticles.push({
+                u: 0.12 + Math.random() * 0.76,
+                v: 0.08 + Math.random() * 0.84,
+                vu: Math.cos(angle) * speed,
+                vv: Math.sin(angle) * speed,
+                z: (Math.random() - 0.5) * 0.7 // Cho không gian 3D
+            });
+        }
+
+        // Tham chiếu DOM
+        const tubeCanvas2D = document.getElementById('tubeCanvas2D');
+        const ctx2D = tubeCanvas2D.getContext('2d');
+        const chartCanvas = document.getElementById('chartCanvas');
+        const chartCtx = chartCanvas.getContext('2d');
+        const slider = document.getElementById('mercurySlider');
+
+        // =========================================================================
+        // 2. LOGIC ĐIỀU KHIỂN & BẢNG SỐ LIỆU
+        // =========================================================================
+        function initData() {
+            recordedData = [{ L: 48.0, dh: 0.0, P: P0, PL: CONSTANT_PV }];
+            renderTable();
+        }
+
+        function setTargetL(newL) {
+            const clampedL = Math.max(12.0, Math.min(48.0, newL));
+            if (clampedL < targetL - 0.05) {
+                // Đang rót thêm thủy ngân -> kích hoạt tia chất lỏng chảy từ phễu xuống
+                pourStreamAlpha = 1.0;
+                lastSliderChangeTime = performance.now();
+            }
+            targetL = clampedL;
+            slider.value = ((L0 - targetL) / (48.0 - 12.0)) * 100;
+            updateUIReadouts();
+        }
+
+        function updateUIReadouts() {
+            const p = CONSTANT_PV / targetL;
+            const dh = p - P0;
+            const addedHgLength = 2 * (L0 - targetL) + dh;
+
+            document.getElementById('lblAddedHg').textContent = addedHgLength.toFixed(1) + ' in';
+            document.getElementById('valL').textContent = targetL.toFixed(1);
+            document.getElementById('valDh').textContent = dh.toFixed(2);
+            document.getElementById('valP').textContent = p.toFixed(2);
+            document.getElementById('valPL').textContent = Math.round(p * targetL);
+
+            const badge = document.getElementById('statusBadge');
+            if (Math.abs(targetL - 48) < 0.1) {
+                badge.textContent = 'Ban đầu (L = 48")';
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800';
+            } else if (Math.abs(targetL - 24) < 0.2) {
+                badge.textContent = 'Giống hình mẫu (L = 24")';
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800';
+            } else {
+                badge.textContent = `Nén ${(L0 / targetL).toFixed(2)} lần`;
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800';
+            }
+            drawChart();
+        }
+
+        function recordCurrentPoint() {
+            const p = CONSTANT_PV / targetL;
+            const dh = p - P0;
+            const exists = recordedData.some(item => Math.abs(item.L - targetL) < 0.3);
+            if (!exists) {
+                recordedData.push({ L: targetL, dh: dh, P: p, PL: p * targetL });
+                recordedData.sort((a, b) => b.L - a.L);
+                renderTable();
+                drawChart();
+            } else {
+                const btn = document.getElementById('btnRecord');
+                btn.textContent = 'Đã ghi mốc này';
+                setTimeout(() => btn.textContent = 'Ghi số liệu', 900);
+            }
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('dataTableBody');
+            tbody.innerHTML = '';
+            recordedData.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-blue-50/70 transition';
+                tr.innerHTML = `
+                    <td class="py-1 px-1 text-slate-400">${idx + 1}</td>
+                    <td class="py-1 px-1 font-bold text-blue-700">${row.L.toFixed(1)}</td>
+                    <td class="py-1 px-1 text-slate-700">${row.dh.toFixed(2)}</td>
+                    <td class="py-1 px-1 font-bold text-rose-700">${row.P.toFixed(2)}</td>
+                    <td class="py-1 px-1 text-emerald-700">${Math.round(row.PL)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function switchChartMode(mode) {
+            chartMode = mode;
+            const tabPL = document.getElementById('tabPL');
+            const tabPInvL = document.getElementById('tabPInvL');
+            if (mode === 'PL') {
+                tabPL.className = 'px-2.5 py-0.5 rounded-md bg-white text-[#000080] shadow-xs transition cursor-pointer';
+                tabPInvL.className = 'px-2.5 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            } else {
+                tabPInvL.className = 'px-2.5 py-0.5 rounded-md bg-white text-[#000080] shadow-xs transition cursor-pointer';
+                tabPL.className = 'px-2.5 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+            }
+            drawChart();
+        }
+
+        function switchViewMode(mode) {
+            viewMode = mode;
+            const btn2D = document.getElementById('btnMode2D');
+            const btn3D = document.getElementById('btnMode3D');
+            const c2D = document.getElementById('tubeCanvas2D');
+            const c3D = document.getElementById('container3D');
+
+            if (mode === '2D') {
+                btn2D.className = 'px-3 py-1 rounded-md bg-white text-[#000080] shadow-sm transition cursor-pointer';
+                btn3D.className = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                c2D.classList.remove('hidden');
+                c3D.classList.add('hidden');
+            } else {
+                btn3D.className = 'px-3 py-1 rounded-md bg-white text-[#000080] shadow-sm transition cursor-pointer';
+                btn2D.className = 'px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                c2D.classList.add('hidden');
+                c3D.classList.remove('hidden');
+                if (!threeInitialized) initThreeJS();
+                resizeThreeJS();
+            }
+        }
+
+        // =========================================================================
+        // 3. CẬP NHẬT VẬT LÝ ĐỘNG (KHÍ & THỦY NGÂN) MỖI KHUNG HÌNH
+        // =========================================================================
+        function stepPhysics(dt) {
+            // 1. Dao động lò xo tắt dần của cột thủy ngân quanh vị trí cân bằng targetL
+            const stiffness = 65.0;
+            const damping = 7.5;
+            const force = (targetL - simL) * stiffness;
+            velL = (velL + force * dt) * Math.exp(-damping * dt);
+            simL += velL * dt;
+            if (Math.abs(targetL - simL) < 0.005 && Math.abs(velL) < 0.01) {
+                simL = targetL;
+                velL = 0;
+            }
+
+            // 2. Cập nhật tia rót chất lỏng từ phễu
+            const now = performance.now();
+            if (now - lastSliderChangeTime > 220) {
+                pourStreamAlpha = Math.max(0, pourStreamAlpha - dt * 3.5);
+            }
+            if (pourStreamAlpha > 0.15 && Math.random() < 0.45) {
+                // Tạo gợn sóng bắn lên tại mặt thoáng nhánh phải
+                splashRipples.push({
+                    xOffset: (Math.random() - 0.5) * 0.6,
+                    vy: -18 - Math.random() * 14,
+                    yOffset: 0,
+                    life: 1.0
+                });
+            }
+            // Cập nhật các hạt giọt bắn
+            for (let i = splashRipples.length - 1; i >= 0; i--) {
+                const r = splashRipples[i];
+                r.yOffset += r.vy * dt;
+                r.vy += 65 * dt; // Trọng lực kéo xuống
+                r.life -= dt * 2.8;
+                if (r.life <= 0 || r.yOffset > 2) splashRipples.splice(i, 1);
+            }
+
+            // 3. Chuyển động nhiệt của các phân tử khí trong vùng thể tích thay đổi
+            // Khi L nhỏ lại, vận tốc tương đối theo trục đứng (vv) tăng lên do tần suất va chạm tăng
+            const compressionFactor = L0 / simL; // 1 -> 4
+            for (let p of gasParticles) {
+                p.u += p.vu * dt * 1.4;
+                p.v += p.vv * dt * (0.9 + 0.35 * compressionFactor);
+
+                if (p.u < 0.08) { p.u = 0.08; p.vu = Math.abs(p.vu); }
+                if (p.u > 0.92) { p.u = 0.92; p.vu = -Math.abs(p.vu); }
+                if (p.v < 0.05) { p.v = 0.05; p.vv = Math.abs(p.vv); }
+                if (p.v > 0.95) { p.v = 0.95; p.vv = -Math.abs(p.vv); }
+            }
+        }
+
+        // =========================================================================
+        // 4. VẼ BẢN 2D TRỌN VẸN ỐNG CHỮ J & DÒNG CHẢY
+        // =========================================================================
+        function drawTube2D(timeSec) {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = tubeCanvas2D.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            if (tubeCanvas2D.width !== Math.round(rect.width * dpr) || tubeCanvas2D.height !== Math.round(rect.height * dpr)) {
+                tubeCanvas2D.width = Math.round(rect.width * dpr);
+                tubeCanvas2D.height = Math.round(rect.height * dpr);
+            }
+            ctx2D.save();
+            ctx2D.scale(dpr, dpr);
+
+            const W = rect.width;
+            const H = rect.height;
+            ctx2D.clearRect(0, 0, W, H);
+
+            // Tính toán tỉ lệ để luôn nhìn thấy TRỌN VẸN 100% ống chữ J từ đáy cong đến miệng phễu trên cùng
+            // Tổng chiều cao thực tế cần hiển thị: đáy cong (18") + từ vạch 48" lên đỉnh nhánh phải (135") = 153 inch
+            const topPadding = 32;
+            const bottomPadding = 24;
+            const totalInchSpan = 154;
+            const scaleY = (H - topPadding - bottomPadding) / totalInchSpan;
+
+            const baseLineY = H - bottomPadding - 22 * scaleY; // Tọa độ Y của vạch 48" (Initial level)
+            const tubeWidth = Math.max(20, Math.min(34, W * 0.085));
+            const leftX = W * 0.36;
+            const rightX = W * 0.72;
+            const centerX = (leftX + rightX) / 2;
+            const outerRadius = (rightX - leftX + tubeWidth) / 2;
+            const innerRadius = (rightX - leftX - tubeWidth) / 2;
+
+            // Tính vị trí mặt thoáng dựa trên simL (đang dao động)
+            const simP = CONSTANT_PV / simL;
+            const simDh = simP - P0;
+            const leftHgInch = L0 - simL;
+            const rightHgInch = leftHgInch + simDh;
+
+            const leftHgY = baseLineY - leftHgInch * scaleY;
+            const rightHgY = baseLineY - rightHgInch * scaleY;
+            const topShortY = baseLineY - L0 * scaleY;      // Đỉnh nhánh ngắn (vạch 0")
+            const topLongY = baseLineY - 134 * scaleY;      // Miệng phễu nhánh dài (đủ cao cho mức max 125")
+
+            // Biên độ sóng mặt thoáng khi dao động
+            const waveAmp = Math.min(3.5, Math.abs(velL) * 0.18 + pourStreamAlpha * 1.5);
+
+            // 1. Vẽ vùng khí bị nhốt ở nhánh trái & các phân tử khí chuyển động
+            const compRatio = L0 / simL;
+            const gasAlpha = Math.min(0.45, 0.08 + (compRatio - 1) * 0.12);
+            ctx2D.fillStyle = `rgba(14, 165, 233, ${gasAlpha})`;
+            ctx2D.fillRect(leftX - tubeWidth / 2, topShortY, tubeWidth, Math.max(0, leftHgY - topShortY));
+
+            // Vẽ các hạt phân tử khí động
+            ctx2D.fillStyle = '#0369a1';
+            const gasH = Math.max(6, leftHgY - topShortY - 6);
+            for (let p of gasParticles) {
+                const px = (leftX - tubeWidth / 2 + 3) + p.u * (tubeWidth - 6);
+                const py = (topShortY + 3) + p.v * gasH;
+                ctx2D.beginPath();
+                ctx2D.arc(px, py, 1.9, 0, Math.PI * 2);
+                ctx2D.fill();
+            }
+
+            // 2. Vẽ khối thủy ngân (Mercury) với mặt thoáng gợn sóng
+            const hgGrad = ctx2D.createLinearGradient(leftX - tubeWidth, 0, rightX + tubeWidth, 0);
+            hgGrad.addColorStop(0, '#475569');
+            hgGrad.addColorStop(0.3, '#1e293b');
+            hgGrad.addColorStop(0.7, '#334155');
+            hgGrad.addColorStop(1, '#0f172a');
+
+            ctx2D.fillStyle = hgGrad;
+            ctx2D.beginPath();
+            // Mặt thoáng nhánh trái (có sóng nhỏ)
+            ctx2D.moveTo(leftX - tubeWidth / 2, leftHgY);
+            const leftWave = Math.sin(timeSec * 16) * waveAmp * 0.6;
+            ctx2D.quadraticCurveTo(leftX, leftHgY + leftWave, leftX + tubeWidth / 2, leftHgY);
+
+            // Lòng trong chữ U
+            ctx2D.lineTo(leftX + tubeWidth / 2, baseLineY + 6 * scaleY);
+            ctx2D.arc(centerX, baseLineY + 6 * scaleY, innerRadius, Math.PI, 0, true);
+            ctx2D.lineTo(rightX - tubeWidth / 2, rightHgY);
+
+            // Mặt thoáng nhánh phải (gợn sóng mạnh hơn khi rót)
+            const rightWave = Math.cos(timeSec * 20) * waveAmp;
+            ctx2D.quadraticCurveTo(rightX, rightHgY - rightWave, rightX + tubeWidth / 2, rightHgY);
+
+            // Thành ngoài chữ U
+            ctx2D.lineTo(rightX + tubeWidth / 2, baseLineY + 6 * scaleY);
+            ctx2D.arc(centerX, baseLineY + 6 * scaleY, outerRadius, 0, Math.PI, false);
+            ctx2D.closePath();
+            ctx2D.fill();
+
+            // 3. Vẽ hiệu ứng dòng chảy rót thủy ngân từ phễu nhánh phải
+            if (pourStreamAlpha > 0.02) {
+                ctx2D.save();
+                ctx2D.globalAlpha = pourStreamAlpha;
+
+                // Bình rót nghiêng nhỏ phía trên miệng phễu
+                const funnelTopY = topLongY - 12;
+                ctx2D.fillStyle = '#334155';
+                ctx2D.beginPath();
+                ctx2D.moveTo(rightX + 8, funnelTopY - 14);
+                ctx2D.lineTo(rightX + 28, funnelTopY - 22);
+                ctx2D.lineTo(rightX + 33, funnelTopY - 10);
+                ctx2D.lineTo(rightX + 10, funnelTopY - 6);
+                ctx2D.closePath();
+                ctx2D.fill();
+
+                // Tia chất lỏng kim loại chảy thẳng xuống mặt thoáng nhánh phải
+                const streamWidth = 3.5 + pourStreamAlpha * 2.5;
+                const streamGrad = ctx2D.createLinearGradient(rightX - streamWidth, 0, rightX + streamWidth, 0);
+                streamGrad.addColorStop(0, '#334155');
+                streamGrad.addColorStop(0.5, '#cbd5e1');
+                streamGrad.addColorStop(1, '#1e293b');
+
+                ctx2D.fillStyle = streamGrad;
+                ctx2D.beginPath();
+                ctx2D.moveTo(rightX + 7, funnelTopY - 8);
+                ctx2D.lineTo(rightX + 10, funnelTopY - 8);
+                ctx2D.lineTo(rightX + streamWidth / 2, rightHgY + 2);
+                ctx2D.lineTo(rightX - streamWidth / 2, rightHgY + 2);
+                ctx2D.closePath();
+                ctx2D.fill();
+
+                // Vẽ các giọt bắn li ti tại mặt thoáng
+                ctx2D.fillStyle = '#475569';
+                for (let r of splashRipples) {
+                    ctx2D.beginPath();
+                    ctx2D.arc(rightX + r.xOffset * tubeWidth * 0.7, rightHgY + r.yOffset, 1.8, 0, Math.PI * 2);
+                    ctx2D.fill();
+                }
+                ctx2D.restore();
+            }
+
+            // 4. Vẽ ống thủy tinh chữ J (viền sắc nét + vệt sáng bóng thủy tinh)
+            ctx2D.strokeStyle = '#0f172a';
+            ctx2D.lineWidth = 2;
+
+            // Thành ngoài
+            ctx2D.beginPath();
+            ctx2D.moveTo(leftX - tubeWidth / 2, topShortY + 6);
+            ctx2D.quadraticCurveTo(leftX - tubeWidth / 2, topShortY, leftX, topShortY);
+            ctx2D.quadraticCurveTo(leftX + tubeWidth / 2, topShortY, leftX + tubeWidth / 2, topShortY + 6);
+            ctx2D.lineTo(leftX + tubeWidth / 2, baseLineY + 6 * scaleY);
+            ctx2D.arc(centerX, baseLineY + 6 * scaleY, innerRadius, Math.PI, 0, true);
+            ctx2D.lineTo(rightX - tubeWidth / 2, topLongY + 6);
+            ctx2D.quadraticCurveTo(rightX - tubeWidth / 2, topLongY, rightX - tubeWidth / 2 - 7, topLongY - 5);
+            ctx2D.stroke();
+
+            ctx2D.beginPath();
+            ctx2D.moveTo(leftX - tubeWidth / 2, topShortY + 6);
+            ctx2D.lineTo(leftX - tubeWidth / 2, baseLineY + 6 * scaleY);
+            ctx2D.arc(centerX, baseLineY + 6 * scaleY, outerRadius, Math.PI, 0, true);
+            ctx2D.lineTo(rightX + tubeWidth / 2, topLongY + 6);
+            ctx2D.quadraticCurveTo(rightX + tubeWidth / 2, topLongY, rightX + tubeWidth / 2 + 7, topLongY - 5);
+            ctx2D.stroke();
+
+            // Vệt phản quang dọc thành ống thủy tinh
+            ctx2D.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx2D.lineWidth = 1.5;
+            ctx2D.beginPath();
+            ctx2D.moveTo(leftX - tubeWidth * 0.28, topShortY + 8);
+            ctx2D.lineTo(leftX - tubeWidth * 0.28, baseLineY);
+            ctx2D.moveTo(rightX - tubeWidth * 0.28, topLongY + 8);
+            ctx2D.lineTo(rightX - tubeWidth * 0.28, baseLineY);
+            ctx2D.stroke();
+
+            // 5. Thang chia độ trên nhánh ngắn (0" đến 48")
+            ctx2D.strokeStyle = '#334155';
+            ctx2D.fillStyle = '#1e293b';
+            ctx2D.font = '10px monospace';
+            ctx2D.textAlign = 'left';
+            for (let inch = 0; inch <= 48; inch += 2) {
+                const y = topShortY + inch * scaleY;
+                const isMajor = inch % 12 === 0;
+                const tickLen = isMajor ? 7 : 3.5;
+                ctx2D.lineWidth = isMajor ? 1.2 : 0.8;
+                ctx2D.beginPath();
+                ctx2D.moveTo(leftX + tubeWidth / 2 - tickLen, y);
+                ctx2D.lineTo(leftX + tubeWidth / 2, y);
+                ctx2D.stroke();
+
+                if (isMajor && inch > 0) {
+                    ctx2D.fillText(`${inch}"`, leftX + tubeWidth / 2 + 4, y + 3);
+                }
+            }
+
+            // 6. Đường gióng mức ban đầu (Initial level 48")
+            ctx2D.setLineDash([4, 4]);
+            ctx2D.strokeStyle = '#64748b';
+            ctx2D.lineWidth = 1;
+            ctx2D.beginPath();
+            ctx2D.moveTo(leftX - tubeWidth / 2 - 18, baseLineY);
+            ctx2D.lineTo(rightX + tubeWidth / 2 + 12, baseLineY);
+            ctx2D.stroke();
+            ctx2D.setLineDash([]);
+
+            ctx2D.fillStyle = '#475569';
+            ctx2D.font = '10px sans-serif';
+            ctx2D.textAlign = 'right';
+            ctx2D.fillText('Mức Hg đầu (48")', leftX - tubeWidth / 2 - 5, baseLineY - 4);
+
+            // 7. Mũi tên đo chiều cao cột khí L
+            const arrowX = leftX - tubeWidth / 2 - 10;
+            drawDoubleArrow(ctx2D, arrowX, topShortY, arrowX, leftHgY, '#1d4ed8');
+            ctx2D.fillStyle = '#1d4ed8';
+            ctx2D.font = 'bold 11px sans-serif';
+            ctx2D.textAlign = 'right';
+            ctx2D.fillText(`L=${simL.toFixed(1)}"`, arrowX - 4, (topShortY + leftHgY) / 2 + 4);
+
+            // 8. Mũi tên đo chênh lệch cột thủy ngân Δh
+            if (simDh > 1.2) {
+                ctx2D.setLineDash([3, 3]);
+                ctx2D.strokeStyle = '#be123c';
+                ctx2D.lineWidth = 1;
+                ctx2D.beginPath();
+                ctx2D.moveTo(leftX + tubeWidth / 2, leftHgY);
+                ctx2D.lineTo(centerX + 10, leftHgY);
+                ctx2D.moveTo(centerX - 4, rightHgY);
+                ctx2D.lineTo(rightX - tubeWidth / 2, rightHgY);
+                ctx2D.stroke();
+                ctx2D.setLineDash([]);
+
+                const dhArrowX = centerX + 3;
+                drawDoubleArrow(ctx2D, dhArrowX, rightHgY, dhArrowX, leftHgY, '#be123c');
+
+                const midY = (rightHgY + leftHgY) / 2;
+                ctx2D.fillStyle = 'rgba(255,255,255,0.9)';
+                ctx2D.fillRect(dhArrowX - 30, midY - 8, 60, 16);
+                ctx2D.fillStyle = '#be123c';
+                ctx2D.font = 'bold 10px sans-serif';
+                ctx2D.textAlign = 'center';
+                ctx2D.fillText(`Δh=${simDh.toFixed(1)}"`, dhArrowX, midY + 3.5);
+            }
+
+            // Chú thích đầu ống
+            ctx2D.fillStyle = '#334155';
+            ctx2D.font = '10px sans-serif';
+            ctx2D.textAlign = 'center';
+            ctx2D.fillText('Khí bị nhốt', leftX, topShortY - 6);
+            ctx2D.fillText('Phễu rót Hg', rightX - 10, topLongY - 7);
+
+            ctx2D.restore();
+        }
+
+        function drawDoubleArrow(ctx, x1, y1, x2, y2, color) {
+            if (Math.abs(y2 - y1) < 6) return;
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+
+            const h = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1); ctx.lineTo(x1 - 3, y1 + h); ctx.lineTo(x1 + 3, y1 + h);
+            ctx.closePath(); ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(x2, y2); ctx.lineTo(x2 - 3, y2 - h); ctx.lineTo(x2 + 3, y2 - h);
+            ctx.closePath(); ctx.fill();
+        }
+
+        // =========================================================================
+        // 5. MÔ HÌNH 3D TƯƠNG TÁC (THREE.JS)
+        // =========================================================================
+        let threeInitialized = false;
+        let scene3D, camera3D, renderer3D, controls3D;
+        let meshLeftHg, meshRightHg, meshBottomHg, meshGasZone, meshStream3D;
+        let particleMeshes3D = [];
+
+        // Hệ quy chiếu 3D: 1 unit = 10 inch -> Tổng cao 15.5 units
+        const SCALE_3D = 0.1;
+        const LEFT_X_3D = -2.2;
+        const RIGHT_X_3D = 2.2;
+        const BASE_Y_3D = -4.2; // Tương ứng vạch 48"
+        const TUBE_R_3D = 0.48;
+        const HG_R_3D = 0.42;
+
+        function initThreeJS() {
+            const container = document.getElementById('container3D');
+            const W = container.clientWidth || 400;
+            const H = container.clientHeight || 500;
+
+            scene3D = new THREE.Scene();
+
+            camera3D = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
+            camera3D.position.set(0, 1.5, 22.5); // Nhìn trọn vẹn toàn bộ ống 3D từ trên xuống dưới
+
+            renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer3D.setSize(W, H);
+            renderer3D.setPixelRatio(window.devicePixelRatio || 1);
+            container.appendChild(renderer3D.domElement);
+
+            controls3D = new THREE.OrbitControls(camera3D, renderer3D.domElement);
+            controls3D.target.set(0, 1.2, 0);
+            controls3D.enableDamping = true;
+            controls3D.dampingFactor = 0.08;
+
+            // Ánh sáng
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+            scene3D.add(ambientLight);
+
+            const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight1.position.set(8, 15, 12);
+            scene3D.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.5);
+            dirLight2.position.set(-10, 5, -8);
+            scene3D.add(dirLight2);
+
+            // Vật liệu thủy tinh trong suốt
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe,
+                transparent: true,
+                opacity: 0.28,
+                roughness: 0.1,
+                metalness: 0.05,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+
+            // Vật liệu thủy ngân lỏng kim loại
+            const mercuryMat = new THREE.MeshStandardMaterial({
+                color: 0x334155,
+                metalness: 0.85,
+                roughness: 0.18
+            });
+
+            // 1. Dựng vỏ ống thủy tinh chữ J
+            // Nhánh trái kín (cao 48" = 4.8 units tính từ BASE_Y_3D)
+            const leftTubeGeo = new THREE.CylinderGeometry(TUBE_R_3D, TUBE_R_3D, 4.8, 32, 1, true);
+            const leftTube = new THREE.Mesh(leftTubeGeo, glassMat);
+            leftTube.position.set(LEFT_X_3D, BASE_Y_3D + 2.4, 0);
+            scene3D.add(leftTube);
+
+            // Nắp chỏm cầu kín đỉnh nhánh trái
+            const capGeo = new THREE.SphereGeometry(TUBE_R_3D, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+            const capMesh = new THREE.Mesh(capGeo, glassMat);
+            capMesh.position.set(LEFT_X_3D, BASE_Y_3D + 4.8, 0);
+            scene3D.add(capMesh);
+
+            // Nhánh phải hở (cao 135" = 13.5 units tính từ BASE_Y_3D)
+            const rightTubeGeo = new THREE.CylinderGeometry(TUBE_R_3D, TUBE_R_3D, 13.5, 32, 1, true);
+            const rightTube = new THREE.Mesh(rightTubeGeo, glassMat);
+            rightTube.position.set(RIGHT_X_3D, BASE_Y_3D + 6.75, 0);
+            scene3D.add(rightTube);
+
+            // Phễu loe miệng nhánh phải
+            const funnelGeo = new THREE.CylinderGeometry(TUBE_R_3D * 1.55, TUBE_R_3D, 0.7, 32, 1, true);
+            const funnelMesh = new THREE.Mesh(funnelGeo, glassMat);
+            funnelMesh.position.set(RIGHT_X_3D, BASE_Y_3D + 13.85, 0);
+            scene3D.add(funnelMesh);
+
+            // Đáy cong chữ U (Torus nửa vòng)
+            const torusRadius = (RIGHT_X_3D - LEFT_X_3D) / 2;
+            const uGlassGeo = new THREE.TorusGeometry(torusRadius, TUBE_R_3D, 24, 48, Math.PI);
+            const uGlass = new THREE.Mesh(uGlassGeo, glassMat);
+            uGlass.rotation.z = Math.PI;
+            uGlass.position.set(0, BASE_Y_3D, 0);
+            scene3D.add(uGlass);
+
+            // 2. Khối thủy ngân bên trong
+            const uHgGeo = new THREE.TorusGeometry(torusRadius, HG_R_3D, 24, 48, Math.PI);
+            meshBottomHg = new THREE.Mesh(uHgGeo, mercuryMat);
+            meshBottomHg.rotation.z = Math.PI;
+            meshBottomHg.position.set(0, BASE_Y_3D, 0);
+            scene3D.add(meshBottomHg);
+
+            const unitCylGeo = new THREE.CylinderGeometry(HG_R_3D, HG_R_3D, 1, 32);
+            meshLeftHg = new THREE.Mesh(unitCylGeo, mercuryMat);
+            scene3D.add(meshLeftHg);
+
+            meshRightHg = new THREE.Mesh(unitCylGeo, mercuryMat);
+            scene3D.add(meshRightHg);
+
+            // 3. Vùng khí & các phân tử khí 3D
+            const gasMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.16,
+                depthWrite: false
+            });
+            meshGasZone = new THREE.Mesh(unitCylGeo, gasMat);
+            scene3D.add(meshGasZone);
+
+            const pGeo = new THREE.SphereGeometry(0.055, 10, 10);
+            const pMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 });
+            for (let i = 0; i < NUM_PARTICLES; i++) {
+                const pm = new THREE.Mesh(pGeo, pMat);
+                scene3D.add(pm);
+                particleMeshes3D.push(pm);
+            }
+
+            // 4. Tia thủy ngân đang rót 3D
+            const streamGeo = new THREE.CylinderGeometry(0.09, 0.12, 1, 16);
+            meshStream3D = new THREE.Mesh(streamGeo, mercuryMat);
+            meshStream3D.visible = false;
+            scene3D.add(meshStream3D);
+
+            // Đế gỗ giữ ống thí nghiệm
+            const standMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+            const baseBoard = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.4, 2.6), standMat);
+            baseBoard.position.set(0, BASE_Y_3D - torusRadius - TUBE_R_3D - 0.2, 0);
+            scene3D.add(baseBoard);
+
+            // Vạch chia độ 3D trên nhánh trái (mỗi 12 inch)
+            const tickMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+            for (let inch = 0; inch <= 48; inch += 12) {
+                const ringGeo = new THREE.TorusGeometry(TUBE_R_3D + 0.01, 0.015, 8, 32);
+                const ring = new THREE.Mesh(ringGeo, tickMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.set(LEFT_X_3D, BASE_Y_3D + (48 - inch) * SCALE_3D, 0);
+                scene3D.add(ring);
+            }
+
+            threeInitialized = true;
+        }
+
+        function updateThreeJS() {
+            if (!threeInitialized || viewMode !== '3D') return;
+
+            const simP = CONSTANT_PV / simL;
+            const simDh = simP - P0;
+            const leftHgInch = Math.max(0.1, L0 - simL);
+            const rightHgInch = Math.max(0.1, leftHgInch + simDh);
+
+            const leftHgH = leftHgInch * SCALE_3D;
+            const rightHgH = rightHgInch * SCALE_3D;
+
+            // Cập nhật cột thủy ngân trái & phải
+            meshLeftHg.scale.set(1, leftHgH, 1);
+            meshLeftHg.position.set(LEFT_X_3D, BASE_Y_3D + leftHgH / 2, 0);
+
+            meshRightHg.scale.set(1, rightHgH, 1);
+            meshRightHg.position.set(RIGHT_X_3D, BASE_Y_3D + rightHgH / 2, 0);
+
+            // Cập nhật vùng khí bị nén
+            const gasH = Math.max(0.1, simL * SCALE_3D);
+            const gasBottomY = BASE_Y_3D + leftHgH;
+            meshGasZone.scale.set(1, gasH, 1);
+            meshGasZone.position.set(LEFT_X_3D, gasBottomY + gasH / 2, 0);
+
+            // Cập nhật vị trí các hạt phân tử khí 3D
+            const rMax = HG_R_3D * 0.72;
+            for (let i = 0; i < NUM_PARTICLES; i++) {
+                const p = gasParticles[i];
+                const pm = particleMeshes3D[i];
+                const angle = p.u * Math.PI * 2;
+                const rad = (0.2 + 0.8 * Math.abs(p.z)) * rMax;
+                pm.position.set(
+                    LEFT_X_3D + Math.cos(angle) * rad,
+                    gasBottomY + 0.08 + p.v * Math.max(0.1, gasH - 0.16),
+                    Math.sin(angle) * rad
+                );
+            }
+
+            // Cập nhật tia thủy ngân rót từ miệng phễu phải xuống mặt thoáng
+            if (pourStreamAlpha > 0.05) {
+                meshStream3D.visible = true;
+                const topFunnelY = BASE_Y_3D + 14.3;
+                const surfaceY = BASE_Y_3D + rightHgH;
+                const streamLen = Math.max(0.2, topFunnelY - surfaceY);
+                meshStream3D.scale.set(pourStreamAlpha, streamLen, pourStreamAlpha);
+                meshStream3D.position.set(RIGHT_X_3D, surfaceY + streamLen / 2, 0);
+            } else {
+                meshStream3D.visible = false;
+            }
+
+            controls3D.update();
+            renderer3D.render(scene3D, camera3D);
+        }
+
+        function resetCamera3D() {
+            if (!threeInitialized) return;
+            camera3D.position.set(0, 1.5, 22.5);
+            controls3D.target.set(0, 1.2, 0);
+            controls3D.update();
+        }
+
+        function resizeThreeJS() {
+            if (!threeInitialized) return;
+            const container = document.getElementById('container3D');
+            const W = container.clientWidth;
+            const H = container.clientHeight;
+            if (W > 0 && H > 0) {
+                camera3D.aspect = W / H;
+                camera3D.updateProjectionMatrix();
+                renderer3D.setSize(W, H);
+            }
+        }
+
+        // =========================================================================
+        // 6. VẼ ĐỒ THỊ THỰC NGHIỆM (P - L VÀ P - 1/L)
+        // =========================================================================
+        function drawChart() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = chartCanvas.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            chartCanvas.width = Math.round(rect.width * dpr);
+            chartCanvas.height = Math.round(rect.height * dpr);
+            chartCtx.save();
+            chartCtx.scale(dpr, dpr);
+
+            const W = rect.width;
+            const H = rect.height;
+            chartCtx.clearRect(0, 0, W, H);
+
+            const padL = 46;
+            const padR = 18;
+            const padT = 18;
+            const padB = 34;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+
+            const maxP = 130;
+            const maxX = chartMode === 'PL' ? 52 : 0.09;
+
+            const toCanvasX = (valX) => padL + (valX / maxX) * plotW;
+            const toCanvasY = (valP) => padT + plotH - (valP / maxP) * plotH;
+
+            // Lưới tọa độ
+            chartCtx.strokeStyle = '#e2e8f0';
+            chartCtx.lineWidth = 1;
+            chartCtx.font = '10px monospace';
+            chartCtx.fillStyle = '#64748b';
+
+            chartCtx.textAlign = 'right';
+            for (let p = 0; p <= 120; p += 20) {
+                const y = toCanvasY(p);
+                chartCtx.beginPath();
+                chartCtx.moveTo(padL, y);
+                chartCtx.lineTo(padL + plotW, y);
+                chartCtx.stroke();
+                chartCtx.fillText(p, padL - 6, y + 3);
+            }
+
+            chartCtx.textAlign = 'center';
+            if (chartMode === 'PL') {
+                for (let l = 0; l <= 48; l += 12) {
+                    const x = toCanvasX(l);
+                    chartCtx.beginPath();
+                    chartCtx.moveTo(x, padT);
+                    chartCtx.lineTo(x, padT + plotH);
+                    chartCtx.stroke();
+                    chartCtx.fillText(l, x, padT + plotH + 13);
+                }
+            } else {
+                for (let invL = 0; invL <= 0.085; invL += 0.02) {
+                    const x = toCanvasX(invL);
+                    chartCtx.beginPath();
+                    chartCtx.moveTo(x, padT);
+                    chartCtx.lineTo(x, padT + plotH);
+                    chartCtx.stroke();
+                    chartCtx.fillText(invL.toFixed(2), x, padT + plotH + 13);
+                }
+            }
+
+            // Trục tọa độ
+            chartCtx.strokeStyle = '#334155';
+            chartCtx.lineWidth = 1.5;
+            chartCtx.beginPath();
+            chartCtx.moveTo(padL, padT);
+            chartCtx.lineTo(padL, padT + plotH);
+            chartCtx.lineTo(padL + plotW, padT + plotH);
+            chartCtx.stroke();
+
+            chartCtx.fillStyle = '#0f172a';
+            chartCtx.font = 'bold 11px sans-serif';
+            chartCtx.textAlign = 'center';
+            chartCtx.fillText(
+                chartMode === 'PL' ? 'Chiều dài cột khí L (inch)' : 'Nghịch đảo chiều dài 1/L (1/inch)',
+                padL + plotW / 2,
+                H - 4
+            );
+
+            chartCtx.save();
+            chartCtx.translate(13, padT + plotH / 2);
+            chartCtx.rotate(-Math.PI / 2);
+            chartCtx.fillText('Áp suất P (inHg)', 0, 0);
+            chartCtx.restore();
+
+            // Đường lý thuyết
+            chartCtx.strokeStyle = '#2563eb';
+            chartCtx.lineWidth = 2;
+            chartCtx.beginPath();
+            if (chartMode === 'PL') {
+                let started = false;
+                for (let l = 11.5; l <= 48; l += 0.5) {
+                    const p = CONSTANT_PV / l;
+                    const cx = toCanvasX(l);
+                    const cy = toCanvasY(p);
+                    if (!started) { chartCtx.moveTo(cx, cy); started = true; }
+                    else { chartCtx.lineTo(cx, cy); }
+                }
+            } else {
+                chartCtx.moveTo(toCanvasX(0), toCanvasY(0));
+                const maxInvL = 1 / 11.5;
+                chartCtx.lineTo(toCanvasX(maxInvL), toCanvasY(CONSTANT_PV * maxInvL));
+            }
+            chartCtx.stroke();
+
+            // Các điểm đã ghi
+            recordedData.forEach(pt => {
+                const valX = chartMode === 'PL' ? pt.L : (1 / pt.L);
+                const cx = toCanvasX(valX);
+                const cy = toCanvasY(pt.P);
+
+                chartCtx.fillStyle = '#e11d48';
+                chartCtx.beginPath();
+                chartCtx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+                chartCtx.fill();
+                chartCtx.strokeStyle = '#ffffff';
+                chartCtx.lineWidth = 1.2;
+                chartCtx.stroke();
+            });
+
+            // Điểm hiện tại
+            const curP = CONSTANT_PV / targetL;
+            const curValX = chartMode === 'PL' ? targetL : (1 / targetL);
+            const curX = toCanvasX(curValX);
+            const curY = toCanvasY(curP);
+
+            chartCtx.setLineDash([3, 3]);
+            chartCtx.strokeStyle = '#10b981';
+            chartCtx.lineWidth = 1.2;
+            chartCtx.beginPath();
+            chartCtx.moveTo(padL, curY);
+            chartCtx.lineTo(curX, curY);
+            chartCtx.lineTo(curX, padT + plotH);
+            chartCtx.stroke();
+            chartCtx.setLineDash([]);
+
+            chartCtx.fillStyle = '#10b981';
+            chartCtx.beginPath();
+            chartCtx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+            chartCtx.fill();
+            chartCtx.strokeStyle = '#0f172a';
+            chartCtx.lineWidth = 1.5;
+            chartCtx.stroke();
+
+            chartCtx.restore();
+        }
+
+        // =========================================================================
+        // 7. VÒNG LẶP HOẠT HỌA CHÍNH & SỰ KIỆN
+        // =========================================================================
+        let lastTime = performance.now();
+        function animate(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+
+            stepPhysics(dt);
+
+            if (viewMode === '2D') {
+                drawTube2D(now / 1000);
+            } else {
+                updateThreeJS();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        slider.addEventListener('input', (e) => {
+            const fraction = parseFloat(e.target.value) / 100;
+            setTargetL(L0 - fraction * (48.0 - 12.0));
+        });
+
+        document.getElementById('btnPourStep').addEventListener('click', () => {
+            setTargetL(targetL - 4.0);
+        });
+
+        document.getElementById('btnRecord').addEventListener('click', recordCurrentPoint);
+        document.getElementById('btnReset').addEventListener('click', () => setTargetL(48.0));
+        document.getElementById('btnClearTable').addEventListener('click', () => {
+            recordedData = [];
+            renderTable();
+            drawChart();
+        });
+
+        window.addEventListener('resize', () => {
+            drawChart();
+            resizeThreeJS();
+        });
+
+        // Khởi chạy
+        initData();
+        updateUIReadouts();
+        requestAnimationFrame(animate);
+    </script>
 </body>
 </html>
