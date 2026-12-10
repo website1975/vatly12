@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mô phỏng Chuyển động Brown</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center, #1c2d42 0%, #091018 100%);
+            color: #e2e8f0;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* Khung điện thoại di động trên màn hình lớn */
+        .mobile-frame {
+            width: 100%;
+            max-width: 430px;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #162332 0%, #101b27 55%, #0e1722 100%);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 480px) {
+            .mobile-frame {
+                min-height: 860px;
+                max-height: 920px;
+                height: 94vh;
+                border-radius: 44px;
+                border: 8px solid #2b3544;
+                box-shadow: 
+                    0 0 0 2px #475569,
+                    0 25px 60px -12px rgba(0, 0, 0, 0.85),
+                    inset 0 0 20px rgba(255, 255, 255, 0.04);
+            }
+        }
+
+        /* Lưới nền kính hiển vi tinh tế */
+        .microscope-grid {
+            background-image: 
+                linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Thanh trượt tùy chỉnh */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: #233245;
+            outline: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: pointer;
+        }
+
+        /* Thanh trượt nhiệt độ có gradient từ xanh sang cam đỏ */
+        #tempSlider {
+            background: linear-gradient(90deg, #38bdf8 0%, #fbbf24 55%, #f97316 80%, #ef4444 100%);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #94a3b8;
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        #tempSlider::-webkit-slider-thumb {
+            background: #f97316;
+            border: 2px solid #fed7aa;
+            box-shadow: 0 0 12px rgba(249, 115, 22, 0.7);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+
+        /* Thanh cuộn mảnh cho các tab nội dung */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.25);
+            border-radius: 10px;
+        }
+
+        /* Hiệu ứng kính mờ */
+        .glass-panel {
+            background: rgba(24, 37, 53, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+    </style>
+</head>
+<body>
+
+<div class="mobile-frame" id="appFrame">
+    <!-- Thanh trạng thái giả lập di động (chỉ hiện trên màn hình lớn) -->
+    <div class="hidden sm:flex items-center justify-between px-7 pt-3 pb-1 text-[11px] font-semibold text-slate-300 select-none">
+        <div class="flex items-center gap-1.5">
+            <!-- Biểu tượng sóng & Wifi -->
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 18c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm-4.9-2.3l1.4 1.4C9.4 16.4 10.6 16 12 16s2.6.4 3.5 1.1l1.4-1.4C15.6 14.6 13.9 14 12 14s-3.6.6-4.9 1.7zm-2.8-2.8l1.4 1.4C7.3 13 9.5 12 12 12s4.7 1 6.3 2.3l1.4-1.4C17.7 11.1 15 10 12 10s-5.7 1.1-7.7 2.9zM1.5 10l1.4 1.4C5.3 9.3 8.5 8 12 8s6.7 1.3 9.1 3.4L22.5 10C19.7 7.5 16 6 12 6S4.3 7.5 1.5 10z"/></svg>
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M2 22h20V2z"/></svg>
+            <span>5G</span>
+        </div>
+        <div class="w-24 h-4 bg-black/80 rounded-full"></div>
+        <div id="clockDisplay">10:42 AM</div>
+    </div>
+
+    <!-- Header tiêu đề -->
+    <header class="flex items-center justify-between px-4 py-2.5 select-none">
+        <button id="btnBack" class="p-2 rounded-full hover:bg-white/10 active:scale-95 transition text-slate-300" title="Quay về tab Mô phỏng">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </button>
+        <h1 class="text-[17px] font-bold tracking-wide text-white">Chuyển động Brown</h1>
+        <button id="btnInfo" class="p-2 rounded-full hover:bg-white/10 active:scale-95 transition text-slate-300" title="Giải thích vật lý">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9"/>
+                <path stroke-linecap="round" d="M12 11v5m0-8h.01"/>
+            </svg>
+        </button>
+    </header>
+
+    <!-- Khung phụ đề -->
+    <div class="px-4 pb-2">
+        <div class="glass-panel rounded-xl py-2 px-3 text-center shadow-inner">
+            <h2 class="text-[13.5px] font-semibold text-slate-100 leading-tight">
+                Mô phỏng chuyển động Brown (Brownian Motion)
+            </h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">
+                Vật lý phân tử • Kính hiển vi / Mô phỏng
+            </p>
+        </div>
+    </div>
+
+    <!-- VÙNG NỘI DUNG CHÍNH (Chuyển đổi giữa 4 Tab) -->
+    <main class="flex-1 flex flex-col overflow-hidden relative">
+        
+        <!-- ==================== TAB 1: MÔ PHỎNG ==================== -->
+        <section id="tab-sim" class="flex-1 flex flex-col justify-between overflow-y-auto custom-scrollbar">
+            
+            <!-- Khu vực Kính hiển vi (Canvas) -->
+            <div class="relative w-full aspect-square max-h-[340px] mx-auto microscope-grid flex items-center justify-center select-none overflow-hidden" id="canvasContainer">
+                <canvas id="brownCanvas" class="w-full h-full block"></canvas>
+
+                <!-- Nhãn góc trên trái -->
+                <div class="absolute top-2.5 left-5 pointer-events-none">
+                    <div class="text-[11px] font-medium text-slate-300 leading-tight">
+                        Kính hiển vi<br>/ Mô phỏng
+                    </div>
+                    <div class="mt-1.5 flex flex-col gap-1 opacity-50">
+                        <div class="w-9 h-1 bg-slate-400 rounded"></div>
+                        <div class="w-6 h-1 bg-sky-400 rounded"></div>
+                        <div class="w-8 h-1 bg-slate-400 rounded"></div>
+                    </div>
+                </div>
+
+                <!-- Biểu đồ thu nhỏ Quỹ đạo hạt bên phải -->
+                <div class="absolute right-3 top-1/2 -translate-y-1/2 glass-panel rounded-lg p-1.5 w-[78px] shadow-lg pointer-events-none border border-slate-500/30">
+                    <canvas id="miniGraphCanvas" width="66" height="44" class="w-full h-[42px] block"></canvas>
+                    <div class="text-[9px] text-center text-slate-300 font-medium mt-0.5 tracking-tight">Quỹ đạo hạt</div>
+                </div>
+
+                <!-- Thông số thời gian thực góc dưới phải -->
+                <div class="absolute bottom-2 right-4 text-right pointer-events-none leading-snug">
+                    <div class="flex justify-end gap-1 mb-1 opacity-40">
+                        <div class="w-5 h-1 bg-slate-400 rounded"></div>
+                        <div class="w-3 h-1 bg-slate-400 rounded"></div>
+                    </div>
+                    <div class="text-[10.5px] text-slate-300 font-medium">
+                        Nhiệt độ: <span id="hudTemp" class="text-white font-semibold">350 K</span>
+                    </div>
+                    <div class="text-[10.5px] text-slate-300 font-medium">
+                        Số va chạm/giây: <span id="hudCollisions" class="text-sky-300 font-semibold">~2.4 × 10³</span>
+                    </div>
+                    <div class="text-[10.5px] text-slate-300 font-medium">
+                        Vận tốc trung bình: <span id="hudVelocity" class="text-amber-300 font-semibold">420 m/s</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BẢNG ĐIỀU KHIỂN -->
+            <div class="px-3.5 pb-2.5 pt-1">
+                <div class="glass-panel rounded-2xl p-3.5 shadow-xl border border-slate-600/30">
+                    <div class="text-[11px] font-bold tracking-wider text-slate-300 uppercase mb-2.5">
+                        BẢNG ĐIỀU KHIỂN
+                    </div>
+
+                    <!-- 1. Nhiệt độ T (K) -->
+                    <div class="mb-3">
+                        <div class="flex justify-between items-center text-[11.5px] mb-1.5">
+                            <span class="text-slate-200 font-medium">Nhiệt độ T (K)</span>
+                            <span id="tempLabel" class="text-slate-200 font-medium text-right">350 K (Nhiệt độ cao • Chuyển động nhanh)</span>
+                        </div>
+                        <input type="range" id="tempSlider" min="100" max="500" value="350" step="5">
+                    </div>
+
+                    <!-- 2. Kích thước hạt (d) -->
+                    <div class="mb-3">
+                        <div class="flex justify-between items-center text-[11.5px] mb-1.5">
+                            <span class="text-slate-200 font-medium">Kích thước hạt (d)</span>
+                            <span id="sizeLabel" class="text-slate-200 font-medium">2.5 µm (Hạt phấn hoa)</span>
+                        </div>
+                        <input type="range" id="sizeSlider" min="1.0" max="5.0" value="2.5" step="0.1">
+                    </div>
+
+                    <!-- 3. Mật độ phân tử -->
+                    <div class="mb-3">
+                        <div class="flex justify-between items-center text-[11.5px] mb-1.5">
+                            <span class="text-slate-200 font-medium">Mật độ phân tử</span>
+                            <span id="densityLabel" class="text-slate-300 text-[11px]">Cao (65 phân tử)</span>
+                        </div>
+                        <input type="range" id="densitySlider" min="20" max="100" value="65" step="5">
+                    </div>
+
+                    <!-- Hàng nút chức năng -->
+                    <div class="grid grid-cols-4 divide-x divide-slate-600/40 border-t border-b border-slate-600/40 py-2 my-2">
+                        <!-- Tạm dừng -->
+                        <button id="btnPause" class="flex flex-col items-center justify-center gap-1 py-1 text-slate-400 hover:text-white transition active:scale-95">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <rect x="6" y="4" width="4" height="16" rx="1"/>
+                                <rect x="14" y="4" width="4" height="16" rx="1"/>
+                            </svg>
+                            <span class="text-[10.5px] font-medium">Tạm dừng</span>
+                        </button>
+
+                        <!-- Phát / Chạy -->
+                        <button id="btnPlay" class="flex flex-col items-center justify-center gap-1 py-1 text-sky-400 hover:text-sky-300 transition active:scale-95">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                            <span class="text-[10.5px] font-medium">Phát / Chạy</span>
+                        </button>
+
+                        <!-- Tải lại -->
+                        <button id="btnReset" class="flex flex-col items-center justify-center gap-1 py-1 text-slate-300 hover:text-white transition active:scale-95">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            <span class="text-[10.5px] font-medium">Tải lại</span>
+                        </button>
+
+                        <!-- Xem quỹ đạo -->
+                        <button id="btnToggleTrail" class="flex flex-col items-center justify-center gap-1 py-1 text-slate-200 hover:text-white transition active:scale-95">
+                            <div id="trailSwitchTrack" class="w-8 h-4 rounded-full bg-sky-500/40 border border-sky-400/60 p-0.5 flex items-center transition-colors">
+                                <div id="trailSwitchThumb" class="w-3 h-3 rounded-full bg-white shadow transform translate-x-3.5 transition-transform"></div>
+                            </div>
+                            <span class="text-[10.5px] font-medium">Xem quỹ đạo</span>
+                        </button>
+                    </div>
+
+                    <!-- Dòng trạng thái động -->
+                    <div class="text-[11px] text-slate-300 pt-0.5 flex items-center gap-1.5">
+                        <span id="statusDot" class="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>
+                        <span id="statusText">Trạng thái: Nhiệt độ cao (Tốc độ va chạm lớn)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: BÀI HỌC ==================== -->
+        <section id="tab-lesson" class="hidden flex-1 overflow-y-auto px-4 py-2 space-y-3 custom-scrollbar">
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-sky-400 font-semibold text-sm mb-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                    <span>1. Thí nghiệm của Robert Brown (1827)</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Năm 1827, nhà thực vật học người Scotland <strong>Robert Brown</strong> khi quan sát các hạt phấn hoa lơ lửng trong nước dưới kính hiển vi đã phát hiện chúng không đứng yên mà chuyển động hỗn loạn, giật cục không ngừng theo những đường gấp khúc ngẫu nhiên.
+                </p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="flex items-center gap-2 text-amber-400 font-semibold text-sm mb-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    <span>2. Giải thích bằng Thuyết động học phân tử</span>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed mb-2">
+                    Năm 1905, <strong>Albert Einstein</strong> đã giải thích chính xác hiện tượng này:
+                </p>
+                <ul class="text-xs text-slate-300 space-y-1.5 list-disc pl-4">
+                    <li>Các phân tử chất lỏng (nước) cực kỳ nhỏ bé và luôn chuyển động nhiệt hỗn loạn không ngừng.</li>
+                    <li>Chúng va chạm vào hạt phấn hoa từ mọi phía. Tại mỗi thời điểm, số phân tử va chạm vào các phía của hạt phấn hoa <strong>không cân bằng nhau</strong>.</li>
+                    <li>Hợp lực xung lực tức thời làm hạt phấn hoa bị đẩy giật cục theo hướng ngẫu nhiên.</li>
+                </ul>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4">
+                <div class="text-emerald-400 font-semibold text-sm mb-2">3. Các yếu tố ảnh hưởng</div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/50">
+                        <div class="font-semibold text-orange-300 mb-1">Nhiệt độ (T)</div>
+                        <p class="text-slate-400 text-[11px]">Nhiệt độ càng cao, phân tử nước chuyển động càng nhanh, va chạm mạnh hơn → hạt Brown giật mạnh hơn.</p>
+                    </div>
+                    <div class="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/50">
+                        <div class="font-semibold text-sky-300 mb-1">Kích thước hạt (d)</div>
+                        <p class="text-slate-400 text-[11px]">Hạt càng nhỏ (khối lượng nhỏ), quán tính càng bé → dễ bị xô đẩy và dịch chuyển nhiều hơn.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: THỰC NGHIỆM ==================== -->
+        <section id="tab-experiment" class="hidden flex-1 overflow-y-auto px-4 py-2 space-y-3 custom-scrollbar">
+            <div class="text-xs text-slate-300 px-1">
+                Chọn một kịch bản thực nghiệm bên dưới để tự động thiết lập thông số và quan sát sự khác biệt trên kính hiển vi:
+            </div>
+
+            <button onclick="applyPreset(275, 2.5, 65, 'Nước lạnh (275 K)')" class="w-full text-left glass-panel hover:bg-slate-800/80 transition rounded-2xl p-3.5 border border-sky-500/30 active:scale-[0.99]">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="font-semibold text-sm text-sky-300">❄️ Kịch bản 1: Nước lạnh gần đóng băng</span>
+                    <span class="text-[11px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded-full">275 K</span>
+                </div>
+                <p class="text-xs text-slate-400">Các phân tử nước chuyển động chậm chạp, xung lực va chạm yếu, hạt phấn hoa chỉ rung nhẹ quanh vị trí ban đầu.</p>
+            </button>
+
+            <button onclick="applyPreset(300, 2.5, 65, 'Nhiệt độ phòng (300 K)')" class="w-full text-left glass-panel hover:bg-slate-800/80 transition rounded-2xl p-3.5 border border-emerald-500/30 active:scale-[0.99]">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="font-semibold text-sm text-emerald-300">🌿 Kịch bản 2: Thí nghiệm chuẩn ở nhiệt độ phòng</span>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">300 K</span>
+                </div>
+                <p class="text-xs text-slate-400">Điều kiện tiêu chuẩn như thí nghiệm gốc của Robert Brown với hạt phấn hoa đường kính 2.5 µm.</p>
+            </button>
+
+            <button onclick="applyPreset(370, 2.5, 85, 'Nước nóng sôi (370 K)')" class="w-full text-left glass-panel hover:bg-slate-800/80 transition rounded-2xl p-3.5 border border-orange-500/30 active:scale-[0.99]">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="font-semibold text-sm text-orange-300">🔥 Kịch bản 3: Nước nóng nhiệt độ cao</span>
+                    <span class="text-[11px] bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded-full">370 K</span>
+                </div>
+                <p class="text-xs text-slate-400">Động năng phân tử tăng mạnh, tần suất bắn phá dày đặc khiến hạt phấn hoa di chuyển quãng đường dài nhanh chóng.</p>
+            </button>
+
+            <button onclick="applyPreset(350, 1.2, 75, 'Hạt bụi siêu mịn (1.2 µm)')" class="w-full text-left glass-panel hover:bg-slate-800/80 transition rounded-2xl p-3.5 border border-amber-500/30 active:scale-[0.99]">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="font-semibold text-sm text-amber-300">✨ Kịch bản 4: Hạt keo / bụi siêu mịn</span>
+                    <span class="text-[11px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">d = 1.2 µm</span>
+                </div>
+                <p class="text-xs text-slate-400">Hạt có kích thước và khối lượng rất nhỏ nên bị bật nảy mạnh sau mỗi cú va chạm với phân tử dung môi.</p>
+            </button>
+        </section>
+
+        <!-- ==================== TAB 4: CÀI ĐẶT ==================== -->
+        <section id="tab-settings" class="hidden flex-1 overflow-y-auto px-4 py-2 space-y-3 custom-scrollbar">
+            <div class="glass-panel rounded-2xl p-4 space-y-4">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Tùy chọn hiển thị & Mô phỏng</div>
+
+                <!-- Toggle Vector va chạm -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm font-medium text-slate-200">Mũi tên xung lực va chạm</div>
+                        <div class="text-[11px] text-slate-400">Hiển thị vector lực màu xanh khi phân tử đập vào hạt</div>
+                    </div>
+                    <input type="checkbox" id="optVectors" checked class="w-5 h-5 accent-sky-500 rounded cursor-pointer">
+                </div>
+
+                <!-- Toggle Vệt chuyển động -->
+                <div class="flex items-center justify-between border-t border-slate-700/50 pt-3">
+                    <div>
+                        <div class="text-sm font-medium text-slate-200">Hiệu ứng vệt chuyển động (Motion Blur)</div>
+                        <div class="text-[11px] text-slate-400">Vẽ đuôi chuyển động phía sau các phân tử nước</div>
+                    </div>
+                    <input type="checkbox" id="optMotionBlur" checked class="w-5 h-5 accent-sky-500 rounded cursor-pointer">
+                </div>
+
+                <!-- Toggle Thước đo kính hiển vi -->
+                <div class="flex items-center justify-between border-t border-slate-700/50 pt-3">
+                    <div>
+                        <div class="text-sm font-medium text-slate-200">Vòng chia độ kính hiển vi</div>
+                        <div class="text-[11px] text-slate-400">Hiển thị thị kính chia vạch và mô hình phân tử góc</div>
+                    </div>
+                    <input type="checkbox" id="optReticle" checked class="w-5 h-5 accent-sky-500 rounded cursor-pointer">
+                </div>
+
+                <!-- Toggle Âm thanh va chạm -->
+                <div class="flex items-center justify-between border-t border-slate-700/50 pt-3">
+                    <div>
+                        <div class="text-sm font-medium text-slate-200">Âm thanh va chạm vi mô</div>
+                        <div class="text-[11px] text-slate-400">Phát tiếng gõ tần số nhẹ khi xảy ra va chạm mạnh</div>
+                    </div>
+                    <input type="checkbox" id="optSound" class="w-5 h-5 accent-sky-500 rounded cursor-pointer">
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- THANH ĐIỀU HƯỚNG DƯỚI CÙNG (Bottom Navigation Bar) -->
+    <nav class="grid grid-cols-4 bg-[#0d1620] border-t border-slate-700/50 select-none">
+        <button data-tab="sim" class="nav-btn relative flex flex-col items-center justify-center py-2.5 text-sky-400 transition">
+            <span class="nav-indicator absolute top-0 left-0 right-0 h-[2.5px] bg-sky-400"></span>
+            <!-- Icon nguyên tử -->
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+                <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(30 12 12)"/>
+                <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-30 12 12)"/>
+                <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(90 12 12)"/>
+            </svg>
+            <span class="text-[10.5px] font-medium">Mô phỏng</span>
+        </button>
+
+        <button data-tab="lesson" class="nav-btn relative flex flex-col items-center justify-center py-2.5 text-slate-400 hover:text-slate-200 transition">
+            <span class="nav-indicator hidden absolute top-0 left-0 right-0 h-[2.5px] bg-sky-400"></span>
+            <!-- Icon sách -->
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            <span class="text-[10.5px] font-medium">Bài học</span>
+        </button>
+
+        <button data-tab="experiment" class="nav-btn relative flex flex-col items-center justify-center py-2.5 text-slate-400 hover:text-slate-200 transition">
+            <span class="nav-indicator hidden absolute top-0 left-0 right-0 h-[2.5px] bg-sky-400"></span>
+            <!-- Icon bình thí nghiệm -->
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.6A2 2 0 007 20.5h10a2 2 0 001.8-2.9L14 8.5V3"/>
+                <path stroke-linecap="round" d="M7.5 14.5h9"/>
+            </svg>
+            <span class="text-[10.5px] font-medium">Thực nghiệm</span>
+        </button>
+
+        <button data-tab="settings" class="nav-btn relative flex flex-col items-center justify-center py-2.5 text-slate-400 hover:text-slate-200 transition">
+            <span class="nav-indicator hidden absolute top-0 left-0 right-0 h-[2.5px] bg-sky-400"></span>
+            <!-- Icon bánh răng -->
+            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+            </svg>
+            <span class="text-[10.5px] font-medium">Cài đặt</span>
+        </button>
+    </nav>
+
+    <!-- MODAL THÔNG TIN GIẢI THÍCH HIỆN TƯỢNG (Nút (i)) -->
+    <div id="infoModal" class="hidden absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-5">
+        <div class="bg-[#182636] border border-slate-600/50 rounded-2xl p-5 max-w-sm w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    Hiện tượng chuyển động Brown
+                </h3>
+                <button id="btnCloseModal" class="text-slate-400 hover:text-white p-1">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="text-xs text-slate-300 space-y-2.5 leading-relaxed">
+                <p>
+                    <strong class="text-amber-300">Hạt phấn hoa (màu vàng):</strong> Chuyển động giật cục theo quỹ đạo gấp khúc ngẫu nhiên do bị các phân tử nước bắn phá không đồng đều từ nhiều hướng.
+                </p>
+                <p>
+                    <strong class="text-sky-300">Phân tử chất lỏng (màu xanh):</strong> Chuyển động nhiệt hỗn loạn liên tục. Khi tăng nhiệt độ <strong>T</strong>, vận tốc trung bình của các phân tử tăng lên, làm tần suất và lực va chạm tăng mạnh.
+                </p>
+                <p class="text-slate-400 italic pt-1 border-t border-slate-700/60">
+                    Mẹo: Kéo thanh trượt Nhiệt độ T hoặc kích thước hạt d để quan sát sự thay đổi trực tiếp trên thị kính.
+                </p>
+            </div>
+            <button id="btnConfirmModal" class="mt-4 w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition">
+                Đã hiểu
+            </button>
+        </div>
+    </div>
+
+    <!-- Thông báo Toast nhỏ khi áp dụng kịch bản -->
+    <div id="toastMsg" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-28 left-1/2 -translate-x-1/2 z-40 bg-sky-500/90 text-slate-950 font-semibold text-xs px-3.5 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+        Đã áp dụng kịch bản
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * MÔ PHỎNG VẬT LÝ CHUYỂN ĐỘNG BROWN (BROWNIAN MOTION SIMULATION)
+ * ============================================================================
+ */
+
+// Tham chiếu DOM
+const canvas = document.getElementById('brownCanvas');
+const ctx = canvas.getContext('2d');
+const miniCanvas = document.getElementById('miniGraphCanvas');
+const miniCtx = miniCanvas.getContext('2d');
+
+const tempSlider = document.getElementById('tempSlider');
+const sizeSlider = document.getElementById('sizeSlider');
+const densitySlider = document.getElementById('densitySlider');
+
+const tempLabel = document.getElementById('tempLabel');
+const sizeLabel = document.getElementById('sizeLabel');
+const densityLabel = document.getElementById('densityLabel');
+const statusText = document.getElementById('statusText');
+const statusDot = document.getElementById('statusDot');
+
+const hudTemp = document.getElementById('hudTemp');
+const hudCollisions = document.getElementById('hudCollisions');
+const hudVelocity = document.getElementById('hudVelocity');
+
+// Trạng thái mô phỏng
+const state = {
+    isRunning: true,
+    temperature: 350,       // Kelvin (100K - 500K)
+    particleDiameter: 2.5,  // Micromet (1.0 - 5.0)
+    moleculeCount: 65,      // Số phân tử chất lỏng
+    showTrail: true,
+    showVectors: true,
+    showMotionBlur: true,
+    showReticle: true,
+    soundEnabled: false
+};
+
+// Kích thước canvas logic
+let width = 360;
+let height = 340;
+let centerX = width / 2;
+let centerY = height / 2;
+let scopeRadius = 132;
+
+// Đối tượng hạt phấn hoa trung tâm (Pollen Grain)
+const pollen = {
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    radius: 36,
+    rotation: 0,
+    trail: [],       // Lưu các đỉnh của đường gấp khúc quỹ đạo
+    maxTrail: 14,
+    stepTimer: 0
+};
+
+// Danh sách phân tử chất lỏng & hiệu ứng xung lực va chạm
+let molecules = [];
+let impactVectors = [];
+
+// Âm thanh Tone.js nhẹ nhàng cho va chạm
+let synth = null;
+let lastSoundTime = 0;
+
+function triggerCollisionSound() {
+    if (!state.soundEnabled) return;
+    const now = performance.now();
+    if (now - lastSoundTime < 90) return; // Giới hạn tần suất âm thanh tránh rè
+    lastSoundTime = now;
+    try {
+        if (!synth) {
+            synth = new Tone.Synth({
+                oscillator: { type: 'sine' },
+                envelope: { attack: 0.002, decay: 0.03, sustain: 0, release: 0.02 }
+            }).toDestination();
+            synth.volume.value = -24;
+        }
+        if (Tone.context.state !== 'running') Tone.start();
+        const freq = 500 + Math.random() * 400;
+        synth.triggerAttackRelease(freq, '32n');
+    } catch (e) {
+        // Bỏ qua nếu trình duyệt chặn audio trước tương tác
+    }
+}
+
+/**
+ * Khởi tạo kích thước Canvas sắc nét theo DPI màn hình
+ */
+function resizeCanvas() {
+    const container = document.getElementById('canvasContainer');
+    const rect = container.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    width = rect.width || 380;
+    height = rect.height || 340;
+
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    centerX = width / 2;
+    centerY = height / 2;
+    scopeRadius = Math.min(width, height) * 0.41;
+
+    // Đặt lại vị trí hạt phấn hoa nếu chưa khởi tạo
+    if (pollen.x === 0 && pollen.y === 0) {
+        resetPollen();
+    }
+}
+
+/**
+ * Đưa hạt phấn hoa về tâm và tạo lại quỹ đạo ban đầu
+ */
+function resetPollen() {
+    pollen.x = centerX;
+    pollen.y = centerY;
+    pollen.vx = 0;
+    pollen.vy = 0;
+    pollen.trail = [{ x: centerX, y: centerY }];
+    impactVectors = [];
+}
+
+/**
+ * Tính tốc độ chuẩn hóa dựa trên nhiệt độ T (v ~ sqrt(T))
+ */
+function getSpeedMultiplier() {
+    return Math.sqrt(state.temperature / 300) * 2.35;
+}
+
+/**
+ * Tạo hoặc điều chỉnh số lượng phân tử nước
+ */
+function syncMolecules() {
+    const target = state.moleculeCount;
+    const maxR = scopeRadius * 1.15;
+
+    while (molecules.length < target) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = pollen.radius + 18 + Math.random() * (maxR - pollen.radius - 20);
+        const moveAngle = Math.random() * Math.PI * 2;
+        const baseSpeed = 0.7 + Math.random() * 0.6;
+
+        molecules.push({
+            x: centerX + Math.cos(angle) * dist,
+            y: centerY + Math.sin(angle) * dist,
+            dirX: Math.cos(moveAngle),
+            dirY: Math.sin(moveAngle),
+            baseSpeed: baseSpeed,
+            radius: 4.5 + Math.random() * 1.2,
+            history: []
+        });
+    }
+
+    if (molecules.length > target) {
+        molecules.length = target;
+    }
+}
+
+/**
+ * Cập nhật giao diện thông số và nhãn trạng thái
+ */
+function updateUI() {
+    const T = state.temperature;
+    const d = state.particleDiameter;
+    const n = state.moleculeCount;
+
+    // Bán kính hiển thị của hạt phấn hoa tỉ lệ với đường kính d
+    pollen.radius = 22 + d * 5.6;
+
+    // Phân loại trạng thái nhiệt độ
+    let tempDesc = '';
+    let statusMsg = '';
+    let dotColor = 'bg-sky-400';
+
+    if (T < 240) {
+        tempDesc = 'Nhiệt độ rất thấp • Chuyển động chậm';
+        statusMsg = 'Trạng thái: Nhiệt độ thấp (Tốc độ va chạm nhỏ)';
+        dotColor = 'bg-sky-400';
+    } else if (T < 320) {
+        tempDesc = 'Nhiệt độ trung bình • Chuyển động ổn định';
+        statusMsg = 'Trạng thái: Nhiệt độ thường (Va chạm trung bình)';
+        dotColor = 'bg-emerald-400';
+    } else if (T < 410) {
+        tempDesc = 'Nhiệt độ cao • Chuyển động nhanh';
+        statusMsg = 'Trạng thái: Nhiệt độ cao (Tốc độ va chạm lớn)';
+        dotColor = 'bg-orange-400';
+    } else {
+        tempDesc = 'Nhiệt độ cực cao • Hỗn loạn mạnh';
+        statusMsg = 'Trạng thái: Nhiệt độ rất cao (Bắn phá dữ dội)';
+        dotColor = 'bg-red-500';
+    }
+
+    tempLabel.textContent = `${T} K (${tempDesc})`;
+    hudTemp.textContent = `${T} K`;
+    statusText.textContent = statusMsg;
+    statusDot.className = `w-2 h-2 rounded-full ${dotColor} animate-pulse`;
+
+    // Nhãn kích thước hạt
+    let sizeDesc = 'Hạt keo mịn';
+    if (d >= 2.0 && d <= 3.2) sizeDesc = 'Hạt phấn hoa';
+    else if (d > 3.2) sizeDesc = 'Hạt bụi lớn';
+    sizeLabel.textContent = `${d.toFixed(1)} µm (${sizeDesc})`;
+
+    // Nhãn mật độ
+    let densDesc = n < 40 ? 'Thấp' : (n < 75 ? 'Cao' : 'Rất dày');
+    densityLabel.textContent = `${densDesc} (${n} phân tử)`;
+
+    // Tính vận tốc trung bình phân tử nước (v_rms tỉ lệ căn bậc 2 của T)
+    const vAvg = Math.round(420 * Math.sqrt(T / 350));
+    hudVelocity.textContent = `${vAvg} m/s`;
+
+    // Tính số va chạm / giây mô phỏng
+    const collRate = ((T / 350) * (n / 65) * 2.4).toFixed(1);
+    hudCollisions.textContent = `~${collRate} × 10³`;
+}
+
+/**
+ * Cập nhật vật lý chuyển động Brown mỗi khung hình
+ */
+function updatePhysics() {
+    if (!state.isRunning) return;
+
+    const speedMult = getSpeedMultiplier();
+    // Quán tính của hạt phấn hoa tỉ lệ thuận với lập phương đường kính (khối lượng)
+    const massFactor = Math.pow(state.particleDiameter / 2.5, 2.2);
+    const boundRadius = scopeRadius * 1.12;
+
+    // 1. Cập nhật các phân tử nước & kiểm tra va chạm với hạt phấn hoa
+    for (let i = 0; i < molecules.length; i++) {
+        const m = molecules[i];
+
+        // Lưu vệt chuyển động phía sau
+        if (state.showMotionBlur) {
+            m.history.push({ x: m.x, y: m.y });
+            if (m.history.length > 6) m.history.shift();
+        } else {
+            m.history.length = 0;
+        }
+
+        const vx = m.dirX * m.baseSpeed * speedMult;
+        const vy = m.dirY * m.baseSpeed * speedMult;
+
+        m.x += vx;
+        m.y += vy;
+
+        // Giữ phân tử bên trong vùng thị kính (phản xạ đàn hồi ở biên)
+        const dxCenter = m.x - centerX;
+        const dyCenter = m.y - centerY;
+        const distCenter = Math.hypot(dxCenter, dyCenter);
+        if (distCenter > boundRadius) {
+            const nx = dxCenter / distCenter;
+            const ny = dyCenter / distCenter;
+            m.x = centerX + nx * (boundRadius - 1);
+            m.y = centerY + ny * (boundRadius - 1);
+
+            // Phản xạ kèm chút nhiễu ngẫu nhiên mô phỏng môi trường xung quanh
+            const dot = m.dirX * nx + m.dirY * ny;
+            m.dirX -= 2 * dot * nx + (Math.random() - 0.5) * 0.25;
+            m.dirY -= 2 * dot * ny + (Math.random() - 0.5) * 0.25;
+            const len = Math.hypot(m.dirX, m.dirY) || 1;
+            m.dirX /= len;
+            m.dirY /= len;
+        }
+
+        // Kiểm tra va chạm với hạt phấn hoa ở tâm
+        const dx = m.x - pollen.x;
+        const dy = m.y - pollen.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = pollen.radius + m.radius + 3;
+
+        if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            // Đẩy phân tử ra ngoài bề mặt hạt phấn hoa
+            m.x = pollen.x + nx * (minDist + 1);
+            m.y = pollen.y + ny * (minDist + 1);
+
+            // Phản xạ đàn hồi phân tử nước
+            const dot = m.dirX * nx + m.dirY * ny;
+            if (dot < 0) {
+                m.dirX -= 2 * dot * nx;
+                m.dirY -= 2 * dot * ny;
+            }
+
+            // Truyền xung lực đẩy hạt phấn hoa ngược hướng pháp tuyến (-nx, -ny)
+            const impulse = (0.55 * speedMult) / massFactor;
+            pollen.vx -= nx * impulse;
+            pollen.vy -= ny * impulse;
+
+            // Tạo hiệu ứng mũi tên xung lực va chạm màu xanh ngọc
+            if (impactVectors.length < 18) {
+                impactVectors.push({
+                    angle: Math.atan2(ny, nx),
+                    life: 1.0
+                });
+            }
+
+            triggerCollisionSound();
+        }
+    }
+
+    // 2. Cập nhật chuyển động của hạt phấn hoa
+    // Lực cản nhớt của chất lỏng (Stokes drag)
+    pollen.vx *= 0.88;
+    pollen.vy *= 0.88;
+
+    pollen.x += pollen.vx;
+    pollen.y += pollen.vy;
+    pollen.rotation += (pollen.vx - pollen.vy) * 0.008;
+
+    // Giữ hạt phấn hoa không trôi ra ngoài vùng trung tâm thị kính
+    const maxOffset = scopeRadius * 0.42;
+    const pDx = pollen.x - centerX;
+    const pDy = pollen.y - centerY;
+    const pDist = Math.hypot(pDx, pDy);
+    if (pDist > maxOffset) {
+        pollen.x = centerX + (pDx / pDist) * maxOffset;
+        pollen.y = centerY + (pDy / pDist) * maxOffset;
+        pollen.vx *= -0.5;
+        pollen.vy *= -0.5;
+    }
+
+    // Ghi lại các điểm mốc cho đường quỹ đạo gấp khúc màu vàng
+    pollen.stepTimer++;
+    if (pollen.stepTimer >= 16) {
+        pollen.stepTimer = 0;
+        const lastPt = pollen.trail[pollen.trail.length - 1];
+        if (!lastPt || Math.hypot(pollen.x - lastPt.x, pollen.y - lastPt.y) > 3.5) {
+            pollen.trail.push({ x: pollen.x, y: pollen.y });
+            if (pollen.trail.length > pollen.maxTrail) {
+                pollen.trail.shift();
+            }
+        }
+    }
+
+    // Cập nhật vòng đời các mũi tên va chạm
+    for (let i = impactVectors.length - 1; i >= 0; i--) {
+        impactVectors[i].life -= 0.06;
+        if (impactVectors[i].life <= 0) {
+            impactVectors.splice(i, 1);
+        }
+    }
+}
+
+/**
+ * Vẽ vòng tròn chia độ kính hiển vi & các chi tiết trang trí khoa học
+ */
+function drawMicroscopeReticle() {
+    if (!state.showReticle) return;
+
+    ctx.save();
+
+    // 1. Vẽ 2 cụm phân tử trang trí ở góc trên phải và góc dưới trái
+    drawDecorativeMolecule(width - 42, 42, 0.75);
+    drawDecorativeMolecule(46, height - 42, 0.75);
+
+    // Đường nối kỹ thuật mảnh từ góc vào vòng kính
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = 1;
+    // Góc trên trái
+    ctx.beginPath();
+    ctx.moveTo(58, 62);
+    ctx.lineTo(76, 62);
+    ctx.lineTo(centerX - scopeRadius * 0.72, centerY - scopeRadius * 0.72);
+    ctx.stroke();
+
+    // Góc trên phải
+    ctx.beginPath();
+    ctx.moveTo(width - 68, 62);
+    ctx.lineTo(width - 86, 62);
+    ctx.lineTo(centerX + scopeRadius * 0.72, centerY - scopeRadius * 0.72);
+    ctx.stroke();
+
+    // Góc dưới trái
+    ctx.beginPath();
+    ctx.moveTo(74, height - 62);
+    ctx.lineTo(90, height - 62);
+    ctx.lineTo(centerX - scopeRadius * 0.72, centerY + scopeRadius * 0.72);
+    ctx.stroke();
+
+    // Góc dưới phải
+    ctx.beginPath();
+    ctx.moveTo(width - 64, height - 62);
+    ctx.lineTo(width - 84, height - 62);
+    ctx.lineTo(centerX + scopeRadius * 0.72, centerY + scopeRadius * 0.72);
+    ctx.stroke();
+
+    // 2. Vòng tròn thước đo chính
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.42)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, scopeRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Vòng tròn phụ bên trong
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, scopeRadius - 11, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Các vạch chia độ xung quanh chu vi (72 vạch)
+    const ticks = 72;
+    for (let i = 0; i < ticks; i++) {
+        const angle = (i / ticks) * Math.PI * 2;
+        const isMajor = i % 6 === 0;
+        const innerR = scopeRadius - (isMajor ? 10 : 5);
+        const outerR = scopeRadius;
+
+        ctx.strokeStyle = isMajor ? 'rgba(226, 232, 240, 0.65)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = isMajor ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(centerX + Math.cos(angle) * innerR, centerY + Math.sin(angle) * innerR);
+        ctx.lineTo(centerX + Math.cos(angle) * outerR, centerY + Math.sin(angle) * outerR);
+        ctx.stroke();
+    }
+
+    // 4 vạch chữ thập chính ở 4 hướng Đông - Tây - Nam - Bắc
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+    ctx.lineWidth = 1.5;
+    const crossLen = 14;
+    // Trên
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY - scopeRadius - crossLen);
+    ctx.lineTo(centerX, centerY - scopeRadius + 14);
+    ctx.stroke();
+    // Dưới
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY + scopeRadius - 14);
+    ctx.lineTo(centerX, centerY + scopeRadius + crossLen);
+    ctx.stroke();
+    // Trái
+    ctx.beginPath();
+    ctx.moveTo(centerX - scopeRadius - crossLen, centerY);
+    ctx.lineTo(centerX - scopeRadius + 14, centerY);
+    ctx.stroke();
+    // Phải
+    ctx.beginPath();
+    ctx.moveTo(centerX + scopeRadius - 14, centerY);
+    ctx.lineTo(centerX + scopeRadius + crossLen, centerY);
+    ctx.stroke();
+
+    // Hai cung tròn phụ ngoài cùng bên trái và phải
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, scopeRadius + 12, -0.45, 0.45);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, scopeRadius + 12, Math.PI - 0.45, Math.PI + 0.45);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+/**
+ * Vẽ mô hình phân tử nhỏ trang trí ở góc
+ */
+function drawDecorativeMolecule(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = 0.45;
+
+    const arms = [
+        { dx: -24, dy: -16, r: 6 },
+        { dx: 22, dy: -18, r: 6 },
+        { dx: 20, dy: 20, r: 5.5 },
+        { dx: -18, dy: 22, r: 5 }
+    ];
+
+    // Liên kết
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 3;
+    arms.forEach(a => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(a.dx, a.dy);
+        ctx.stroke();
+    });
+
+    // Nguyên tử phụ
+    arms.forEach(a => {
+        const g = ctx.createRadialGradient(a.dx - 2, a.dy - 2, 1, a.dx, a.dy, a.r);
+        g.addColorStop(0, '#94a3b8');
+        g.addColorStop(1, '#334155');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(a.dx, a.dy, a.r, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Nguyên tử trung tâm
+    const cg = ctx.createRadialGradient(-3, -3, 2, 0, 0, 12);
+    cg.addColorStop(0, '#cbd5e1');
+    cg.addColorStop(1, '#1e293b');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+/**
+ * Vẽ hạt phấn hoa 3D sần sùi màu vàng ở trung tâm
+ */
+function drawPollenGrain() {
+    ctx.save();
+    ctx.translate(pollen.x, pollen.y);
+
+    // Ánh hào quang vàng dịu xung quanh hạt
+    const glow = ctx.createRadialGradient(0, 0, pollen.radius * 0.6, 0, 0, pollen.radius * 1.45);
+    glow.addColorStop(0, 'rgba(250, 204, 21, 0.25)');
+    glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, pollen.radius * 1.45, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Xoay nhẹ hạt theo chuyển động
+    ctx.rotate(pollen.rotation);
+
+    // Đường viền lượn sóng gai đặc trưng của hạt phấn hoa
+    const spikes = 18;
+    const r = pollen.radius;
+    ctx.beginPath();
+    for (let i = 0; i <= spikes * 4; i++) {
+        const angle = (i / (spikes * 4)) * Math.PI * 2;
+        const wave = Math.sin(angle * spikes) * (r * 0.085);
+        const currR = r + wave;
+        const px = Math.cos(angle) * currR;
+        const py = Math.sin(angle) * currR;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+
+    // Tô màu khối cầu 3D vàng mật ong
+    const bodyGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r * 1.15);
+    bodyGrad.addColorStop(0, '#fef08a');
+    bodyGrad.addColorStop(0.45, '#eab308');
+    bodyGrad.addColorStop(0.85, '#b45309');
+    bodyGrad.addColorStop(1, '#78350f');
+
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+    ctx.stroke();
+
+    // Các gai nổi trên bề mặt hạt phấn hoa (tạo cảm giác 3D)
+    const bumps = [
+        { x: -0.35, y: -0.35 }, { x: 0.25, y: -0.42 }, { x: 0.45, y: 0.08 },
+        { x: -0.1, y: 0.05 }, { x: -0.42, y: 0.25 }, { x: 0.18, y: 0.42 },
+        { x: -0.15, y: -0.18 }, { x: 0.3, y: -0.15 }, { x: -0.22, y: 0.38 }
+    ];
+    bumps.forEach(b => {
+        const bx = b.x * r;
+        const by = b.y * r;
+        const bg = ctx.createRadialGradient(bx - 1, by - 1, 0.5, bx, by, r * 0.13);
+        bg.addColorStop(0, 'rgba(254, 249, 195, 0.85)');
+        bg.addColorStop(1, 'rgba(180, 83, 9, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(bx, by, r * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.restore();
+}
+
+/**
+ * Vẽ đường quỹ đạo gấp khúc nét đứt màu vàng & các nút mốc
+ */
+function drawBrownianTrail() {
+    if (!state.showTrail || pollen.trail.length < 2) return;
+
+    ctx.save();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.shadowColor = 'rgba(250, 204, 21, 0.8)';
+    ctx.shadowBlur = 6;
+
+    ctx.beginPath();
+    pollen.trail.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.lineTo(pollen.x, pollen.y);
+    ctx.stroke();
+
+    // Vẽ các chấm sáng tại các đỉnh đổi hướng
+    ctx.setLineDash([]);
+    pollen.trail.forEach((pt, idx) => {
+        ctx.fillStyle = idx === 0 ? '#f97316' : '#fef08a';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // Chấm sáng tại vị trí hiện tại
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(pollen.x, pollen.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+/**
+ * Vẽ các phân tử chất lỏng màu xanh dương phát sáng và vệt chuyển động
+ */
+function drawMolecules() {
+    ctx.save();
+
+    for (let i = 0; i < molecules.length; i++) {
+        const m = molecules[i];
+
+        // 1. Vệt chuyển động mờ phía sau (Motion Blur Tail)
+        if (state.showMotionBlur && m.history.length > 1) {
+            for (let j = 0; j < m.history.length - 1; j++) {
+                const alpha = ((j + 1) / m.history.length) * 0.25;
+                ctx.strokeStyle = `rgba(96, 165, 250, ${alpha})`;
+                ctx.lineWidth = m.radius * 1.4;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(m.history[j].x, m.history[j].y);
+                ctx.lineTo(m.history[j + 1].x, m.history[j + 1].y);
+                ctx.stroke();
+            }
+        }
+
+        // 2. Quả cầu phân tử xanh dương 3D phát sáng
+        const grad = ctx.createRadialGradient(
+            m.x - m.radius * 0.35,
+            m.y - m.radius * 0.35,
+            0.5,
+            m.x,
+            m.y,
+            m.radius
+        );
+        grad.addColorStop(0, '#e0f2fe');
+        grad.addColorStop(0.4, '#38bdf8');
+        grad.addColorStop(0.85, '#1d4ed8');
+        grad.addColorStop(1, '#1e3a8a');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Viền sáng nhẹ
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+    }
+
+    ctx.restore();
+}
+
+/**
+ * Vẽ mũi tên xung lực va chạm hướng vào hạt phấn hoa
+ */
+function drawImpactVectors() {
+    if (!state.showVectors) return;
+
+    ctx.save();
+    impactVectors.forEach(vec => {
+        const rStart = pollen.radius + 22;
+        const rEnd = pollen.radius + 5;
+        const x1 = pollen.x + Math.cos(vec.angle) * rStart;
+        const y1 = pollen.y + Math.sin(vec.angle) * rStart;
+        const x2 = pollen.x + Math.cos(vec.angle) * rEnd;
+        const y2 = pollen.y + Math.sin(vec.angle) * rEnd;
+
+        ctx.strokeStyle = `rgba(56, 189, 248, ${vec.life * 0.9})`;
+        ctx.fillStyle = `rgba(125, 211, 252, ${vec.life})`;
+        ctx.lineWidth = 2;
+
+        // Thân mũi tên
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // Đầu mũi tên hướng vào hạt phấn hoa
+        const headAngle = vec.angle + Math.PI;
+        const headLen = 6;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(headAngle - 0.5), y2 - headLen * Math.sin(headAngle - 0.5));
+        ctx.lineTo(x2 - headLen * Math.cos(headAngle + 0.5), y2 - headLen * Math.sin(headAngle + 0.5));
+        ctx.closePath();
+        ctx.fill();
+    });
+    ctx.restore();
+}
+
+/**
+ * Vẽ biểu đồ thu nhỏ "Quỹ đạo hạt" ở khung bên phải
+ */
+function drawMiniGraph() {
+    const w = miniCanvas.width;
+    const h = miniCanvas.height;
+    miniCtx.clearRect(0, 0, w, h);
+
+    // Trục tọa độ nhỏ
+    miniCtx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+    miniCtx.lineWidth = 1;
+    miniCtx.beginPath();
+    miniCtx.moveTo(8, 6);
+    miniCtx.lineTo(8, h - 7);
+    miniCtx.lineTo(w - 6, h - 7);
+    miniCtx.stroke();
+
+    // Đường đồ thị độ dời theo thời gian
+    const pts = pollen.trail;
+    if (pts.length < 2) return;
+
+    miniCtx.strokeStyle = '#fb923c';
+    miniCtx.lineWidth = 1.4;
+    miniCtx.beginPath();
+
+    pts.forEach((pt, idx) => {
+        const gx = 10 + (idx / Math.max(pollen.maxTrail - 1, 1)) * (w - 18);
+        // Khoảng cách từ tâm chuẩn hóa lên trục tung
+        const disp = Math.hypot(pt.x - centerX, pt.y - centerY) / (scopeRadius * 0.42);
+        const gy = (h - 9) - Math.min(disp, 1) * (h - 16);
+
+        if (idx === 0) miniCtx.moveTo(gx, gy);
+        else miniCtx.lineTo(gx, gy);
+    });
+    miniCtx.stroke();
+
+    // Các điểm cam trên đồ thị mini
+    miniCtx.fillStyle = '#fef08a';
+    pts.forEach((pt, idx) => {
+        const gx = 10 + (idx / Math.max(pollen.maxTrail - 1, 1)) * (w - 18);
+        const disp = Math.hypot(pt.x - centerX, pt.y - centerY) / (scopeRadius * 0.42);
+        const gy = (h - 9) - Math.min(disp, 1) * (h - 16);
+        miniCtx.beginPath();
+        miniCtx.arc(gx, gy, 1.5, 0, Math.PI * 2);
+        miniCtx.fill();
+    });
+}
+
+/**
+ * Vòng lặp render chính
+ */
+function renderLoop() {
+    ctx.clearRect(0, 0, width, height);
+
+    updatePhysics();
+    drawMicroscopeReticle();
+    drawImpactVectors();
+    drawMolecules();
+    drawPollenGrain();
+    drawBrownianTrail();
+    drawMiniGraph();
+
+    requestAnimationFrame(renderLoop);
+}
+
+/**
+ * ============================================================================
+ * XỬ LÝ SỰ KIỆN TƯƠNG TÁC NGƯỜI DÙNG
+ * ============================================================================
+ */
+
+// 1. Thanh trượt điều khiển
+tempSlider.addEventListener('input', (e) => {
+    state.temperature = parseInt(e.target.value, 10);
+    updateUI();
+});
+
+sizeSlider.addEventListener('input', (e) => {
+    state.particleDiameter = parseFloat(e.target.value);
+    updateUI();
+});
+
+densitySlider.addEventListener('input', (e) => {
+    state.moleculeCount = parseInt(e.target.value, 10);
+    syncMolecules();
+    updateUI();
+});
+
+// 2. Các nút chức năng Play / Pause / Reset / Trail Toggle
+const btnPause = document.getElementById('btnPause');
+const btnPlay = document.getElementById('btnPlay');
+const btnReset = document.getElementById('btnReset');
+const btnToggleTrail = document.getElementById('btnToggleTrail');
+
+function setRunningState(running) {
+    state.isRunning = running;
+    if (running) {
+        btnPlay.classList.replace('text-slate-400', 'text-sky-400');
+        btnPause.classList.replace('text-amber-400', 'text-slate-400');
+    } else {
+        btnPause.classList.replace('text-slate-400', 'text-amber-400');
+        btnPlay.classList.replace('text-sky-400', 'text-slate-400');
+    }
+}
+
+btnPause.addEventListener('click', () => setRunningState(false));
+btnPlay.addEventListener('click', () => setRunningState(true));
+btnReset.addEventListener('click', () => {
+    resetPollen();
+    showToast('Đã đặt lại vị trí hạt phấn hoa');
+});
+
+btnToggleTrail.addEventListener('click', () => {
+    state.showTrail = !state.showTrail;
+    const track = document.getElementById('trailSwitchTrack');
+    const thumb = document.getElementById('trailSwitchThumb');
+    if (state.showTrail) {
+        track.className = 'w-8 h-4 rounded-full bg-sky-500/40 border border-sky-400/60 p-0.5 flex items-center transition-colors';
+        thumb.className = 'w-3 h-3 rounded-full bg-white shadow transform translate-x-3.5 transition-transform';
+    } else {
+        track.className = 'w-8 h-4 rounded-full bg-slate-700 border border-slate-600 p-0.5 flex items-center transition-colors';
+        thumb.className = 'w-3 h-3 rounded-full bg-slate-400 shadow transform translate-x-0 transition-transform';
+    }
+});
+
+// 3. Chuyển đổi 4 Tab điều hướng dưới cùng
+const navButtons = document.querySelectorAll('.nav-btn');
+const tabs = {
+    sim: document.getElementById('tab-sim'),
+    lesson: document.getElementById('tab-lesson'),
+    experiment: document.getElementById('tab-experiment'),
+    settings: document.getElementById('tab-settings')
+};
+
+function switchTab(tabKey) {
+    Object.keys(tabs).forEach(key => {
+        if (key === tabKey) {
+            tabs[key].classList.remove('hidden');
+            tabs[key].classList.add('flex');
+        } else {
+            tabs[key].classList.add('hidden');
+            tabs[key].classList.remove('flex');
+        }
+    });
+
+    navButtons.forEach(btn => {
+        const isTarget = btn.dataset.tab === tabKey;
+        const indicator = btn.querySelector('.nav-indicator');
+        if (isTarget) {
+            btn.classList.remove('text-slate-400');
+            btn.classList.add('text-sky-400');
+            indicator.classList.remove('hidden');
+        } else {
+            btn.classList.add('text-slate-400');
+            btn.classList.remove('text-sky-400');
+            indicator.classList.add('hidden');
+        }
+    });
+
+    if (tabKey === 'sim') {
+        setTimeout(resizeCanvas, 20);
+    }
+}
+
+navButtons.forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+});
+
+document.getElementById('btnBack').addEventListener('click', () => switchTab('sim'));
+
+// 4. Áp dụng kịch bản từ Tab Thực nghiệm
+window.applyPreset = function(temp, size, density, label) {
+    state.temperature = temp;
+    state.particleDiameter = size;
+    state.moleculeCount = density;
+
+    tempSlider.value = temp;
+    sizeSlider.value = size;
+    densitySlider.value = density;
+
+    syncMolecules();
+    updateUI();
+    resetPollen();
+    setRunningState(true);
+    switchTab('sim');
+    showToast(`Đã chọn: ${label}`);
+};
+
+// 5. Cài đặt hiển thị & Âm thanh
+document.getElementById('optVectors').addEventListener('change', (e) => state.showVectors = e.target.checked);
+document.getElementById('optMotionBlur').addEventListener('change', (e) => state.showMotionBlur = e.target.checked);
+document.getElementById('optReticle').addEventListener('change', (e) => state.showReticle = e.target.checked);
+document.getElementById('optSound').addEventListener('change', (e) => {
+    state.soundEnabled = e.target.checked;
+    if (state.soundEnabled) triggerCollisionSound();
+});
+
+// 6. Modal thông tin (i)
+const infoModal = document.getElementById('infoModal');
+document.getElementById('btnInfo').addEventListener('click', () => infoModal.classList.remove('hidden'));
+document.getElementById('btnCloseModal').addEventListener('click', () => infoModal.classList.add('hidden'));
+document.getElementById('btnConfirmModal').addEventListener('click', () => infoModal.classList.add('hidden'));
+
+// 7. Tương tác chạm / kéo trên Canvas để đẩy nhẹ hạt phấn hoa
+canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+    const dx = pollen.x - clickX;
+    const dy = pollen.y - clickY;
+    const dist = Math.hypot(dx, dy) || 1;
+    // Tạo xung lực nhẹ từ điểm chạm
+    pollen.vx += (dx / dist) * 2.5;
+    pollen.vy += (dy / dist) * 2.5;
+});
+
+// Toast thông báo nhỏ
+let toastTimer = null;
+function showToast(msg) {
+    const toast = document.getElementById('toastMsg');
+    toast.textContent = msg;
+    toast.classList.remove('opacity-0');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+    }, 2000);
+}
+
+// Khởi chạy ứng dụng khi tải trang xong
+window.addEventListener('resize', resizeCanvas);
+window.onload = function() {
+    resizeCanvas();
+    updateUI();
+    syncMolecules();
+    resetPollen();
+    renderLoop();
+};
+</script>
+</body>
+</html>
