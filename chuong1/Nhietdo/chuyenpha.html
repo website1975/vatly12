@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giản đồ chuyển thể của nước (Hình 2.3)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 p-3 flex items-center justify-center min-h-screen">
+  <div class="w-full max-w-[960px] bg-white rounded-xl shadow-md border border-slate-300 overflow-hidden">
+    <!-- Thanh tiêu đề gọn 1 dòng -->
+    <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 whitespace-nowrap">
+        <span class="font-bold text-sm tracking-wide">GIẢN ĐỒ CHUYỂN THỂ CỦA NƯỚC</span>
+        <span class="text-xs text-slate-300 hidden sm:inline">| Tương tác đường áp suất</span>
+      </div>
+      <div class="flex items-center gap-1.5 text-xs whitespace-nowrap">
+        <button id="btnViewSGK" class="px-2.5 py-1 rounded bg-sky-500 text-white font-semibold">Góc nhìn Hình 2.3</button>
+        <button id="btnViewFull" class="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium">Mở rộng tới Điểm tới hạn</button>
+      </div>
+    </div>
+
+    <!-- Nội dung chính 2 cột nhỏ gọn -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 p-3.5 items-stretch">
+      <!-- Cột trái: Khung vẽ giản đồ giống Hình 2.3 -->
+      <div class="md:col-span-7 flex flex-col">
+        <div class="relative w-full h-[380px] border border-slate-300 rounded-lg overflow-hidden bg-[#dcd6e6]">
+          <canvas id="phaseCanvas" class="w-full h-full block"></canvas>
+        </div>
+        <div class="text-center text-xs font-semibold text-slate-700 mt-1.5 whitespace-nowrap">
+          ▲ <span class="italic">Hình 2.3. Giản đồ mô tả điểm ba của nước</span>
+        </div>
+      </div>
+
+      <!-- Cột phải: Bảng điều khiển & thông số không xuống dòng -->
+      <div class="md:col-span-5 flex flex-col justify-between bg-slate-50 border border-slate-200 rounded-lg p-3.5 gap-3">
+        <div class="space-y-3">
+          <!-- Thanh trượt áp suất -->
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1 whitespace-nowrap">
+              <span class="font-bold text-slate-700">Đường áp suất (P):</span>
+              <span id="pVal" class="font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">101,3 kPa</span>
+            </div>
+            <input id="pSlider" type="range" min="0" max="1000" value="580" class="w-full accent-blue-600 cursor-pointer h-1.5" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-0.5 whitespace-nowrap">
+              <span>Thấp (&lt; 0,61 kPa)</span>
+              <span>Điểm ba (0,61 kPa)</span>
+              <span>Cao</span>
+            </div>
+          </div>
+
+          <!-- Các nút chọn nhanh mốc áp suất -->
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] whitespace-nowrap">
+            <button id="presetSub" class="py-1.5 px-2 rounded border border-slate-300 bg-white hover:bg-slate-100 font-medium text-slate-700">0,25 kPa</button>
+            <button id="presetTriple" class="py-1.5 px-2 rounded border border-amber-400 bg-amber-50 hover:bg-amber-100 font-semibold text-amber-900">Điểm ba B</button>
+            <button id="preset1atm" class="py-1.5 px-2 rounded border border-sky-400 bg-sky-50 hover:bg-sky-100 font-semibold text-sky-900">1 atm (101,3 kPa)</button>
+          </div>
+
+          <!-- Bảng đọc nhiệt độ chuyển thể -->
+          <div class="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 text-xs">
+            <div class="px-3 py-2 flex items-center justify-between whitespace-nowrap">
+              <span class="text-slate-600 font-medium">● Điểm nóng chảy:</span>
+              <span id="tMeltVal" class="font-mono font-bold text-slate-900">0,00 °C</span>
+            </div>
+            <div class="px-3 py-2 flex items-center justify-between whitespace-nowrap">
+              <span class="text-rose-600 font-medium">● Điểm sôi / thăng hoa:</span>
+              <span id="tBoilVal" class="font-mono font-bold text-rose-700">100,0 °C</span>
+            </div>
+            <div class="px-3 py-2 flex items-center justify-between whitespace-nowrap">
+              <span class="text-slate-600 font-medium">Quá trình khi tăng T:</span>
+              <span id="processVal" class="font-semibold text-blue-700">Rắn → Lỏng → Hơi</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ghi chú ngắn gọn giới hạn nhiệt đặc biệt -->
+        <div class="bg-amber-50/80 border border-amber-200 rounded-lg p-2.5 text-[11.5px] leading-snug text-slate-700 space-y-1">
+          <div class="font-bold text-amber-950 whitespace-nowrap">Giới hạn nhiệt khi tăng áp suất cao:</div>
+          <p>• <b>Điểm tới hạn (373,95 °C; 22,06 MPa):</b> Nhiệt độ sôi tăng tối đa tới ~374 °C rồi chấm dứt ranh giới lỏng – hơi.</p>
+          <p>• <b>Cực tiểu nóng chảy (-21,9 °C; ~210 MPa):</b> Áp suất tăng làm giảm nhẹ nhiệt độ nóng chảy của băng thường tới -21,9 °C.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('phaseCanvas');
+    const ctx = canvas.getContext('2d');
+    const pSlider = document.getElementById('pSlider');
+    const pVal = document.getElementById('pVal');
+    const tMeltVal = document.getElementById('tMeltVal');
+    const tBoilVal = document.getElementById('tBoilVal');
+    const processVal = document.getElementById('processVal');
+    const btnViewSGK = document.getElementById('btnViewSGK');
+    const btnViewFull = document.getElementById('btnViewFull');
+
+    // Chế độ 'sgk': bố cục tỷ lệ trực quan giống hệt Hình 2.3
+    // Chế độ 'full': mở rộng tới Điểm tới hạn 373.95°C và 22.06 MPa
+    let viewMode = 'sgk';
+
+    function setMode(mode) {
+      viewMode = mode;
+      if (mode === 'sgk') {
+        btnViewSGK.className = 'px-2.5 py-1 rounded bg-sky-500 text-white font-semibold';
+        btnViewFull.className = 'px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium';
+      } else {
+        btnViewFull.className = 'px-2.5 py-1 rounded bg-sky-500 text-white font-semibold';
+        btnViewSGK.className = 'px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium';
+      }
+      draw();
+    }
+
+    btnViewSGK.addEventListener('click', () => setMode('sgk'));
+    btnViewFull.addEventListener('click', () => setMode('full'));
+
+    // Ánh xạ thanh trượt [0..1000] sang áp suất kPa
+    function sliderToP(v) {
+      const ratio = v / 1000;
+      if (viewMode === 'sgk') {
+        // Bố trí điểm ba (0.61 kPa) nằm ở ~34% chiều cao đồ thị giống Hình 2.3
+        if (ratio <= 0.34) {
+          return 0.05 + (ratio / 0.34) * (0.61 - 0.05);
+        } else {
+          const u = (ratio - 0.34) / 0.66;
+          return 0.61 * Math.pow(101.325 / 0.61, Math.pow(u, 0.85) * 1.15);
+        }
+      } else {
+        // Mở rộng từ 0.05 kPa lên tới 25000 kPa (25 MPa, vượt điểm tới hạn 22.06 MPa)
+        if (ratio <= 0.22) {
+          return 0.05 + (ratio / 0.22) * (0.61 - 0.05);
+        } else {
+          const u = (ratio - 0.22) / 0.78;
+          return 0.61 * Math.pow(25000 / 0.61, u);
+        }
+      }
+    }
+
+    function pToSlider(targetP) {
+      let bestV = 0;
+      let bestDiff = Infinity;
+      for (let v = 0; v <= 1000; v++) {
+        const diff = Math.abs(sliderToP(v) - targetP);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestV = v;
+        }
+      }
+      return bestV;
+    }
+
+    function formatP(p) {
+      if (p >= 1000) return (p / 1000).toFixed(2).replace('.', ',') + ' MPa';
+      if (p >= 10) return p.toFixed(1).replace('.', ',') + ' kPa';
+      return p.toFixed(2).replace('.', ',') + ' kPa';
+    }
+
+    // Nhiệt độ nóng chảy (°C) theo P (kPa)
+    function getMeltT(p) {
+      if (p < 0.61) return null;
+      // Đường nóng chảy dốc nhẹ sang trái: 0.01°C tại 0.61 kPa, giảm dần khi P tăng
+      const dp = Math.log10(p / 0.61);
+      return 0.01 - 0.85 * dp - 0.00008 * Math.max(0, p - 0.61);
+    }
+
+    // Nhiệt độ sôi / thăng hoa (°C) theo P (kPa)
+    function getSatT(p) {
+      if (p >= 22064) return 373.95;
+      if (p <= 0.61) {
+        // Nhánh thăng hoa uốn cong thoải từ góc dưới trái lên điểm ba (0.01°C)
+        const f = Math.max(0, (p - 0.05) / (0.61 - 0.05));
+        return -26 + 26.01 * Math.pow(f, 0.62);
+      } else if (p <= 101.325) {
+        const u = Math.log10(p / 0.61) / Math.log10(101.325 / 0.61);
+        return 0.01 + 99.99 * Math.pow(u, 0.82);
+      } else {
+        const w = Math.log10(p / 101.325) / Math.log10(22064 / 101.325);
+        return 100 + 273.95 * Math.pow(w, 1.05);
+      }
+    }
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function drawCallout(x, y, boxX, boxY, text) {
+      ctx.save();
+      ctx.font = '12.5px system-ui, sans-serif';
+      const lines = text.split('\n');
+      const padX = 7;
+      const lineH = 15;
+      let maxW = 0;
+      lines.forEach(l => { maxW = Math.max(maxW, ctx.measureText(l).width); });
+      const w = maxW + padX * 2;
+      const h = lines.length * lineH + 6;
+
+      // Đường chỉ trỏ mảnh màu đen
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      const anchorX = boxX + w / 2;
+      const anchorY = boxY + h;
+      ctx.moveTo(x, y);
+      ctx.lineTo(anchorX, anchorY);
+      ctx.stroke();
+
+      // Hộp chữ nền trắng viền mảnh giống SGK
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(boxX, boxY, w, h);
+      ctx.strokeStyle = '#374151';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(boxX, boxY, w, h);
+
+      ctx.fillStyle = '#111827';
+      ctx.textBaseline = 'top';
+      lines.forEach((l, idx) => {
+        ctx.fillText(l, boxX + padX, boxY + 4 + idx * lineH);
+      });
+      ctx.restore();
+    }
+
+    function draw() {
+      const W = canvas.width / (window.devicePixelRatio || 1);
+      const H = canvas.height / (window.devicePixelRatio || 1);
+
+      // Khung trục tọa độ gọn gàng giống Hình 2.3
+      const left = 64;
+      const right = W - 18;
+      const top = 16;
+      const bottom = H - 40;
+      const plotW = right - left;
+      const plotH = bottom - top;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Hệ tọa độ hiển thị (x: 0..1, y: 0..1 từ dưới lên trên)
+      const isSGK = (viewMode === 'sgk');
+      const tMin = isSGK ? -35 : -50;
+      const tMax = isSGK ? 140 : 410;
+
+      const tToX = (t) => left + ((t - tMin) / (tMax - tMin)) * plotW;
+
+      // Ánh xạ áp suất sang tọa độ Y để điểm ba nằm đúng vị trí cân đối như Hình 2.3
+      const pToY = (p) => {
+        let normY = 0;
+        if (isSGK) {
+          if (p <= 0.61) {
+            normY = ((p - 0.05) / (0.61 - 0.05)) * 0.34;
+          } else {
+            const u = Math.log10(p / 0.61) / Math.log10(260 / 0.61);
+            normY = 0.34 + Math.min(0.66, u * 0.66);
+          }
+        } else {
+          if (p <= 0.61) {
+            normY = ((p - 0.05) / (0.61 - 0.05)) * 0.22;
+          } else {
+            const u = Math.log10(p / 0.61) / Math.log10(25000 / 0.61);
+            normY = 0.22 + Math.min(0.78, u * 0.78);
+          }
+        }
+        return bottom - normY * plotH;
+      };
+
+      const yToP = (y) => {
+        const normY = Math.max(0, Math.min(1, (bottom - y) / plotH));
+        if (isSGK) {
+          if (normY <= 0.34) return 0.05 + (normY / 0.34) * (0.61 - 0.05);
+          const u = (normY - 0.34) / 0.66;
+          return 0.61 * Math.pow(260 / 0.61, u);
+        } else {
+          if (normY <= 0.22) return 0.05 + (normY / 0.22) * (0.61 - 0.05);
+          const u = (normY - 0.22) / 0.78;
+          return 0.61 * Math.pow(25000 / 0.61, u);
+        }
+      };
+
+      // Tô màu 3 vùng pha theo từng dải ngang để khớp tuyệt đối với đường biên
+      const rows = Math.ceil(plotH);
+      for (let r = 0; r < rows; r++) {
+        const y = top + r;
+        const pRow = yToP(y + 0.5);
+        const xTriple = tToX(0.01);
+
+        if (pRow < 0.61) {
+          // Vùng dưới điểm ba: Rắn (vàng nhạt) bên trái đường thăng hoa, Hơi (xám nhạt) bên phải
+          const tSub = getSatT(pRow);
+          // Trong chế độ SGK, uốn nhẹ đường thăng hoa bắt đầu từ góc dưới trái (tMin) lên điểm B
+          let xBound;
+          if (isSGK) {
+            const frac = Math.max(0, (pRow - 0.05) / (0.61 - 0.05));
+            // Đường cong lồi nhẹ giống hình 2.3 từ (left + 12, bottom) tới (xTriple, yTriple)
+            xBound = (left + 14) + (xTriple - (left + 14)) * Math.pow(frac, 0.58);
+          } else {
+            xBound = tToX(tSub);
+          }
+          xBound = Math.max(left, Math.min(right, xBound));
+
+          ctx.fillStyle = '#f5f0b8'; // Rắn - vàng kem nhạt
+          ctx.fillRect(left, y, xBound - left, 1.2);
+
+          ctx.fillStyle = '#dcdcdc'; // Hơi - xám nhạt
+          ctx.fillRect(xBound, y, right - xBound, 1.2);
+        } else {
+          // Vùng trên điểm ba
+          let xMelt;
+          if (isSGK) {
+            const u = (bottom - y - 0.34 * plotH) / (0.66 * plotH);
+            // Nghiêng nhẹ sang trái giống hình 2.3
+            xMelt = xTriple - u * 26;
+          } else {
+            xMelt = tToX(getMeltT(pRow));
+          }
+          xMelt = Math.max(left, Math.min(right, xMelt));
+
+          ctx.fillStyle = '#f5f0b8'; // Rắn
+          ctx.fillRect(left, y, xMelt - left, 1.2);
+
+          if (pRow < 22064) {
+            let xBoil;
+            if (isSGK) {
+              const u = (bottom - y - 0.34 * plotH) / (0.66 * plotH);
+              // Đường cong sôi đi lên bên phải giống hình 2.3
+              xBoil = xTriple + (right - 16 - xTriple) * Math.pow(Math.max(0, u), 0.72);
+            } else {
+              xBoil = tToX(getSatT(pRow));
+            }
+            xBoil = Math.max(xMelt, Math.min(right, xBoil));
+
+            ctx.fillStyle = '#5bc2f4'; // Lỏng - xanh dương tươi giống SGK
+            ctx.fillRect(xMelt, y, xBoil - xMelt, 1.2);
+
+            ctx.fillStyle = '#dcdcdc'; // Hơi
+            ctx.fillRect(xBoil, y, right - xBoil, 1.2);
+          } else {
+            // Trên áp suất tới hạn
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(xMelt, y, right - xMelt, 1.2);
+          }
+        }
+      }
+
+      const xB = tToX(0.01);
+      const yB = pToY(0.61);
+
+      // Vẽ các đường ranh giới mảnh (1.5px) giống hình vẽ
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+
+      // 1. Đường Khí - Rắn (thăng hoa) từ dưới lên điểm B
+      ctx.beginPath();
+      const stepsSub = 80;
+      for (let i = 0; i <= stepsSub; i++) {
+        const frac = i / stepsSub;
+        const p = 0.05 + frac * (0.61 - 0.05);
+        const y = pToY(p);
+        const x = isSGK
+          ? (left + 14) + (xB - (left + 14)) * Math.pow(frac, 0.58)
+          : tToX(getSatT(p));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // 2. Đường Rắn - Lỏng (nóng chảy) từ điểm B lên cạnh trên
+      ctx.beginPath();
+      ctx.moveTo(xB, yB);
+      if (isSGK) {
+        ctx.lineTo(xB - 26, top);
+      } else {
+        for (let i = 1; i <= 80; i++) {
+          const u = i / 80;
+          const p = 0.61 * Math.pow(25000 / 0.61, u);
+          ctx.lineTo(tToX(getMeltT(p)), pToY(p));
+        }
+      }
+      ctx.stroke();
+
+      // 3. Đường Lỏng - Hơi (sôi) từ điểm B lên tới biên hoặc điểm tới hạn
+      ctx.beginPath();
+      ctx.moveTo(xB, yB);
+      if (isSGK) {
+        for (let i = 1; i <= 100; i++) {
+          const u = i / 100;
+          const y = yB - u * (yB - top);
+          const x = xB + (right - 16 - xB) * Math.pow(u, 0.72);
+          ctx.lineTo(x, y);
+        }
+      } else {
+        for (let i = 1; i <= 120; i++) {
+          const u = i / 120;
+          const p = 0.61 * Math.pow(22064 / 0.61, u);
+          ctx.lineTo(tToX(getSatT(p)), pToY(p));
+        }
+      }
+      ctx.stroke();
+
+      // Đường gióng nét đứt xanh lá tại Điểm ba B (0,61 kPa; 0,01 °C) giống hình SGK
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(left, yB);
+      ctx.lineTo(xB, yB);
+      ctx.lineTo(xB, bottom);
+      ctx.stroke();
+      ctx.restore();
+
+      // Chữ tên 3 pha đặt gọn trong vùng
+      ctx.fillStyle = '#1f2937';
+      ctx.font = '600 14px system-ui, sans-serif';
+      ctx.fillText('Rắn', left + 22, yB - 32);
+      ctx.fillText('Lỏng', xB + (right - xB) * 0.28, top + plotH * 0.34);
+      ctx.fillText('Hơi', xB + (right - xB) * 0.45, yB + (bottom - yB) * 0.52);
+
+      // Chữ B bên cạnh điểm ba
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText('B', xB + 7, yB + 13);
+
+      // Đường áp suất tương tác màu đỏ mảnh
+      const curP = sliderToP(Number(pSlider.value));
+      const curY = pToY(curP);
+
+      ctx.save();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(left, curY);
+      ctx.lineTo(right, curY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tính tọa độ giao điểm nóng chảy & điểm sôi trên đường áp suất hiện tại
+      let xMeltDot = null;
+      let xBoilDot = null;
+
+      if (curP < 0.61) {
+        const frac = Math.max(0, (curP - 0.05) / (0.61 - 0.05));
+        xBoilDot = isSGK
+          ? (left + 14) + (xB - (left + 14)) * Math.pow(frac, 0.58)
+          : tToX(getSatT(curP));
+      } else {
+        if (isSGK) {
+          const u = (yB - curY) / (yB - top);
+          xMeltDot = xB - u * 26;
+          xBoilDot = xB + (right - 16 - xB) * Math.pow(Math.max(0, u), 0.72);
+        } else {
+          xMeltDot = tToX(getMeltT(curP));
+          if (curP <= 22064) xBoilDot = tToX(getSatT(curP));
+        }
+      }
+
+      // Vẽ chấm tròn Điểm nóng chảy (đen) & Điểm sôi (đỏ) giống Hình 2.3
+      if (xMeltDot !== null && xMeltDot >= left && xMeltDot <= right) {
+        ctx.fillStyle = '#111827';
+        ctx.beginPath();
+        ctx.arc(xMeltDot, curY, 4, 0, Math.PI * 2);
+        ctx.fill();
+        drawCallout(xMeltDot, curY, Math.max(left + 6, xMeltDot - 62), Math.max(top + 6, curY - 48), 'Điểm\nnóng chảy');
+      }
+
+      if (xBoilDot !== null && xBoilDot >= left && xBoilDot <= right) {
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(xBoilDot, curY, 4, 0, Math.PI * 2);
+        ctx.fill();
+        const labelBoil = curP < 0.61 ? 'Điểm thăng hoa' : 'Điểm sôi';
+        drawCallout(xBoilDot, curY, Math.min(right - 88, xBoilDot - 65), Math.max(top + 6, curY - 36), labelBoil);
+      }
+
+      // Nếu đang ở chế độ mở rộng, vẽ Điểm tới hạn
+      if (!isSGK) {
+        const xCrit = tToX(373.95);
+        const yCrit = pToY(22064);
+        ctx.fillStyle = '#be123c';
+        ctx.beginPath();
+        ctx.arc(xCrit, yCrit, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#9f1239';
+        ctx.font = 'bold 11px system-ui, sans-serif';
+        ctx.fillText('Điểm tới hạn (374°C)', xCrit - 95, yCrit - 8);
+      }
+
+      // Chấm vàng Điểm ba B
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(xB, yB, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Hộp chú thích "Điểm ba" có gạch chân giống hình mẫu
+      drawCallout(xB, yB, xB + 22, yB - 38, 'Điểm ba');
+
+      // Viền khung đồ thị mảnh màu đen
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(left, top, plotW, plotH);
+
+      // Nhãn giá trị trục tung 0,61 và trục hoành 0,01
+      ctx.fillStyle = '#1f2937';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('0,61', left - 6, yB + 4);
+
+      ctx.textAlign = 'center';
+      ctx.fillText('0,01', xB, bottom + 15);
+
+      // Tên trục hoành: Nhiệt độ (°C)
+      ctx.font = '600 12.5px system-ui, sans-serif';
+      ctx.fillText('Nhiệt độ (°C)', left + plotW * 0.55, bottom + 32);
+
+      // Tên trục tung xoay dọc: Áp suất (kPa)
+      ctx.save();
+      ctx.translate(18, top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText('Áp suất (kPa)', 0, 0);
+      ctx.restore();
+
+      // Cập nhật bảng số liệu bên phải
+      pVal.textContent = formatP(curP);
+      const tMelt = getMeltT(curP);
+      const tSat = getSatT(curP);
+
+      if (curP < 0.61) {
+        tMeltVal.textContent = 'Không có pha lỏng';
+        tBoilVal.textContent = tSat.toFixed(1).replace('.', ',') + ' °C';
+        processVal.textContent = 'Rắn → Hơi (Thăng hoa)';
+      } else if (curP <= 22064) {
+        tMeltVal.textContent = tMelt.toFixed(2).replace('.', ',') + ' °C';
+        tBoilVal.textContent = tSat.toFixed(1).replace('.', ',') + ' °C';
+        processVal.textContent = 'Rắn → Lỏng → Hơi';
+      } else {
+        tMeltVal.textContent = tMelt.toFixed(2).replace('.', ',') + ' °C';
+        tBoilVal.textContent = 'Vượt điểm tới hạn (>374°C)';
+        processVal.textContent = 'Rắn → Lỏng → Siêu tới hạn';
+      }
+    }
+
+    pSlider.addEventListener('input', draw);
+    window.addEventListener('resize', resize);
+
+    document.getElementById('presetSub').addEventListener('click', () => {
+      pSlider.value = pToSlider(0.25);
+      draw();
+    });
+    document.getElementById('presetTriple').addEventListener('click', () => {
+      pSlider.value = pToSlider(0.61);
+      draw();
+    });
+    document.getElementById('preset1atm').addEventListener('click', () => {
+      pSlider.value = pToSlider(101.325);
+      draw();
+    });
+
+    resize();
+  </script>
+</body>
+</html>
