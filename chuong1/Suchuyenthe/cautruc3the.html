@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng 3D Cấu trúc mạng các thể &amp; Ảnh hưởng của nhiệt độ</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <!-- MathJax 3 (không dùng polyfill.io) -->
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)']],
+        displayMath: [['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      startup: {
+        typeset: true
+      }
+    };
+  </script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #f4f7fb;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Thanh trượt nhiệt độ tùy chỉnh đẹp mắt */
+    input[type="range"].thermal-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.18);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].thermal-slider:active {
+      transform: scaleY(1.06);
+    }
+
+    input[type="range"].thermal-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--thumb-color, #ea580c);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28), 0 0 0 2px rgba(255, 255, 255, 0.85);
+      cursor: grab;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    input[type="range"].thermal-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].thermal-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.18);
+    }
+
+    input[type="range"].thermal-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--thumb-color, #ea580c);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.28);
+      cursor: grab;
+      transition: transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    /* Khung canvas 3D */
+    .sim-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 290px;
+      border-radius: 0.875rem;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .sim-canvas-wrap:active {
+      cursor: grabbing;
+    }
+
+    .sim-canvas-wrap canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    /* Hiệu ứng chuyển động nhẹ cho thẻ */
+    .state-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .state-card:hover {
+      box-shadow: 0 14px 30px -10px rgba(15, 23, 42, 0.12);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- THANH ĐIỀU KHIỂN TRÊN CÙNG -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/90 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Tiêu đề -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 via-sky-500 to-blue-700 flex items-center justify-center text-white font-bold shadow-sm shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="7" cy="7" r="2.2" />
+            <circle cx="17" cy="8" r="2.2" />
+            <circle cx="12" cy="16" r="2.2" />
+            <path d="M9 8.5l2.2 5.5M15.2 9.8L13.5 14" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
+            Mô phỏng 3D Cấu trúc mạng các thể theo Nhiệt độ
+          </h1>
+          <p class="text-xs text-slate-600">
+            Kéo thanh nhiệt ở từng cột để quan sát chuyển động nhiệt &amp; sự biến đổi cấu trúc vi mô • Kéo chuột trên khung 3D để xoay góc nhìn
+          </p>
+        </div>
+      </div>
+
+      <!-- Các nút điều khiển nhanh -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btnResetTemp"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer active:scale-[0.98]"
+          title="Đặt lại nhiệt độ chuẩn cho cả 3 thể"
+        >
+          <svg class="w-4 h-4 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M3 3v5h5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Đặt lại nhiệt độ chuẩn</span>
+        </button>
+
+        <button
+          id="btnTogglePause"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer active:scale-[0.98]"
+          title="Tạm dừng hoặc tiếp tục mô phỏng"
+        >
+          <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+          <svg id="iconPlay" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M7 5.5v13l11-6.5-11-6.5z" />
+          </svg>
+          <span id="labelPause">Tạm dừng</span>
+        </button>
+
+        <button
+          id="btnToggleAutoRotate"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-200 transition cursor-pointer active:scale-[0.98]"
+          title="Bật hoặc tắt tự động xoay nhẹ góc nhìn 3D"
+        >
+          <svg class="w-4 h-4 text-sky-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12a9 9 0 0 1-15.36 6.36" stroke-linecap="round" />
+            <path d="M3 12a9 9 0 0 1 15.36-6.36" stroke-linecap="round" />
+            <polyline points="16 5 19 5 19 8" stroke-linecap="round" stroke-linejoin="round" />
+            <polyline points="8 19 5 19 5 16" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span id="labelAutoRotate">Tự xoay: Bật</span>
+        </button>
+
+        <button
+          id="btnResetCamera"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer active:scale-[0.98]"
+          title="Đưa góc nhìn 3D về mặc định"
+        >
+          <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Reset góc nhìn</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NỘI DUNG CHÍNH: 3 CỘT TƯƠNG ỨNG 3 THỂ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-stretch">
+
+      <!-- ==================== CỘT 1: THỂ KHÍ ==================== -->
+      <section class="state-card flex flex-col justify-between rounded-2xl bg-[#fffaf2] border-2 border-amber-200/90 shadow-sm p-4 sm:p-5">
+        <div>
+          <!-- Header cột -->
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-300/70">
+                Thể khí (Gas)
+              </div>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-1">Cấu trúc phân tử khí</h2>
+            </div>
+            <span id="badgeGas" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-600 text-white shadow-2xs shrink-0">
+              Chuẩn
+            </span>
+          </div>
+
+          <!-- Khung 3D Three.js (ít chữ rối, sắc nét) -->
+          <div class="sim-canvas-wrap border border-amber-300/80 bg-gradient-to-b from-[#fffdf9] to-[#ffedd5] shadow-inner" id="wrapGas">
+            <!-- Nhãn góc nhẹ nhàng -->
+            <div class="pointer-events-none absolute top-2.5 left-3 z-10 flex items-center gap-1.5 bg-white/85 backdrop-blur-xs px-2.5 py-1 rounded-md border border-amber-200/80 text-[11px] font-semibold text-amber-950 shadow-2xs">
+              <span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+              <span>Va chạm đàn hồi • Khoảng cách lớn</span>
+            </div>
+            <div id="hudGasSpeed" class="pointer-events-none absolute bottom-2.5 right-3 z-10 bg-slate-900/75 backdrop-blur-xs text-white px-2.5 py-1 rounded-md text-[11px] font-mono">
+              v_tb: -- m/s
+            </div>
+          </div>
+
+          <!-- Thanh trượt nhiệt độ riêng cho Thể khí -->
+          <div class="mt-4 rounded-xl bg-white p-3.5 border border-amber-200/90 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="sliderGas" class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+                </svg>
+                <span>Thanh nhiệt Thể khí</span>
+              </label>
+              <div class="text-right">
+                <span id="tempGasDisplay" class="text-sm sm:text-base font-extrabold font-mono text-amber-700">300 K (27°C)</span>
+              </div>
+            </div>
+
+            <input
+              id="sliderGas"
+              type="range"
+              min="100"
+              max="1000"
+              step="5"
+              value="300"
+              class="thermal-slider"
+              style="background: linear-gradient(90deg, #38bdf8 0%, #f59e0b 45%, #ef4444 100%); --thumb-color: #d97706;"
+            />
+
+            <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-1.5 font-mono">
+              <span>100 K (-173°C)</span>
+              <span>300 K</span>
+              <span>1000 K (727°C)</span>
+            </div>
+
+            <!-- Chỉ báo trực quan mức năng lượng nhiệt -->
+            <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-600 font-medium">Động năng &amp; áp suất:</span>
+              <span id="effectGasBadge" class="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                Chuyển động hỗn loạn nhanh
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phần tóm tắt đặc điểm & hiệu ứng khi đổi nhiệt độ -->
+        <div class="mt-4 rounded-xl bg-white/90 p-3.5 border border-amber-200/80 text-xs sm:text-[13px] leading-relaxed text-slate-700 space-y-2">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5">
+            <span class="w-1.5 h-4 rounded-full bg-amber-500 inline-block"></span>
+            <span>Đặc điểm &amp; biến đổi theo nhiệt độ</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4">
+            <li><strong>Khoảng cách rất lớn</strong> giữa các phân tử, <strong>lực liên kết rất yếu</strong>, chuyển động hỗn loạn không ngừng về mọi phía.</li>
+            <li>Công thức động năng tịnh tiến trung bình: \(\overline{E}_{\text{đ}} = \frac{3}{2}k_B T\).</li>
+            <li id="descGasDynamic">
+              <strong>Khi tăng \(T\):</strong> Tốc độ trung bình \(v_{\text{tb}} \propto \sqrt{T}\) tăng mạnh, tần suất va chạm vào thành bình và lực tác dụng tăng lên.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== CỘT 2: THỂ LỎNG ==================== -->
+      <section class="state-card flex flex-col justify-between rounded-2xl bg-[#f3fbfd] border-2 border-sky-200/90 shadow-sm p-4 sm:p-5">
+        <div>
+          <!-- Header cột -->
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-sky-100 text-sky-800 border border-sky-300/70">
+                Thể lỏng (Liquid)
+              </div>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-1">Cấu trúc phân tử lỏng</h2>
+            </div>
+            <span id="badgeLiquid" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-2xs shrink-0">
+              Chuẩn
+            </span>
+          </div>
+
+          <!-- Khung 3D Three.js -->
+          <div class="sim-canvas-wrap border border-sky-300/80 bg-gradient-to-b from-[#f8fdff] to-[#e0f2fe] shadow-inner" id="wrapLiquid">
+            <div class="pointer-events-none absolute top-2.5 left-3 z-10 flex items-center gap-1.5 bg-white/85 backdrop-blur-xs px-2.5 py-1 rounded-md border border-sky-200/80 text-[11px] font-semibold text-sky-950 shadow-2xs">
+              <span class="w-2 h-2 rounded-full bg-sky-500 inline-block"></span>
+              <span>Sát nhau • Trượt linh hoạt quanh nhau</span>
+            </div>
+            <div id="hudLiquidMobility" class="pointer-events-none absolute bottom-2.5 right-3 z-10 bg-slate-900/75 backdrop-blur-xs text-white px-2.5 py-1 rounded-md text-[11px] font-mono">
+              Độ linh động: --%
+            </div>
+          </div>
+
+          <!-- Thanh trượt nhiệt độ riêng cho Thể lỏng -->
+          <div class="mt-4 rounded-xl bg-white p-3.5 border border-sky-200/90 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="sliderLiquid" class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-sky-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+                </svg>
+                <span>Thanh nhiệt Thể lỏng</span>
+              </label>
+              <div class="text-right">
+                <span id="tempLiquidDisplay" class="text-sm sm:text-base font-extrabold font-mono text-sky-700">300 K (27°C)</span>
+              </div>
+            </div>
+
+            <input
+              id="sliderLiquid"
+              type="range"
+              min="273"
+              max="373"
+              step="1"
+              value="300"
+              class="thermal-slider"
+              style="background: linear-gradient(90deg, #0284c7 0%, #22d3ee 50%, #f97316 100%); --thumb-color: #0284c7;"
+            />
+
+            <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-1.5 font-mono">
+              <span>273 K (0°C)</span>
+              <span>300 K</span>
+              <span>373 K (100°C)</span>
+            </div>
+
+            <!-- Chỉ báo trực quan mức năng lượng nhiệt -->
+            <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-600 font-medium">Khuếch tán &amp; giãn nở:</span>
+              <span id="effectLiquidBadge" class="font-bold text-sky-800 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
+                Trượt linh hoạt vừa phải
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phần tóm tắt đặc điểm & hiệu ứng khi đổi nhiệt độ -->
+        <div class="mt-4 rounded-xl bg-white/90 p-3.5 border border-sky-200/80 text-xs sm:text-[13px] leading-relaxed text-slate-700 space-y-2">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5">
+            <span class="w-1.5 h-4 rounded-full bg-sky-500 inline-block"></span>
+            <span>Đặc điểm &amp; biến đổi theo nhiệt độ</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4">
+            <li><strong>Trạng thái trung gian</strong> giữa rắn và khí: phân tử nằm sát nhau, có trật tự gần tạm thời nhưng không có mạng lưới cố định xa.</li>
+            <li>Thể tích giãn nở nhiệt xấp xỉ: \(V(T) \approx V_0(1 + \beta \Delta T)\).</li>
+            <li id="descLiquidDynamic">
+              <strong>Khi tăng \(T\):</strong> Phân tử trượt qua nhau nhanh hơn, khoảng cách trung bình tăng nhẹ, các cụm liên kết tạm thời đứt và tái lập liên tục.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== CỘT 3: THỂ RẮN ==================== -->
+      <section class="state-card flex flex-col justify-between rounded-2xl bg-[#f2f6fc] border-2 border-indigo-200/90 shadow-sm p-4 sm:p-5">
+        <div>
+          <!-- Header cột -->
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 border border-indigo-300/70">
+                Thể rắn (Solid)
+              </div>
+              <h2 class="text-xl font-extrabold text-slate-900 mt-1">Mạng tinh thể rắn</h2>
+            </div>
+            <span id="badgeSolid" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-700 text-white shadow-2xs shrink-0">
+              Chuẩn
+            </span>
+          </div>
+
+          <!-- Khung 3D Three.js -->
+          <div class="sim-canvas-wrap border border-indigo-300/80 bg-gradient-to-b from-[#f8faff] to-[#e0e7ff] shadow-inner" id="wrapSolid">
+            <div class="pointer-events-none absolute top-2.5 left-3 z-10 flex items-center gap-1.5 bg-white/85 backdrop-blur-xs px-2.5 py-1 rounded-md border border-indigo-200/80 text-[11px] font-semibold text-indigo-950 shadow-2xs">
+              <span class="w-2 h-2 rounded-full bg-indigo-600 inline-block"></span>
+              <span>Mạng lập phương • Dao động nút mạng</span>
+            </div>
+            <div id="hudSolidLattice" class="pointer-events-none absolute bottom-2.5 right-3 z-10 bg-slate-900/75 backdrop-blur-xs text-white px-2.5 py-1 rounded-md text-[11px] font-mono">
+              Hằng số mạng: -- pm
+            </div>
+          </div>
+
+          <!-- Thanh trượt nhiệt độ riêng cho Thể rắn -->
+          <div class="mt-4 rounded-xl bg-white p-3.5 border border-indigo-200/90 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="sliderSolid" class="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
+                </svg>
+                <span>Thanh nhiệt Thể rắn</span>
+              </label>
+              <div class="text-right">
+                <span id="tempSolidDisplay" class="text-sm sm:text-base font-extrabold font-mono text-indigo-700">300 K (27°C)</span>
+              </div>
+            </div>
+
+            <input
+              id="sliderSolid"
+              type="range"
+              min="50"
+              max="900"
+              step="5"
+              value="300"
+              class="thermal-slider"
+              style="background: linear-gradient(90deg, #4f46e5 0%, #38bdf8 40%, #f59e0b 75%, #dc2626 100%); --thumb-color: #4338ca;"
+            />
+
+            <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-1.5 font-mono">
+              <span>50 K (-223°C)</span>
+              <span>300 K</span>
+              <span>900 K (627°C)</span>
+            </div>
+
+            <!-- Chỉ báo trực quan mức năng lượng nhiệt -->
+            <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-600 font-medium">Biên độ &amp; giãn nở mạng:</span>
+              <span id="effectSolidBadge" class="font-bold text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">
+                Dao động cân bằng ổn định
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Phần tóm tắt đặc điểm & hiệu ứng khi đổi nhiệt độ -->
+        <div class="mt-4 rounded-xl bg-white/90 p-3.5 border border-indigo-200/80 text-xs sm:text-[13px] leading-relaxed text-slate-700 space-y-2">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5">
+            <span class="w-1.5 h-4 rounded-full bg-indigo-600 inline-block"></span>
+            <span>Đặc điểm &amp; biến đổi theo nhiệt độ</span>
+          </div>
+          <ul class="space-y-1.5 list-disc pl-4">
+            <li><strong>Sắp xếp có trật tự</strong> trong mạng tinh thể lập phương, <strong>lực liên kết mạnh</strong> giữ hạt quanh vị trí cân bằng.</li>
+            <li>Giãn nở nhiệt dài tuyến tính: \(\Delta L = \alpha L_0 \Delta T\).</li>
+            <li id="descSolidDynamic">
+              <strong>Khi tăng \(T\):</strong> Biên độ dao động nhiệt của các hạt quanh nút mạng tăng lên, khoảng cách cân bằng giữa các nút giãn nở nhẹ.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- CHÚ THÍCH NHỎ CUỐI TRANG -->
+  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 pb-5 text-center text-xs text-slate-500">
+    Mô phỏng trực quan hóa cấu trúc vi mô phục vụ giảng dạy &amp; học tập Vật lý — Nhiệt độ chuẩn mặc định: \(T_0 = 300\text{ K}\) (\(27^\circ\text{C}\)).
+  </footer>
+
+  <script>
+    /**
+     * Ứng dụng mô phỏng 3D cấu trúc mạng 3 thể (Khí - Lỏng - Rắn) theo nhiệt độ
+     * Sử dụng Three.js r128, tối ưu hóa cho chạy mượt trên nhiều thiết bị và khung nhúng.
+     */
+    (function () {
+      'use strict';
+
+      // Trạng thái điều khiển toàn cục
+      const state = {
+        paused: false,
+        autoRotate: true,
+        temps: {
+          gas: 300,
+          liquid: 300,
+          solid: 300
+        },
+        defaults: {
+          gas: 300,
+          liquid: 300,
+          solid: 300
+        }
+      };
+
+      // Tiện ích chuyển đổi nhiệt độ K -> °C và định dạng
+      function formatTemp(kelvin) {
+        const c = Math.round(kelvin - 273.15);
+        const sign = c > 0 ? '+' : '';
+        return `${kelvin} K (${c >= 0 ? c : c}°C)`;
+      }
+
+      // Tính màu sắc nút trượt (thumb) theo mức nhiệt tương đối [0..1]
+      function getThermalColorHex(norm) {
+        const clamped = Math.max(0, Math.min(1, norm));
+        if (clamped < 0.35) return '#0284c7'; // Lạnh - xanh dương
+        if (clamped < 0.7) return '#d97706';  // Trung bình - hổ phách
+        return '#dc2626';                     // Nóng cao - đỏ
+      }
+
+      // Tạo texture chấm sáng mềm (radial gradient) trên Canvas 2D để làm hào quang/vệt nhẹ nếu cần
+      function createGlowTexture(innerColor, outerColor) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+        grad.addColorStop(0, innerColor);
+        grad.addColorStop(1, outerColor);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(canvas);
+        return tex;
+      }
+
+      // Tạo khung hộp wireframe 3D làm ranh giới mô phỏng
+      function createBoundsBox(sizeX, sizeY, sizeZ, colorHex, opacity = 0.35) {
+        const geo = new THREE.BoxGeometry(sizeX, sizeY, sizeZ);
+        const edges = new THREE.EdgesGeometry(geo);
+        const mat = new THREE.LineBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: opacity
+        });
+        return new THREE.LineSegments(edges, mat);
+      }
+
+      // Lớp cơ sở quản lý một Scene Three.js tương tác chuột/cảm ứng
+      class BaseSim3D {
+        constructor(containerId, options = {}) {
+          this.container = document.getElementById(containerId);
+          this.bgColor = options.bgColor || 0xf8fafc;
+          this.camPosDefault = options.camPos || new THREE.Vector3(0, 1.4, 7.2);
+          this.target = options.target || new THREE.Vector3(0, 0, 0);
+
+          // Góc xoay tương tác (yaw, pitch)
+          this.yaw = options.initYaw || 0.45;
+          this.pitch = options.initPitch || 0.28;
+          this.radius = this.camPosDefault.length();
+
+          this.isDragging = false;
+          this.prevPointer = { x: 0, y: 0 };
+
+          this._initScene();
+          this._bindEvents();
+          this.resize();
+        }
+
+        _initScene() {
+          this.scene = new THREE.Scene();
+          this.scene.background = null; // Dùng gradient CSS của wrapper để sáng sạch
+
+          const w = Math.max(10, this.container.clientWidth);
+          const h = Math.max(10, this.container.clientHeight);
+
+          this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+          this._updateCameraPosition();
+
+          this.renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance'
+          });
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.setSize(w, h, false);
+          this.container.appendChild(this.renderer.domElement);
+
+          // Hệ thống ánh sáng nổi khối, sắc nét trên nền sáng
+          const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+          this.scene.add(ambientLight);
+
+          const dirLightMain = new THREE.DirectionalLight(0xffffff, 0.95);
+          dirLightMain.position.set(5, 8, 6);
+          this.scene.add(dirLightMain);
+
+          const dirLightFill = new THREE.DirectionalLight(0xdbeafe, 0.45);
+          dirLightFill.position.set(-6, -3, -5);
+          this.scene.add(dirLightFill);
+
+          this.rootGroup = new THREE.Group();
+          this.scene.add(this.rootGroup);
+        }
+
+        _updateCameraPosition() {
+          // Giới hạn pitch để không bị lật ngược
+          this.pitch = Math.max(-1.25, Math.min(1.25, this.pitch));
+          const cosPitch = Math.cos(this.pitch);
+          this.camera.position.set(
+            this.target.x + this.radius * cosPitch * Math.sin(this.yaw),
+            this.target.y + this.radius * Math.sin(this.pitch),
+            this.target.z + this.radius * cosPitch * Math.cos(this.yaw)
+          );
+          this.camera.lookAt(this.target);
+        }
+
+        resetCamera() {
+          this.yaw = 0.45;
+          this.pitch = 0.28;
+          this._updateCameraPosition();
+        }
+
+        _bindEvents() {
+          const dom = this.renderer.domElement;
+
+          const onDown = (clientX, clientY) => {
+            this.isDragging = true;
+            this.prevPointer.x = clientX;
+            this.prevPointer.y = clientY;
+          };
+
+          const onMove = (clientX, clientY) => {
+            if (!this.isDragging) return;
+            const dx = clientX - this.prevPointer.x;
+            const dy = clientY - this.prevPointer.y;
+            this.prevPointer.x = clientX;
+            this.prevPointer.y = clientY;
+
+            this.yaw -= dx * 0.0085;
+            this.pitch += dy * 0.0085;
+            this._updateCameraPosition();
+          };
+
+          const onUp = () => {
+            this.isDragging = false;
+          };
+
+          dom.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+          window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+          window.addEventListener('mouseup', onUp);
+
+          dom.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+              onDown(e.touches[0].clientX, e.touches[0].clientY);
+            }
+          }, { passive: true });
+
+          window.addEventListener('touchmove', (e) => {
+            if (this.isDragging && e.touches.length === 1) {
+              onMove(e.touches[0].clientX, e.touches[0].clientY);
+            }
+          }, { passive: true });
+
+          window.addEventListener('touchend', onUp);
+        }
+
+        resize() {
+          if (!this.container) return;
+          const w = Math.max(10, this.container.clientWidth);
+          const h = Math.max(10, this.container.clientHeight);
+          this.camera.aspect = w / h;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(w, h, false);
+        }
+
+        step(dt, elapsed, tempK, paused, autoRotate) {
+          if (autoRotate && !this.isDragging && !paused) {
+            this.yaw += dt * 0.22;
+          }
+          this._updateCameraPosition();
+          this._updatePhysics(dt, elapsed, tempK, paused);
+          this.renderer.render(this.scene, this.camera);
+        }
+
+        _updatePhysics() {}
+      }
+
+      // ==================== 1. MÔ PHỎNG THỂ KHÍ ====================
+      class GasSim3D extends BaseSim3D {
+        constructor(containerId) {
+          super(containerId, {
+            camPos: new THREE.Vector3(0, 1.2, 7.6),
+            initYaw: 0.42,
+            initPitch: 0.24
+          });
+
+          this.halfExtent = 1.95; // Hộp lập phương 3.9 x 3.9 x 3.9
+          this.particleRadius = 0.145;
+          this.count = 24;
+
+          this.rootGroup.add(createBoundsBox(3.9, 3.9, 3.9, 0xd97706, 0.45));
+
+          const sphereGeo = new THREE.SphereGeometry(this.particleRadius, 22, 22);
+          this.particles = [];
+
+          // Khởi tạo vị trí & hướng vận tốc ngẫu nhiên đều trong hộp
+          for (let i = 0; i < this.count; i++) {
+            const mat = new THREE.MeshStandardMaterial({
+              color: 0xf59e0b,
+              roughness: 0.28,
+              metalness: 0.12
+            });
+            const mesh = new THREE.Mesh(sphereGeo, mat);
+
+            const margin = this.halfExtent - this.particleRadius - 0.1;
+            const pos = new THREE.Vector3(
+              (Math.random() * 2 - 1) * margin,
+              (Math.random() * 2 - 1) * margin,
+              (Math.random() * 2 - 1) * margin
+            );
+
+            // Véctơ đơn vị ngẫu nhiên
+            const dir = new THREE.Vector3(
+              Math.random() * 2 - 1,
+              Math.random() * 2 - 1,
+              Math.random() * 2 - 1
+            ).normalize();
+
+            mesh.position.copy(pos);
+            this.rootGroup.add(mesh);
+
+            this.particles.push({
+              mesh,
+              mat,
+              pos,
+              dir
+            });
+          }
+        }
+
+        _updatePhysics(dt, elapsed, tempK, paused) {
+          // Tốc độ mô phỏng tỉ lệ với căn bậc hai nhiệt độ tuyệt đối (v ~ sqrt(T / 300))
+          const speedScale = Math.sqrt(Math.max(50, tempK) / 300);
+          const baseSpeed = 2.15 * speedScale;
+
+          // Đổi sắc thái hạt khí theo nhiệt độ (mát -> ấm -> nóng rực)
+          const heatNorm = Math.max(0, Math.min(1, (tempK - 100) / 900));
+          const color = new THREE.Color().setHSL(
+            0.11 - heatNorm * 0.09, // Từ vàng cam (0.11) sang đỏ cam (0.02)
+            0.88,
+            0.52 + heatNorm * 0.04
+          );
+
+          const limit = this.halfExtent - this.particleRadius;
+
+          for (let i = 0; i < this.count; i++) {
+            const p = this.particles[i];
+            p.mat.color.copy(color);
+
+            if (!paused) {
+              p.pos.addScaledVector(p.dir, baseSpeed * dt);
+
+              // Va chạm đàn hồi với 6 thành hộp
+              if (p.pos.x > limit) {
+                p.pos.x = limit;
+                p.dir.x = -Math.abs(p.dir.x);
+              } else if (p.pos.x < -limit) {
+                p.pos.x = -limit;
+                p.dir.x = Math.abs(p.dir.x);
+              }
+
+              if (p.pos.y > limit) {
+                p.pos.y = limit;
+                p.dir.y = -Math.abs(p.dir.y);
+              } else if (p.pos.y < -limit) {
+                p.pos.y = -limit;
+                p.dir.y = Math.abs(p.dir.y);
+              }
+
+              if (p.pos.z > limit) {
+                p.pos.z = limit;
+                p.dir.z = -Math.abs(p.dir.z);
+              } else if (p.pos.z < -limit) {
+                p.pos.z = -limit;
+                p.dir.z = Math.abs(p.dir.z);
+              }
+            }
+
+            p.mesh.position.copy(p.pos);
+          }
+
+          // Va chạm đàn hồi giữa các cặp phân tử khí
+          if (!paused) {
+            const minDist = this.particleRadius * 2;
+            const minDistSq = minDist * minDist;
+            const normal = new THREE.Vector3();
+
+            for (let i = 0; i < this.count; i++) {
+              for (let j = i + 1; j < this.count; j++) {
+                const a = this.particles[i];
+                const b = this.particles[j];
+                normal.subVectors(b.pos, a.pos);
+                const dSq = normal.lengthSq();
+
+                if (dSq > 1e-8 && dSq < minDistSq) {
+                  const dist = Math.sqrt(dSq);
+                  normal.divideScalar(dist);
+
+                  // Tách chồng lấn
+                  const overlap = (minDist - dist) * 0.5;
+                  a.pos.addScaledVector(normal, -overlap);
+                  b.pos.addScaledVector(normal, overlap);
+
+                  // Đổi hướng phản xạ đàn hồi đều khối lượng
+                  a.dir.addScaledVector(normal, -2 * a.dir.dot(normal)).normalize();
+                  b.dir.addScaledVector(normal, -2 * b.dir.dot(normal)).normalize();
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // ==================== 2. MÔ PHỎNG THỂ LỎNG ====================
+      class LiquidSim3D extends BaseSim3D {
+        constructor(containerId) {
+          super(containerId, {
+            camPos: new THREE.Vector3(0, 1.35, 7.2),
+            initYaw: 0.48,
+            initPitch: 0.28
+          });
+
+          this.boxSize = 3.6;
+          this.rootGroup.add(createBoundsBox(this.boxSize, this.boxSize, this.boxSize, 0x0284c7, 0.4));
+
+          this.particleRadius = 0.23;
+          const sphereGeo = new THREE.SphereGeometry(this.particleRadius, 22, 22);
+
+          // Khởi tạo cụm phân tử chất lỏng nằm sát nhau (4x4x3 = 48 hạt) trong vùng đáy/giữa hộp
+          this.items = [];
+          const nx = 4, ny = 3, nz = 4;
+          const spacingBase = 0.51;
+
+          for (let ix = 0; ix < nx; ix++) {
+            for (let iy = 0; iy < ny; iy++) {
+              for (let iz = 0; iz < nz; iz++) {
+                const mat = new THREE.MeshStandardMaterial({
+                  color: 0x0ea5e9,
+                  roughness: 0.22,
+                  metalness: 0.15
+                });
+                const mesh = new THREE.Mesh(sphereGeo, mat);
+
+                const baseOffset = new THREE.Vector3(
+                  (ix - (nx - 1) / 2) * spacingBase,
+                  (iy - (ny - 1) / 2) * spacingBase - 0.15,
+                  (iz - (nz - 1) / 2) * spacingBase
+                );
+
+                // Thêm nhiễu ban đầu để tạo cấu trúc chất lỏng không mạng lưới cứng
+                baseOffset.x += (Math.random() - 0.5) * 0.08;
+                baseOffset.y += (Math.random() - 0.5) * 0.08;
+                baseOffset.z += (Math.random() - 0.5) * 0.08;
+
+                mesh.position.copy(baseOffset);
+                this.rootGroup.add(mesh);
+
+                this.items.push({
+                  mesh,
+                  mat,
+                  pos: baseOffset.clone(),
+                  driftPhase: Math.random() * Math.PI * 2,
+                  driftFreq: 0.8 + Math.random() * 0.9,
+                  driftAxis: new THREE.Vector3(
+                    Math.random() * 2 - 1,
+                    Math.random() * 2 - 1,
+                    Math.random() * 2 - 1
+                  ).normalize()
+                });
+              }
+            }
+          }
+        }
+
+        _updatePhysics(dt, elapsed, tempK, paused) {
+          // Chuẩn hóa trong khoảng [273 K .. 373 K]
+          const norm = Math.max(0, Math.min(1, (tempK - 273) / 100));
+
+          // Giãn nở nhẹ thể tích khi nhiệt độ tăng (khoảng cách cụm tăng ~14%)
+          const expansion = 1 + norm * 0.14;
+
+          // Tốc độ trượt/khuếch tán quanh nhau tăng theo nhiệt độ
+          const mobility = 0.35 + norm * 1.65;
+
+          // Màu sắc chuyển từ xanh ngọc mát (273K) sang xanh lam tươi -> cam ấm gần 373K
+          const color = new THREE.Color();
+          if (norm < 0.7) {
+            color.setHSL(0.54 - norm * 0.12, 0.85, 0.48);
+          } else {
+            const warmT = (norm - 0.7) / 0.3;
+            color.setHSL(0.45 - warmT * 0.37, 0.88, 0.52);
+          }
+
+          const bound = this.boxSize * 0.5 - this.particleRadius - 0.05;
+          const minSep = this.particleRadius * 1.92;
+          const minSepSq = minSep * minSep;
+          const delta = new THREE.Vector3();
+
+          for (let i = 0; i < this.items.length; i++) {
+            const item = this.items[i];
+            item.mat.color.copy(color);
+
+            if (!paused) {
+              // Chuyển động trượt linh hoạt theo sóng sin đa tần kết hợp lực hút nhẹ về tâm cụm
+              const t = elapsed * item.driftFreq + item.driftPhase;
+              item.pos.x += Math.cos(t * 1.13) * mobility * 0.55 * dt;
+              item.pos.y += Math.sin(t * 1.37) * mobility * 0.45 * dt;
+              item.pos.z += Math.sin(t * 0.91 + 1.2) * mobility * 0.55 * dt;
+
+              // Lực liên kết phân tử lỏng: giữ các hạt tụ lại thành khối chất lỏng nhưng cho phép trượt
+              const targetCenterY = -0.15 * expansion;
+              item.pos.x *= Math.pow(0.72, dt * (0.8 + norm));
+              item.pos.z *= Math.pow(0.72, dt * (0.8 + norm));
+              item.pos.y += (targetCenterY - item.pos.y) * Math.min(1, dt * 1.4);
+
+              // Giới hạn trong hộp
+              item.pos.x = Math.max(-bound, Math.min(bound, item.pos.x));
+              item.pos.y = Math.max(-bound, Math.min(bound, item.pos.y));
+              item.pos.z = Math.max(-bound, Math.min(bound, item.pos.z));
+            }
+          }
+
+          // Đẩy nhẹ các phân tử khi quá sát để giữ thể tích không sụp đổ và tạo hiệu ứng trượt qua nhau
+          if (!paused) {
+            for (let i = 0; i < this.items.length; i++) {
+              for (let j = i + 1; j < this.items.length; j++) {
+                const a = this.items[i];
+                const b = this.items[j];
+                delta.subVectors(b.pos, a.pos);
+                const dSq = delta.lengthSq();
+                if (dSq > 1e-7 && dSq < minSepSq) {
+                  const d = Math.sqrt(dSq);
+                  const push = ((minSep - d) / minSep) * 0.35;
+                  delta.divideScalar(d).multiplyScalar(push);
+                  a.pos.sub(delta);
+                  b.pos.add(delta);
+                }
+              }
+            }
+          }
+
+          for (let i = 0; i < this.items.length; i++) {
+            this.items[i].mesh.position.copy(this.items[i].pos);
+          }
+        }
+      }
+
+      // ==================== 3. MÔ PHỎNG THỂ RẮN (MẠNG TINH THỂ LẬP PHƯƠNG) ====================
+      class SolidSim3D extends BaseSim3D {
+        constructor(containerId) {
+          super(containerId, {
+            camPos: new THREE.Vector3(0, 1.3, 6.8),
+            initYaw: 0.52,
+            initPitch: 0.32
+          });
+
+          this.gridN = 3; // Mạng lập phương 3x3x3 = 27 nút mạng rõ ràng, dễ nhìn cấu trúc
+          this.baseSpacing = 0.92;
+          this.atomRadius = 0.165;
+
+          this.latticeGroup = new THREE.Group();
+          this.rootGroup.add(this.latticeGroup);
+
+          const atomGeo = new THREE.SphereGeometry(this.atomRadius, 22, 22);
+          this.nodes = [];
+          this.nodeMap = new Map();
+
+          for (let ix = 0; ix < this.gridN; ix++) {
+            for (let iy = 0; iy < this.gridN; iy++) {
+              for (let iz = 0; iz < this.gridN; iz++) {
+                const mat = new THREE.MeshStandardMaterial({
+                  color: 0x4338ca,
+                  roughness: 0.25,
+                  metalness: 0.22
+                });
+                const mesh = new THREE.Mesh(atomGeo, mat);
+                this.latticeGroup.add(mesh);
+
+                const node = {
+                  ix, iy, iz,
+                  mesh,
+                  mat,
+                  currentPos: new THREE.Vector3(),
+                  phaseX: Math.random() * Math.PI * 2,
+                  phaseY: Math.random() * Math.PI * 2,
+                  phaseZ: Math.random() * Math.PI * 2,
+                  freq: 7.5 + Math.random() * 3.0
+                };
+                this.nodes.push(node);
+                this.nodeMap.set(`${ix},${iy},${iz}`, node);
+              }
+            }
+          }
+
+          // Tạo các liên kết mảnh giữa các hạt lân cận trên mạng lập phương
+          this.bonds = [];
+          this.bondMat = new THREE.LineBasicMaterial({
+            color: 0x6366f1,
+            transparent: true,
+            opacity: 0.55
+          });
+
+          const dirs = [
+            [1, 0, 0],
+            [0, 1, 0],
+            [0, 0, 1]
+          ];
+
+          for (const node of this.nodes) {
+            for (const [dx, dy, dz] of dirs) {
+              const nx = node.ix + dx;
+              const ny = node.iy + dy;
+              const nz = node.iz + dz;
+              if (nx < this.gridN && ny < this.gridN && nz < this.gridN) {
+                const neighbor = this.nodeMap.get(`${nx},${ny},${nz}`);
+                const geo = new THREE.BufferGeometry().setFromPoints([
+                  new THREE.Vector3(),
+                  new THREE.Vector3()
+                ]);
+                const line = new THREE.Line(geo, this.bondMat);
+                this.latticeGroup.add(line);
+                this.bonds.push({ a: node, b: neighbor, geo });
+              }
+            }
+          }
+
+          // Khung bao tham chiếu kích thước chuẩn (T = 300K) để thấy rõ sự giãn nở nhiệt
+          this.refBox = createBoundsBox(
+            this.baseSpacing * (this.gridN - 1) + 0.55,
+            this.baseSpacing * (this.gridN - 1) + 0.55,
+            this.baseSpacing * (this.gridN - 1) + 0.55,
+            0x94a3b8,
+            0.35
+          );
+          this.rootGroup.add(this.refBox);
+        }
+
+        _updatePhysics(dt, elapsed, tempK, paused) {
+          // Chuẩn hóa nhiệt độ thể rắn [50 K .. 900 K]
+          const norm = Math.max(0, Math.min(1, (tempK - 50) / 850));
+
+          // Giãn nở nhiệt nhẹ của hằng số mạng quanh 300K
+          const deltaFrom300 = (tempK - 300) / 600; // khoảng [-0.42 .. +1.0]
+          const spacing = this.baseSpacing * (1 + deltaFrom300 * 0.14);
+
+          // Biên độ dao động quanh vị trí cân bằng nút mạng tăng theo nhiệt độ
+          const amplitude = 0.012 + Math.pow(norm, 1.35) * 0.135;
+
+          // Màu sắc hạt & liên kết theo nhiệt độ
+          const atomColor = new THREE.Color();
+          if (norm < 0.55) {
+            atomColor.setHSL(0.66 - norm * 0.18, 0.78, 0.45 + norm * 0.06);
+          } else {
+            const hotT = (norm - 0.55) / 0.45;
+            atomColor.setHSL(0.56 - hotT * 0.53, 0.85, 0.5);
+          }
+
+          this.bondMat.color.copy(atomColor);
+          this.bondMat.opacity = Math.max(0.28, 0.62 - norm * 0.25);
+
+          const halfSpan = (this.gridN - 1) * 0.5;
+
+          for (const node of this.nodes) {
+            node.mat.color.copy(atomColor);
+
+            // Vị trí cân bằng hiện tại của nút mạng
+            const eqX = (node.ix - halfSpan) * spacing;
+            const eqY = (node.iy - halfSpan) * spacing;
+            const eqZ = (node.iz - halfSpan) * spacing;
+
+            if (!paused) {
+              const t = elapsed * node.freq;
+              node.currentPos.set(
+                eqX + Math.sin(t + node.phaseX) * amplitude,
+                eqY + Math.cos(t * 1.11 + node.phaseY) * amplitude,
+                eqZ + Math.sin(t * 0.93 + node.phaseZ) * amplitude
+              );
+            } else {
+              node.currentPos.set(eqX, eqY, eqZ);
+            }
+
+            node.mesh.position.copy(node.currentPos);
+          }
+
+          // Cập nhật đầu mút các đoạn liên kết theo vị trí dao động tức thời của 2 hạt
+          for (const bond of this.bonds) {
+            const posAttr = bond.geo.getAttribute('position');
+            posAttr.setXYZ(0, bond.a.currentPos.x, bond.a.currentPos.y, bond.a.currentPos.z);
+            posAttr.setXYZ(1, bond.b.currentPos.x, bond.b.currentPos.y, bond.b.currentPos.z);
+            posAttr.needsUpdate = true;
+          }
+        }
+      }
+
+      // Khởi tạo 3 mô phỏng 3D
+      const gasSim = new GasSim3D('wrapGas');
+      const liquidSim = new LiquidSim3D('wrapLiquid');
+      const solidSim = new SolidSim3D('wrapSolid');
+
+      // Tham chiếu DOM điều khiển & hiển thị thông tin từng cột
+      const ui = {
+        gas: {
+          slider: document.getElementById('sliderGas'),
+          tempDisplay: document.getElementById('tempGasDisplay'),
+          badge: document.getElementById('badgeGas'),
+          effectBadge: document.getElementById('effectGasBadge'),
+          hud: document.getElementById('hudGasSpeed'),
+          descDynamic: document.getElementById('descGasDynamic')
+        },
+        liquid: {
+          slider: document.getElementById('sliderLiquid'),
+          tempDisplay: document.getElementById('tempLiquidDisplay'),
+          badge: document.getElementById('badgeLiquid'),
+          effectBadge: document.getElementById('effectLiquidBadge'),
+          hud: document.getElementById('hudLiquidMobility'),
+          descDynamic: document.getElementById('descLiquidDynamic')
+        },
+        solid: {
+          slider: document.getElementById('sliderSolid'),
+          tempDisplay: document.getElementById('tempSolidDisplay'),
+          badge: document.getElementById('badgeSolid'),
+          effectBadge: document.getElementById('effectSolidBadge'),
+          hud: document.getElementById('hudSolidLattice'),
+          descDynamic: document.getElementById('descSolidDynamic')
+        }
+      };
+
+      // Cập nhật giao diện số liệu & trạng thái khi kéo thanh nhiệt
+      function syncColumnUI(key) {
+        const T = state.temps[key];
+
+        if (key === 'gas') {
+          const norm = (T - 100) / 900;
+          ui.gas.tempDisplay.textContent = formatTemp(T);
+          ui.gas.slider.style.setProperty('--thumb-color', getThermalColorHex(norm));
+
+          // Tốc độ nhiệt mô phỏng minh họa (m/s)
+          const vApprox = Math.round(480 * Math.sqrt(T / 300));
+          ui.gas.hud.textContent = `v_tb ≈ ${vApprox} m/s`;
+
+          if (T < 220) {
+            ui.gas.badge.textContent = 'Khí lạnh';
+            ui.gas.effectBadge.textContent = 'Chuyển động chậm hơn, va chạm thưa';
+            ui.gas.descDynamic.innerHTML = '<strong>Khi hạ \(T\):</strong> Động năng giảm, phân tử bay chậm hơn, tần suất va chạm lên thành bình giảm.';
+          } else if (T <= 550) {
+            ui.gas.badge.textContent = T === 300 ? 'Chuẩn' : 'Khí ấm';
+            ui.gas.effectBadge.textContent = 'Chuyển động hỗn loạn nhanh';
+            ui.gas.descDynamic.innerHTML = '<strong>Khi tăng \(T\):</strong> Tốc độ trung bình \(v_{\\text{tb}} \\propto \\sqrt{T}\) tăng mạnh, tần suất va chạm vào thành bình và lực tác dụng tăng lên.';
+          } else {
+            ui.gas.badge.textContent = 'Nhiệt cao';
+            ui.gas.effectBadge.textContent = 'Bay vút rất nhanh, va chạm dày đặc';
+            ui.gas.descDynamic.innerHTML = '<strong>Ở nhiệt độ cao:</strong> Các phân tử chuyển động cực nhanh theo mọi hướng, va chạm liên tục làm tăng áp suất đáng kể nếu giữ nguyên thể tích.';
+          }
+        }
+
+        if (key === 'liquid') {
+          const norm = (T - 273) / 100;
+          ui.liquid.tempDisplay.textContent = formatTemp(T);
+          ui.liquid.slider.style.setProperty('--thumb-color', getThermalColorHex(norm));
+
+          const mobilityPct = Math.round(25 + norm * 75);
+          ui.liquid.hud.textContent = `Độ linh động: ${mobilityPct}%`;
+
+          if (T <= 283) {
+            ui.liquid.badge.textContent = 'Gần đông đặc';
+            ui.liquid.effectBadge.textContent = 'Trượt chậm, trật tự cục bộ rõ hơn';
+            ui.liquid.descDynamic.innerHTML = '<strong>Khi hạ \(T\) về gần \(0^\\circ\\text{C}\):</strong> Phân tử trượt chậm lại, các liên kết tạm thời bền hơn, thể tích co lại nhẹ.';
+          } else if (T < 358) {
+            ui.liquid.badge.textContent = T === 300 ? 'Chuẩn' : 'Lỏng ấm';
+            ui.liquid.effectBadge.textContent = 'Trượt linh hoạt vừa phải';
+            ui.liquid.descDynamic.innerHTML = '<strong>Khi tăng \(T\):</strong> Phân tử trượt qua nhau nhanh hơn, khoảng cách trung bình tăng nhẹ, các cụm liên kết tạm thời đứt và tái lập liên tục.';
+          } else {
+            ui.liquid.badge.textContent = 'Gần sôi';
+            ui.liquid.effectBadge.textContent = 'Khuếch tán mạnh, dễ thoát bề mặt';
+            ui.liquid.descDynamic.innerHTML = '<strong>Khi tăng \(T\) gần \(100^\\circ\\text{C}\):</strong> Chuyển động trượt rất mạnh, nhiều hạt đủ năng lượng thắng lực hút bề mặt để bứt ra.';
+          }
+        }
+
+        if (key === 'solid') {
+          const norm = (T - 50) / 850;
+          ui.solid.tempDisplay.textContent = formatTemp(T);
+          ui.solid.slider.style.setProperty('--thumb-color', getThermalColorHex(norm));
+
+          // Hằng số mạng minh họa (picomet)
+          const latticePm = Math.round(360 + ((T - 300) / 600) * 18);
+          ui.solid.hud.textContent = `Hằng số mạng: ${latticePm} pm`;
+
+          if (T < 180) {
+            ui.solid.badge.textContent = 'Rất lạnh';
+            ui.solid.effectBadge.textContent = 'Dao động biên độ rất nhỏ';
+            ui.solid.descDynamic.innerHTML = '<strong>Khi hạ \(T\):</strong> Biên độ dao động quanh nút mạng thu hẹp rõ rệt, mạng tinh thể ổn định và co nhẹ.';
+          } else if (T <= 550) {
+            ui.solid.badge.textContent = T === 300 ? 'Chuẩn' : 'Rắn ấm';
+            ui.solid.effectBadge.textContent = 'Dao động cân bằng ổn định';
+            ui.solid.descDynamic.innerHTML = '<strong>Khi tăng \(T\):</strong> Biên độ dao động nhiệt của các hạt quanh nút mạng tăng lên, khoảng cách cân bằng giữa các nút giãn nở nhẹ.';
+          } else {
+            ui.solid.badge.textContent = 'Nhiệt cao';
+            ui.solid.effectBadge.textContent = 'Dao động mạnh, mạng giãn nở rõ';
+            ui.solid.descDynamic.innerHTML = '<strong>Khi tăng \(T\) cao:</strong> Các hạt dao động biên độ lớn quanh nút mạng, mạng tinh thể giãn nở rõ rệt nhưng vẫn giữ trật tự đặc trưng của thể rắn.';
+          }
+        }
+
+        // Yêu cầu MathJax render lại các công thức mới cập nhật nếu có
+        if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+          window.MathJax.typesetPromise().catch(() => {});
+        }
+      }
+
+      // Gắn sự kiện kéo thanh trượt cho từng cột
+      ['gas', 'liquid', 'solid'].forEach((key) => {
+        const slider = ui[key].slider;
+        slider.addEventListener('input', (e) => {
+          state.temps[key] = Number(e.target.value);
+          syncColumnUI(key);
+        });
+        syncColumnUI(key);
+      });
+
+      // Nút Đặt lại nhiệt độ chuẩn
+      document.getElementById('btnResetTemp').addEventListener('click', () => {
+        ['gas', 'liquid', 'solid'].forEach((key) => {
+          state.temps[key] = state.defaults[key];
+          ui[key].slider.value = state.defaults[key];
+          syncColumnUI(key);
+        });
+      });
+
+      // Nút Tạm dừng / Tiếp tục
+      const btnPause = document.getElementById('btnTogglePause');
+      const iconPause = document.getElementById('iconPause');
+      const iconPlay = document.getElementById('iconPlay');
+      const labelPause = document.getElementById('labelPause');
+
+      btnPause.addEventListener('click', () => {
+        state.paused = !state.paused;
+        if (state.paused) {
+          iconPause.classList.add('hidden');
+          iconPlay.classList.remove('hidden');
+          labelPause.textContent = 'Tiếp tục';
+          btnPause.classList.remove('bg-slate-900', 'hover:bg-slate-800');
+          btnPause.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+        } else {
+          iconPause.classList.remove('hidden');
+          iconPlay.classList.add('hidden');
+          labelPause.textContent = 'Tạm dừng';
+          btnPause.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+          btnPause.classList.add('bg-slate-900', 'hover:bg-slate-800');
+        }
+      });
+
+      // Nút Bật / Tắt tự xoay góc nhìn
+      const btnAutoRotate = document.getElementById('btnToggleAutoRotate');
+      const labelAutoRotate = document.getElementById('labelAutoRotate');
+      btnAutoRotate.addEventListener('click', () => {
+        state.autoRotate = !state.autoRotate;
+        labelAutoRotate.textContent = state.autoRotate ? 'Tự xoay: Bật' : 'Tự xoay: Tắt';
+      });
+
+      // Nút Reset góc nhìn 3D
+      document.getElementById('btnResetCamera').addEventListener('click', () => {
+        gasSim.resetCamera();
+        liquidSim.resetCamera();
+        solidSim.resetCamera();
+      });
+
+      // Đáp ứng thay đổi kích thước màn hình / khung cửa sổ
+      window.addEventListener('resize', () => {
+        gasSim.resize();
+        liquidSim.resize();
+        solidSim.resize();
+      });
+
+      // Vòng lặp hoạt ảnh chính
+      let lastTime = performance.now();
+      let elapsed = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!state.paused) {
+          elapsed += dt;
+        }
+
+        gasSim.step(dt, elapsed, state.temps.gas, state.paused, state.autoRotate);
+        liquidSim.step(dt, elapsed, state.temps.liquid, state.paused, state.autoRotate);
+        solidSim.step(dt, elapsed, state.temps.solid, state.paused, state.autoRotate);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
