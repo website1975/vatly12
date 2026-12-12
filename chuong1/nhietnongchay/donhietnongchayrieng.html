@@ -23,7 +23,6 @@
     #canvas-container:active {
       cursor: grabbing;
     }
-    /* Custom scrollbar for table */
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -35,7 +34,6 @@
       background: #94a3b8;
       border-radius: 9999px;
     }
-    /* Floating HTML Labels over 3D scene */
     .callout-tag {
       position: absolute;
       transform: translate(-50%, -100%);
@@ -112,7 +110,6 @@
           <button id="btnHelp" title="Hướng dẫn thí nghiệm" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           </button>
-          <!-- VN Flag badge -->
           <div class="w-7 h-5 rounded bg-[#da251d] flex items-center justify-center shadow-sm ml-1" title="Tiếng Việt">
             <svg class="w-3.5 h-3.5 text-[#ffff00]" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
           </div>
@@ -127,12 +124,12 @@
         <!-- Dynamic 3D Callout Pins Container -->
         <div id="labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
 
-        <!-- Hint Pill bottom-left -->
+        <!-- Hint Pill top-left -->
         <div class="hidden sm:flex items-center gap-2 absolute top-3 left-3 bg-white/80 backdrop-blur-md px-3 py-1.5 rounded-full text-[11px] font-medium text-slate-600 border border-slate-200/80 shadow-sm pointer-events-none">
           <span>🖱️ Kéo chuột để xoay 3D • Cuộn để thu phóng</span>
         </div>
 
-        <!-- Right Floating Control Panel (Matches Image Layout) -->
+        <!-- Right Floating Control Panel -->
         <aside class="absolute top-3 right-3 w-[210px] sm:w-[235px] bg-white/90 backdrop-blur-md rounded-2xl p-3 shadow-xl border border-slate-200/90 flex flex-col gap-2.5 z-10 max-h-[calc(100%-24px)] overflow-y-auto">
           <button id="btnAddIce" class="w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2">
             <span>🧊</span>
@@ -147,6 +144,11 @@
           <button id="btnStir" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
             <span>⇄</span>
             <span>Khuấy đều</span>
+          </button>
+
+          <button id="btnXRay" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <span>🩻</span>
+            <span id="xrayBtnText">X-Ray bình: Tắt</span>
           </button>
 
           <button id="btnRecord" class="w-full py-2 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2">
@@ -184,7 +186,7 @@
             </div>
             <div class="border-b border-slate-200/80 pb-1">
               <div class="text-[11px] text-slate-500">Thời gian:</div>
-              <div id="readoutTime" class="font-bold text-slate-900 text-sm">τ = 120 s</div>
+              <div id="readoutTime" class="font-bold text-slate-900 text-sm">τ = 0 s</div>
             </div>
             <div class="border-b border-slate-200/80 pb-1">
               <div class="text-[11px] text-slate-500">Nhiệt độ:</div>
@@ -202,8 +204,8 @@
           <div class="bg-slate-100/90 px-3.5 py-1.5 border-b border-slate-200 flex items-center justify-between">
             <span class="font-bold text-slate-800 text-xs sm:text-sm">Bảng số liệu &amp; Đồ thị t - τ</span>
             <div class="flex items-center gap-2">
-              <span id="phaseBadge" class="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
-                Đang ở 0,0 °C
+              <span id="phaseBadge" class="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                Chưa cho đá vào bình
               </span>
               <button id="btnToggleCard" class="text-slate-500 hover:text-slate-800 font-bold text-sm px-1" title="Thu gọn / Mở rộng">✕</button>
             </div>
@@ -249,7 +251,7 @@
               <li><strong>1. Quan sát 3D sắc nét:</strong> Kéo chuột trái (hoặc chạm vuốt) để xoay quanh bàn thí nghiệm; cuộn chuột để phóng to cận cảnh các viên đá đang tan trong bình nhiệt lượng kế.</li>
               <li><strong>2. Cân &amp; cho đá vào bình:</strong> Điều chỉnh khối lượng nước đá <span class="font-semibold">m</span> trên cân điện tử (⑤), sau đó nhấn nút <span class="text-sky-700 font-semibold">Cho đá vào bình</span> để chuyển đá từ cốc vào bình nhiệt lượng kế (④).</li>
               <li><strong>3. Tiến hành đun &amp; khuấy:</strong> Thiết lập công suất <span class="font-semibold">P</span>, nhấn <span class="text-emerald-700 font-semibold">Bắt đầu đun</span> và bật <span class="text-blue-700 font-semibold">Khuấy đều</span> để phân bố nhiệt đồng đều.</li>
-              <li><strong>4. Phân tích đồ thị:</strong> Trong suốt giai đoạn nước đá nóng chảy, nhiệt độ giữ không đổi ở <span class="font-semibold">0,0 °C</span> (đoạn nằm ngang). Sau khi đá tan hết, nhiệt độ nước bắt đầu tăng tuyến tính.</li>
+              <li><strong>4. Chế độ X-Ray &amp; số liệu t:</strong> Bật <span class="text-indigo-700 font-semibold">X-Ray bình</span> để nhìn xuyên vỏ bình nhiệt lượng kế, theo dõi nước đá nóng chảy ở <span class="font-semibold">0,0 °C</span> và nước tăng nhiệt độ sau khi tan hết đến <span class="font-semibold">100,0 °C</span>.</li>
             </ul>
             <button id="btnGotIt" class="mt-4 w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition">
               Đã hiểu
@@ -270,18 +272,21 @@
     // 1. TRẠNG THÁI VẬT LÍ CỦA THÍ NGHIỆM (PHYSICS SIMULATION STATE)
     // =========================================================================
     const simState = {
-      massG: 25.0,          // Khối lượng nước đá (g)
-      powerW: 18.5,         // Công suất đun (W)
-      tau: 0,               // Thời gian hiện tại (s)
-      tempC: 0.0,           // Nhiệt độ hiện tại (°C)
-      iceInCalorimeter: false, // Đã đưa đá từ cốc trên cân vào bình nhiệt lượng kế chưa
-      transferProgress: 0,  // Tiến trình hoạt ảnh 3D chuyển đá (0 -> 1)
+      massG: 25.0,               // Khối lượng nước đá (g)
+      powerW: 18.5,              // Công suất đun (W)
+      tau: 0,                    // Thời gian hiện tại (s)
+      tempC: 0.0,                // Nhiệt độ hiện tại (°C)
+      iceInCalorimeter: false,   // Đã đưa đá từ cốc trên cân vào bình nhiệt lượng kế chưa
+      transferProgress: 0,       // Tiến trình hoạt ảnh 3D chuyển đá (0 -> 1)
       isTransferring: false,
-      isHeating: false,     // Trạng thái đang cấp điện đun
-      isStirring: false,    // Trạng thái que khuấy hoạt động
-      isRecording: true,    // Tự động ghi số liệu vào bảng
-      paused: false,        // Tạm dừng mô phỏng
-      meltedFraction: 0.0,  // Tỉ lệ đá đã tan (0 -> 1)
+      isHeating: false,          // Trạng thái đang cấp điện đun
+      isStirring: false,         // Trạng thái que khuấy hoạt động
+      isXRay: false,             // Chế độ nhìn xuyên vỏ bình nhiệt lượng kế
+      isRecording: true,         // Tự động ghi số liệu vào bảng
+      paused: false,             // Tạm dừng mô phỏng
+      meltedFraction: 0.0,       // Tỉ lệ đá đã tan (0 -> 1)
+      meltCompleteTau: null,     // Thời điểm đá vừa nóng chảy hoàn toàn (s)
+      measuredLambdaKJ: null,    // Giá trị nhiệt nóng chảy riêng chốt tại thời điểm tan hết
       stirAngle: 0,
       lastRecordTau: 0,
       history: []
@@ -292,765 +297,654 @@
     }
 
     // =========================================================================
-    // 2. KHỞI TẠO CẢNH 3D SẮC NÉT VỚI THREE.JS (HIGH-DPI PBR SCENE)
+    // 2. KHỞI TẠO CẢNH 3D SẮC NÉT (THREE.JS HIGH-DPI SCENE & LIGHTING)
     // =========================================================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdbe3ec);
-    scene.fog = new THREE.Fog(0xdbe3ec, 18, 42);
+    scene.background = new THREE.Color(0xdbe2ea);
+    scene.fog = new THREE.Fog(0xdbe2ea, 14, 30);
 
-    const camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 100);
-    const defaultCamPos = { theta: 0.02, phi: 1.18, radius: 13.8, targetY: 1.35 };
-    let camOrbit = { ...defaultCamPos };
+    const camera = new THREE.PerspectiveCamera(
+      36,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      100
+    );
+
+    const defaultCamSpherical = { radius: 9.2, theta: 0.04, phi: 1.24 };
+    const camTarget = new THREE.Vector3(0.3, 0.95, 0);
+    let camSpherical = { ...defaultCamSpherical };
 
     function updateCameraPosition() {
-      camera.position.x = camOrbit.radius * Math.sin(camOrbit.phi) * Math.sin(camOrbit.theta);
-      camera.position.y = camOrbit.targetY + camOrbit.radius * Math.cos(camOrbit.phi);
-      camera.position.z = camOrbit.radius * Math.sin(camOrbit.phi) * Math.cos(camOrbit.theta);
-      camera.lookAt(0, camOrbit.targetY, 0);
+      camera.position.x = camTarget.x + camSpherical.radius * Math.sin(camSpherical.phi) * Math.sin(camSpherical.theta);
+      camera.position.y = camTarget.y + camSpherical.radius * Math.cos(camSpherical.phi);
+      camera.position.z = camTarget.z + camSpherical.radius * Math.sin(camSpherical.phi) * Math.cos(camSpherical.theta);
+      camera.lookAt(camTarget);
     }
     updateCameraPosition();
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Sắc nét trên màn hình Retina/4K
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
-    // Hệ thống ánh sáng phòng thí nghiệm 3 điểm mềm mại
+    // Hệ thống ánh sáng phòng thí nghiệm chân thực
     const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.85);
-    hemiLight.position.set(0, 12, 0);
+    hemiLight.position.set(0, 10, 0);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
-    keyLight.position.set(5, 11, 7);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 2048;
-    keyLight.shadow.mapSize.height = 2048;
-    keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 30;
-    const d = 9;
-    keyLight.shadow.camera.left = -d;
-    keyLight.shadow.camera.right = d;
-    keyLight.shadow.camera.top = d;
-    keyLight.shadow.camera.bottom = -d;
-    keyLight.shadow.bias = -0.0005;
-    scene.add(keyLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+    dirLight.position.set(4.5, 8.5, 6.0);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 25;
+    const dShadow = 5.5;
+    dirLight.shadow.camera.left = -dShadow;
+    dirLight.shadow.camera.right = dShadow;
+    dirLight.shadow.camera.top = dShadow;
+    dirLight.shadow.camera.bottom = -dShadow;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
 
-    const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.45);
-    rimLight.position.set(-7, 6, -5);
+    const rimLight = new THREE.DirectionalLight(0xe0f2fe, 0.4);
+    rimLight.position.set(-5, 4, -4);
     scene.add(rimLight);
 
     // =========================================================================
-    // 3. TẠO TEXTURE ĐỘNG SẮC NÉT CHO MÀN HÌNH LCD & NHÃN THIẾT BỊ
+    // 3. TẠO TEXTURE ĐỘNG CHO MÀN HÌNH LCD & NHÃN THIẾT BỊ SẮC NÉT
     // =========================================================================
-    function createDynamicScreenTexture(width, height) {
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.anisotropy = 8;
-      return { canvas, ctx, texture };
+    function createDynamicLCD(width, height, drawFn) {
+      const cvs = document.createElement('canvas');
+      cvs.width = width;
+      cvs.height = height;
+      const ctx = cvs.getContext('2d');
+      const tex = new THREE.CanvasTexture(cvs);
+      tex.anisotropy = 8;
+      return {
+        canvas: cvs,
+        ctx,
+        texture: tex,
+        update: (data) => {
+          drawFn(ctx, width, height, data);
+          tex.needsUpdate = true;
+        }
+      };
     }
 
-    // Texture cho Cân điện tử (5)
-    const scaleLCD = createDynamicScreenTexture(512, 160);
-    function updateScaleLCD() {
-      const { ctx, canvas, texture } = scaleLCD;
-      ctx.fillStyle = '#c8d1c8';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#7c877c';
+    // Màn hình cân điện tử
+    const scaleLCD = createDynamicLCD(512, 160, (ctx, w, h, data) => {
+      ctx.fillStyle = '#c8d3cf';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#7c8b86';
       ctx.lineWidth = 8;
-      ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
-      ctx.fillStyle = '#111827';
-      ctx.font = 'bold 78px "Courier New", monospace';
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 84px "Courier New", monospace';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      const displayedWeight = (simState.iceInCalorimeter || simState.isTransferring) ? 0.0 : simState.massG;
-      ctx.fillText(`${displayedWeight.toFixed(2)} g`, canvas.width - 34, canvas.height / 2 + 4);
-      texture.needsUpdate = true;
-    }
+      ctx.fillText(`${data.mass.toFixed(2)} g`, w - 34, h / 2 + 4);
+    });
 
-    // Texture cho Oát kế (2)
-    const wattLCD = createDynamicScreenTexture(512, 260);
-    function updateWattLCD() {
-      const { ctx, canvas, texture } = wattLCD;
-      ctx.fillStyle = '#cfd8cf';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 8;
-      ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+    // Mặt trước biến thế nguồn
+    const psuFrontTex = createDynamicLCD(1024, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#f1f5f9';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      ctx.fillStyle = '#1e3a8a';
+      ctx.font = 'bold 28px Inter, Arial';
+      ctx.fillText('Engineering Physics Instrument', 55, 85);
+
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 58px "Courier New", monospace';
-      ctx.textAlign = 'left';
-      ctx.fillText(`P: ${simState.powerW.toFixed(1)} W`, 34, 88);
-      ctx.fillText(`t: ${Math.round(simState.tau)} s`, 34, 188);
-      texture.needsUpdate = true;
-    }
+      ctx.font = 'bold 34px Inter, Arial';
+      ctx.fillText('AC-DC POWER SUPPLY RXX - NBA', 440, 88);
 
-    // Texture cho Nhiệt kế điện tử (3)
-    const thermoLCD = createDynamicScreenTexture(256, 420);
-    function updateThermoLCD() {
-      const { ctx, canvas, texture } = thermoLCD;
-      ctx.fillStyle = '#d3dcd3';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 26px Inter, Arial';
+      ctx.fillText('DC', 58, 220);
+      ctx.fillText('AC', 58, 365);
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('+', 148, 175);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText('-', 242, 175);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 24px Inter, Arial';
+      ctx.fillText('ON', 375, 218);
+      ctx.fillText('OFF', 370, 355);
+
+      ctx.font = 'bold 26px Inter, Arial';
+      ctx.fillText('2V   3V   4V   6V   9V   12V', 580, 165);
+      ctx.fillText('U (V)', 735, 445);
+    });
+
+    // Màn hình Oát kế
+    const wattLCD = createDynamicLCD(512, 320, (ctx, w, h, data) => {
+      ctx.fillStyle = '#d3dcd8';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 64px "Courier New", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`P: ${data.power.toFixed(1)} W`, 28, 115);
+      ctx.fillText(`t: ${Math.round(data.tau)} s`, 28, 235);
+    });
+
+    // Màn hình nhiệt kế điện tử
+    const thermoLCD = createDynamicLCD(256, 512, (ctx, w, h, data) => {
+      ctx.fillStyle = '#d8e2dc';
+      ctx.fillRect(0, 0, w, h);
       ctx.strokeStyle = '#475569';
       ctx.lineWidth = 10;
-      ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+      ctx.strokeRect(4, 4, w - 8, h - 8);
 
-      // Xoay chữ dọc giống nhiệt kế thực tế trong hình
       ctx.save();
-      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.translate(w / 2, h / 2);
       ctx.rotate(-Math.PI / 2);
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 92px "Courier New", monospace';
+      ctx.font = 'bold 88px "Courier New", monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(`${simState.tempC.toFixed(1)}°`, 0, 0);
+      ctx.fillText(`${data.temp.toFixed(1)}°C`, 0, 0);
       ctx.restore();
-      texture.needsUpdate = true;
-    }
-
-    // Texture mặt trước Biến thế nguồn (1)
-    function createPowerSupplyFaceTexture() {
-      const { canvas, ctx, texture } = createDynamicScreenTexture(1024, 512);
-      ctx.fillStyle = '#eceff3';
-      ctx.fillRect(0, 0, 1024, 512);
-
-      // Header text
-      ctx.fillStyle = '#1e3a8a';
-      ctx.font = 'bold 24px Inter, sans-serif';
-      ctx.fillText('MXT - THIẾT BỊ THÍ NGHIỆM VẬT LÍ', 70, 68);
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 26px Inter, sans-serif';
-      ctx.fillText('AC-DC POWER SUPPLY  RXX - NBA', 530, 68);
-
-      ctx.fillStyle = '#475569';
-      ctx.font = '600 20px Inter, sans-serif';
-      ctx.fillText('DC 0-12V / 3A', 120, 115);
-      ctx.fillText('AC 0-12V / 3A', 120, 145);
-
-      // Labels DC / AC & + / -
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 26px Inter, sans-serif';
-      ctx.fillText('DC', 62, 265);
-      ctx.fillText('AC', 62, 365);
-      ctx.fillStyle = '#dc2626';
-      ctx.fillText('+', 168, 212);
-      ctx.fillStyle = '#2563eb';
-      ctx.fillText('−', 278, 212);
-
-      // ON / OFF labels
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 22px Inter, sans-serif';
-      ctx.fillText('ON', 415, 255);
-      ctx.fillText('OFF', 410, 355);
-
-      // Voltage Dial Scale (2, 3, 4, 6, 9, 12V)
-      const cx = 755, cy = 285, r = 128;
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, Math.PI * 0.75, Math.PI * 2.25);
-      ctx.stroke();
-
-      const marks = ['2', '3', '4', '6', '9', '12V'];
-      ctx.font = 'bold 24px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      marks.forEach((m, idx) => {
-        const ang = Math.PI * 0.78 + (idx / (marks.length - 1)) * (Math.PI * 1.44);
-        const tx = cx + Math.cos(ang) * (r + 32);
-        const ty = cy + Math.sin(ang) * (r + 32);
-        ctx.fillText(m, tx, ty + 8);
-      });
-      ctx.fillText('U (V)', cx, cy + 165);
-
-      texture.needsUpdate = true;
-      return texture;
-    }
-
-    // Texture mặt trước Oát kế (2)
-    function createWattFaceTexture() {
-      const { canvas, ctx, texture } = createDynamicScreenTexture(512, 512);
-      ctx.fillStyle = '#f1f5f9';
-      ctx.fillRect(0, 0, 512, 512);
-      ctx.fillStyle = '#1e3a8a';
-      ctx.font = 'bold 34px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Watt - Kế', 256, 68);
-      ctx.fillStyle = '#475569';
-      ctx.font = '600 20px Inter, sans-serif';
-      ctx.fillText('ĐO CÔNG SUẤT & THỜI GIAN', 256, 102);
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 20px Inter, sans-serif';
-      ctx.fillText('NGUỒN VÀO', 155, 385);
-      ctx.fillText('TẢI TIÊU THỤ', 355, 385);
-
-      texture.needsUpdate = true;
-      return texture;
-    }
+    });
 
     // =========================================================================
-    // 4. DỰNG CÁC MÔ HÌNH 3D CHI TIẾT TRÊN BÀN THÍ NGHIỆM
+    // 4. DỰNG BÀN THÍ NGHIỆM & CÁC THIẾT BỊ 3D CHI TIẾT
     // =========================================================================
     const labGroup = new THREE.Group();
     scene.add(labGroup);
 
-    // Mặt bàn thí nghiệm & Tường phòng Lab phía sau
-    const tableGeo = new THREE.BoxGeometry(24, 0.5, 11);
-    const tableMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.05 });
+    // Mặt bàn phòng thí nghiệm & tường phía sau
+    const tableGeo = new THREE.BoxGeometry(16, 0.4, 7.5);
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45, metalness: 0.05 });
     const tableMesh = new THREE.Mesh(tableGeo, tableMat);
-    tableMesh.position.set(0, -0.25, 0.5);
+    tableMesh.position.set(0, -0.2, 0);
     tableMesh.receiveShadow = true;
     labGroup.add(tableMesh);
 
-    const wallGeo = new THREE.PlaneGeometry(34, 14);
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xd1dae5, roughness: 0.9 });
+    const wallGeo = new THREE.PlaneGeometry(24, 10);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 });
     const wallMesh = new THREE.Mesh(wallGeo, wallMat);
-    wallMesh.position.set(0, 6.5, -4.5);
+    wallMesh.position.set(0, 4.5, -3.5);
     wallMesh.receiveShadow = true;
     labGroup.add(wallMesh);
 
-    // Tủ thí nghiệm mờ phía sau tạo chiều sâu
-    const cabinetMat = new THREE.MeshStandardMaterial({ color: 0xc2cdd9, roughness: 0.7 });
-    const cabinetLeft = new THREE.Mesh(new THREE.BoxGeometry(6, 3.2, 1.4), cabinetMat);
-    cabinetLeft.position.set(-5.5, 1.6, -3.7);
-    cabinetLeft.receiveShadow = true;
-    labGroup.add(cabinetLeft);
-
-    const cabinetRight = new THREE.Mesh(new THREE.BoxGeometry(6, 3.2, 1.4), cabinetMat);
-    cabinetRight.position.set(5.5, 1.6, -3.7);
-    cabinetRight.receiveShadow = true;
-    labGroup.add(cabinetRight);
-
     // -------------------------------------------------------------------------
-    // THIẾT BỊ ⑤: CÂN ĐIỆN TỬ & CỐC NƯỚC ĐÁ (Bên trái: x = -4.6)
+    // THIẾT BỊ (5): CÂN ĐIỆN TỬ & CỐC NƯỚC ĐÁ
     // -------------------------------------------------------------------------
     const scaleGroup = new THREE.Group();
-    scaleGroup.position.set(-4.6, 0, 0.8);
+    scaleGroup.position.set(-3.15, 0, 0.35);
     labGroup.add(scaleGroup);
 
-    // Đế cân màu trắng xám vát nghiêng
-    const scaleBase = new THREE.Mesh(
-      new THREE.BoxGeometry(2.3, 0.52, 2.7),
-      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.35, metalness: 0.1 })
-    );
-    scaleBase.position.y = 0.26;
-    scaleBase.castShadow = true;
-    scaleBase.receiveShadow = true;
-    scaleGroup.add(scaleBase);
+    const scaleBaseMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 });
+    const scaleBody = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.36, 1.95), scaleBaseMat);
+    scaleBody.position.y = 0.18;
+    scaleBody.castShadow = true;
+    scaleBody.receiveShadow = true;
+    scaleGroup.add(scaleBody);
 
-    // Mặt hiển thị nghiêng phía trước cân
-    const scaleFront = new THREE.Mesh(
-      new THREE.BoxGeometry(2.1, 0.36, 0.45),
-      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4 })
-    );
-    scaleFront.position.set(0, 0.22, 1.25);
-    scaleFront.rotation.x = -0.35;
-    scaleGroup.add(scaleFront);
+    const scaleSlope = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.24, 0.65), scaleBaseMat);
+    scaleSlope.position.set(0, 0.15, 0.88);
+    scaleSlope.rotation.x = 0.32;
+    scaleSlope.castShadow = true;
+    scaleGroup.add(scaleSlope);
 
-    const scaleScreenMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.35, 0.24),
+    const scaleDisplayMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.95, 0.3),
       new THREE.MeshBasicMaterial({ map: scaleLCD.texture })
     );
-    scaleScreenMesh.position.set(-0.1, 0.27, 1.46);
-    scaleScreenMesh.rotation.x = -0.35;
-    scaleGroup.add(scaleScreenMesh);
+    scaleDisplayMesh.position.set(0, 0.25, 1.15);
+    scaleDisplayMesh.rotation.x = -Math.PI / 2 + 0.32;
+    scaleGroup.add(scaleDisplayMesh);
 
-    // Đĩa cân inox sáng bóng
-    const scalePan = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.92, 0.92, 0.08, 48),
-      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.85 })
-    );
-    scalePan.position.set(0, 0.56, -0.15);
+    const panMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.85 });
+    const scalePan = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.66, 0.06, 48), panMat);
+    scalePan.position.set(0, 0.39, -0.15);
     scalePan.castShadow = true;
+    scalePan.receiveShadow = true;
     scaleGroup.add(scalePan);
 
-    // Cốc thủy tinh đựng nước đá trên cân
+    // Cốc thủy tinh chứa nước đá (nhóm riêng để di chuyển khi cho đá vào bình)
     const beakerAssembly = new THREE.Group();
     beakerAssembly.position.set(0, 0.62, -0.15);
     scaleGroup.add(beakerAssembly);
 
-    const beakerGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xe0f2fe,
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
       transparent: true,
       opacity: 0.38,
       roughness: 0.08,
       metalness: 0.05,
+      transmission: 0.65,
       side: THREE.DoubleSide
     });
-    const beakerMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.62, 0.56, 1.25, 36, 1, true),
-      beakerGlassMat
-    );
-    beakerMesh.position.set(0, 0.60, 0);
+    const beakerMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 0.78, 36, 1, true), glassMat);
+    beakerMesh.position.set(0, 0.19, 0);
+    beakerMesh.castShadow = true;
     beakerAssembly.add(beakerMesh);
 
-    const beakerBottom = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.56, 0.56, 0.05, 36),
-      beakerGlassMat
-    );
-    beakerBottom.position.set(0, 0.0, 0);
+    const beakerBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.03, 36), glassMat);
+    beakerBottom.position.set(0, -0.19, 0);
     beakerAssembly.add(beakerBottom);
 
-    // Các viên nước đá trong cốc trên cân (tỉ lệ kích thước theo khối lượng m)
-    const beakerIceGroup = new THREE.Group();
-    beakerIceGroup.position.set(0, 0.06, 0);
-    beakerAssembly.add(beakerIceGroup);
-
+    // Các viên đá trong cốc trên cân
     const iceMat = new THREE.MeshPhysicalMaterial({
-      color: 0xf0f9ff,
+      color: 0xe0f2fe,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.88,
       roughness: 0.15,
       metalness: 0.05
     });
-
-    const cubeCoords = [
-      [-0.2, 0.16, -0.12, 0.2], [0.22, 0.16, -0.1, -0.3], [0.0, 0.16, 0.22, 0.4],
-      [-0.18, 0.44, 0.12, 0.5], [0.18, 0.44, 0.08, -0.2], [-0.02, 0.46, -0.18, 0.15],
-      [-0.12, 0.72, -0.05, 0.35], [0.15, 0.72, 0.06, -0.4]
+    const beakerIceCubes = [];
+    const cubeOffsets = [
+      [-0.14, -0.06, 0.08, 0.2],
+      [0.12, -0.05, -0.07, -0.4],
+      [-0.02, -0.06, -0.14, 0.6],
+      [-0.1, 0.14, -0.04, 0.35],
+      [0.11, 0.14, 0.09, -0.25],
+      [0.0, 0.30, 0.01, 0.5]
     ];
-    cubeCoords.forEach(([x, y, z, rot]) => {
-      const c = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.3), iceMat);
-      c.position.set(x, y, z);
-      c.rotation.set(rot, rot * 1.3, rot * 0.7);
-      c.castShadow = true;
-      beakerIceGroup.add(c);
+    cubeOffsets.forEach(([x, y, z, rot]) => {
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.21), iceMat);
+      cube.position.set(x, y, z);
+      cube.rotation.set(rot, rot * 1.3, 0.2);
+      cube.castShadow = true;
+      beakerAssembly.add(cube);
+      beakerIceCubes.push(cube);
     });
 
     // -------------------------------------------------------------------------
-    // THIẾT BỊ ①: BIẾN THẾ NGUỒN AC-DC (Giữa-trái: x = -1.35)
+    // THIẾT BỊ (1): BIẾN THẾ NGUỒN (AC-DC POWER SUPPLY)
     // -------------------------------------------------------------------------
     const psuGroup = new THREE.Group();
-    psuGroup.position.set(-1.35, 0, -0.1);
+    psuGroup.position.set(-0.78, 0, -0.1);
     labGroup.add(psuGroup);
 
-    const psuFaceTex = createPowerSupplyFaceTexture();
-    const psuBodyMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.4, metalness: 0.15 });
-    const psuFrontMat = new THREE.MeshStandardMaterial({ map: psuFaceTex, roughness: 0.35 });
+    const psuCaseMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.4, metalness: 0.25 });
+    const psuBody = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.38, 1.45), psuCaseMat);
+    psuBody.position.y = 0.69;
+    psuBody.castShadow = true;
+    psuBody.receiveShadow = true;
+    psuGroup.add(psuBody);
 
-    const psuBox = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 1.85, 2.2),
-      [psuBodyMat, psuBodyMat, psuBodyMat, psuBodyMat, psuFrontMat, psuBodyMat]
+    const psuFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.18, 1.3),
+      new THREE.MeshBasicMaterial({ map: psuFrontTex.texture })
     );
-    psuBox.position.y = 0.925;
-    psuBox.castShadow = true;
-    psuBox.receiveShadow = true;
-    psuGroup.add(psuBox);
+    psuFace.position.set(0, 0.69, 0.728);
+    psuGroup.add(psuFace);
+    psuFrontTex.update();
 
-    // Tay xách phía trên nguồn
-    const handleGroup = new THREE.Group();
-    handleGroup.position.set(0, 1.85, 0);
-    const barTop = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.22), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4 }));
-    barTop.position.y = 0.28;
-    const postL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.2), new THREE.MeshStandardMaterial({ color: 0x64748b }));
-    postL.position.set(-0.65, 0.14, 0);
-    const postR = postL.clone();
-    postR.position.x = 0.65;
-    handleGroup.add(barTop, postL, postR);
-    psuGroup.add(handleGroup);
+    const handleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
+    const handleTop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.14), handleMat);
+    handleTop.position.set(0, 1.54, 0);
+    handleTop.castShadow = true;
+    psuGroup.add(handleTop);
+    [-0.44, 0.44].forEach(hx => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.18, 0.14), handleMat);
+      leg.position.set(hx, 1.45, 0);
+      psuGroup.add(leg);
+    });
 
-    // Nút ON (đỏ) / OFF (xanh dương)
+    const knobMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.18, 32), handleMat);
+    knobMesh.rotation.x = Math.PI / 2;
+    knobMesh.position.set(0.55, 0.58, 0.8);
+    knobMesh.castShadow = true;
+    psuGroup.add(knobMesh);
+
+    const knobPointer = new THREE.Mesh(
+      new THREE.BoxGeometry(0.03, 0.18, 0.04),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    knobPointer.position.set(0, 0.08, 0.09);
+    knobMesh.add(knobPointer);
+
     const btnOnMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.11, 0.14, 24),
-      new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 })
+      new THREE.CylinderGeometry(0.075, 0.075, 0.08, 24),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.3 })
     );
     btnOnMesh.rotation.x = Math.PI / 2;
-    btnOnMesh.position.set(-0.08, 0.95, 1.12);
+    btnOnMesh.position.set(-0.15, 0.82, 0.75);
     psuGroup.add(btnOnMesh);
 
     const btnOffMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.11, 0.14, 24),
-      new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3 })
+      new THREE.CylinderGeometry(0.075, 0.075, 0.08, 24),
+      new THREE.MeshStandardMaterial({ color: 0x2563eb })
     );
     btnOffMesh.rotation.x = Math.PI / 2;
-    btnOffMesh.position.set(-0.08, 0.58, 1.12);
+    btnOffMesh.position.set(-0.15, 0.48, 0.75);
     psuGroup.add(btnOffMesh);
 
-    // Núm xoay chọn điện áp U
-    const knobMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.32, 0.36, 0.28, 32),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 })
-    );
-    knobMesh.rotation.x = Math.PI / 2;
-    knobMesh.position.set(0.76, 0.82, 1.16);
-    const knobPointer = new THREE.Mesh(
-      new THREE.BoxGeometry(0.05, 0.28, 0.06),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
-    );
-    knobPointer.position.set(0, 0.12, 0.14);
-    knobMesh.add(knobPointer);
-    psuGroup.add(knobMesh);
-
-    // Chốt cắm DC (+) đỏ và (-) xanh trên nguồn
-    function createTerminal(colorHex, x, y, z) {
-      const term = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.09, 0.09, 0.24, 20),
-        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3 })
+    function createJack(colorHex, x, y, z, parent) {
+      const jack = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 0.12, 20),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.3 })
       );
-      term.rotation.x = Math.PI / 2;
-      term.position.set(x, y, z);
-      return term;
+      jack.rotation.x = Math.PI / 2;
+      jack.position.set(x, y, z);
+      parent.add(jack);
+      return jack;
     }
-    const psuRedTerm = createTerminal(0xdc2626, -1.06, 0.9, 1.16);
-    const psuBlueTerm = createTerminal(0x2563eb, -0.72, 0.9, 1.16);
-    const psuBlack1 = createTerminal(0x1e293b, -1.06, 0.52, 1.16);
-    const psuBlack2 = createTerminal(0x1e293b, -0.72, 0.52, 1.16);
-    psuGroup.add(psuRedTerm, psuBlueTerm, psuBlack1, psuBlack2);
+    createJack(0xdc2626, -0.78, 0.76, 0.76, psuGroup);
+    createJack(0x2563eb, -0.54, 0.76, 0.76, psuGroup);
+    createJack(0x111827, -0.78, 0.42, 0.76, psuGroup);
+    createJack(0x111827, -0.54, 0.42, 0.76, psuGroup);
 
     // -------------------------------------------------------------------------
-    // THIẾT BỊ ②: OÁT KẾ ĐIỆN TỬ (Giữa-phải: x = 1.45)
+    // THIẾT BỊ (2): OÁT KẾ ĐIỆN TỬ (WATTMETER)
     // -------------------------------------------------------------------------
     const wattGroup = new THREE.Group();
-    wattGroup.position.set(1.45, 0, 0.05);
+    wattGroup.position.set(1.08, 0, 0.05);
     labGroup.add(wattGroup);
 
-    const wattFaceTex = createWattFaceTexture();
-    const wattMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
-    const wattFrontMat = new THREE.MeshStandardMaterial({ map: wattFaceTex, roughness: 0.35 });
-
-    const wattBox = new THREE.Mesh(
-      new THREE.BoxGeometry(1.75, 1.55, 1.4),
-      [wattMat, wattMat, wattMat, wattMat, wattFrontMat, wattMat]
+    const wattBody = new THREE.Mesh(
+      new THREE.BoxGeometry(1.12, 1.15, 0.85),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
     );
-    wattBox.position.y = 0.775;
-    wattBox.castShadow = true;
-    wattBox.receiveShadow = true;
-    wattGroup.add(wattBox);
+    wattBody.position.y = 0.575;
+    wattBody.castShadow = true;
+    wattBody.receiveShadow = true;
+    wattGroup.add(wattBody);
 
-    // Màn hình LCD của Oát kế
     const wattScreenMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.18, 0.62),
+      new THREE.PlaneGeometry(0.84, 0.52),
       new THREE.MeshBasicMaterial({ map: wattLCD.texture })
     );
-    wattScreenMesh.position.set(0, 0.88, 0.705);
+    wattScreenMesh.position.set(0, 0.68, 0.428);
     wattGroup.add(wattScreenMesh);
 
-    // 4 chốt cắm phía dưới Oát kế
-    const wattInRed = createTerminal(0xdc2626, -0.52, 0.24, 0.76);
-    const wattInBlue = createTerminal(0x2563eb, -0.22, 0.24, 0.76);
-    const wattOutRed = createTerminal(0xdc2626, 0.22, 0.24, 0.76);
-    const wattOutBlack = createTerminal(0x1e293b, 0.52, 0.24, 0.76);
-    wattGroup.add(wattInRed, wattInBlue, wattOutRed, wattOutBlack);
+    createJack(0xdc2626, -0.34, 0.18, 0.45, wattGroup);
+    createJack(0x2563eb, -0.14, 0.18, 0.45, wattGroup);
+    createJack(0xdc2626, 0.14, 0.18, 0.45, wattGroup);
+    createJack(0x111827, 0.34, 0.18, 0.45, wattGroup);
 
     // -------------------------------------------------------------------------
-    // THIẾT BỊ ④: BÌNH NHIỆT LƯỢNG KẾ & DÂY ĐỐT + ③ NHIỆT KẾ ĐIỆN TỬ (x = 4.1)
+    // THIẾT BỊ (4) & (3): BÌNH NHIỆT LƯỢNG KẾ & NHIỆT KẾ ĐIỆN TỬ
     // -------------------------------------------------------------------------
     const calGroup = new THREE.Group();
-    calGroup.position.set(4.1, 0, 0.25);
+    calGroup.position.set(2.58, 0, 0.1);
     labGroup.add(calGroup);
 
-    const yellowPlasticMat = new THREE.MeshStandardMaterial({
-      color: 0xfde047,
-      roughness: 0.38,
-      metalness: 0.05
-    });
-
-    // Đế vàng dưới bình nhiệt lượng kế
-    const calBase = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.18, 0.24, 48), yellowPlasticMat);
-    calBase.position.y = 0.12;
-    calBase.castShadow = true;
-    calGroup.add(calBase);
-
-    // Thành thủy tinh trong suốt của bình nhiệt lượng kế
-    const calGlass = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.06, 1.06, 2.05, 48, 1, true),
-      new THREE.MeshPhysicalMaterial({
-        color: 0xf8fafc,
-        transparent: true,
-        opacity: 0.32,
-        roughness: 0.06,
-        side: THREE.DoubleSide
-      })
+    const calShellMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.35, metalness: 0.08 });
+    const calOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.76, 0.76, 1.72, 48, 1, true),
+      calShellMat
     );
-    calGlass.position.y = 1.25;
-    calGroup.add(calGlass);
+    calOuter.position.y = 0.86;
+    calOuter.castShadow = true;
+    calGroup.add(calOuter);
 
-    // Nước lỏng bên trong bình nhiệt lượng kế (dâng lên khi đá tan)
-    const waterMat = new THREE.MeshPhysicalMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.36,
-      roughness: 0.1
-    });
-    const waterMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.01, 1.01, 1.0, 40), waterMat);
-    waterMesh.position.y = 0.75;
-    calGroup.add(waterMesh);
+    const calBaseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.14, 48), calShellMat);
+    calBaseRing.position.y = 0.07;
+    calBaseRing.castShadow = true;
+    calGroup.add(calBaseRing);
 
-    // Dây điện trở xoắn lò xo bên trong bình (phát sáng cam đỏ khi đun)
-    const coilCurvePoints = [];
-    const turns = 7;
-    for (let i = 0; i <= 140; i++) {
-      const t = i / 140;
-      const angle = t * Math.PI * 2 * turns;
-      const r = 0.24;
-      coilCurvePoints.push(new THREE.Vector3(Math.cos(angle) * r, 0.55 + t * 0.95, Math.sin(angle) * r));
-    }
-    const coilGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coilCurvePoints), 140, 0.028, 10, false);
-    const coilMat = new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      emissive: 0x000000,
-      roughness: 0.25,
-      metalness: 0.85
-    });
-    const coilMesh = new THREE.Mesh(coilGeo, coilMat);
-    calGroup.add(coilMesh);
-
-    // Hai thanh dẫn điện thẳng đứng nối dây đốt lên nắp bình
-    const rodMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.25 });
-    const rod1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.75, 12), rodMat);
-    rod1.position.set(-0.24, 1.4, 0);
-    const rod2 = rod1.clone();
-    rod2.position.set(0.24, 1.4, 0);
-    calGroup.add(rod1, rod2);
-
-    // Các viên nước đá bên trong bình nhiệt lượng kế (thu nhỏ dần khi tan)
-    const calIceGroup = new THREE.Group();
-    calGroup.add(calIceGroup);
-    const calIceCubes = [];
-    const calIcePos = [
-      [-0.55, 0.48, 0.35], [0.55, 0.48, 0.32], [-0.48, 0.48, -0.45],
-      [0.48, 0.48, -0.42], [0.0, 0.48, 0.58], [-0.52, 0.95, 0.15],
-      [0.52, 0.98, -0.1], [0.1, 1.05, -0.52]
-    ];
-    calIcePos.forEach(([x, y, z], i) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.34), iceMat);
-      m.position.set(x, y, z);
-      m.rotation.set(i * 0.4, i * 0.7, i * 0.2);
-      calIceGroup.add(m);
-      calIceCubes.push({ mesh: m, baseY: y });
-    });
-
-    // Nắp bình nhiệt lượng kế màu vàng
-    const calLid = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.14, 0.24, 48), yellowPlasticMat);
-    calLid.position.y = 2.35;
+    const calLid = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.14, 48), calShellMat);
+    calLid.position.y = 1.72;
     calLid.castShadow = true;
     calGroup.add(calLid);
 
-    // Chốt cắm trên nắp bình nhiệt lượng kế
-    const calRedPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.07, 0.07, 0.28, 16),
-      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
-    );
-    calRedPost.position.set(-0.55, 2.58, 0.15);
-    const calBlackPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.07, 0.07, 0.28, 16),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b })
-    );
-    calBlackPost.position.set(-0.28, 2.58, 0.35);
-    calGroup.add(calRedPost, calBlackPost);
+    const calGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 1.5, 48, 1, true), glassMat);
+    calGlass.position.y = 0.88;
+    calGroup.add(calGlass);
 
-    // Que khuấy cơ học xuyên qua nắp bình
+    // Khối nước bên trong bình nhiệt lượng kế
+    const waterMat = new THREE.MeshPhysicalMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.42,
+      roughness: 0.1,
+      metalness: 0.05
+    });
+    const waterMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.85, 36), waterMat);
+    waterMesh.position.y = 0.56;
+    calGroup.add(waterMesh);
+
+    // Dây điện trở đun xoắn lò xo bên trong bình
+    const coilGroup = new THREE.Group();
+    coilGroup.position.set(0, 0.72, 0);
+    calGroup.add(coilGroup);
+
+    const coilMat = new THREE.MeshStandardMaterial({
+      color: 0x94a3b8,
+      emissive: 0xff3b00,
+      emissiveIntensity: 0.0,
+      roughness: 0.25,
+      metalness: 0.85
+    });
+
+    const coilPoints = [];
+    for (let i = 0; i <= 120; i++) {
+      const t = i / 120;
+      const angle = t * Math.PI * 10;
+      coilPoints.push(new THREE.Vector3(
+        Math.cos(angle) * 0.16,
+        (t - 0.5) * 0.68,
+        Math.sin(angle) * 0.16
+      ));
+    }
+    const coilCurve = new THREE.CatmullRomCurve3(coilPoints);
+    const coilMesh = new THREE.Mesh(new THREE.TubeGeometry(coilCurve, 120, 0.022, 12, false), coilMat);
+    coilGroup.add(coilMesh);
+
+    // Các viên đá bên trong bình nhiệt lượng kế (ẩn lúc đầu cho đến khi người dùng bấm "Cho đá vào bình")
+    const calIceCubes = [];
+    const calIceData = [
+      [-0.36, 0.28, 0.22, 0.3],
+      [0.34, 0.30, 0.25, -0.4],
+      [-0.25, 0.28, -0.32, 0.7],
+      [0.28, 0.30, -0.28, 0.2],
+      [-0.32, 0.75, 0.18, -0.5],
+      [0.32, 0.78, 0.15, 0.4]
+    ];
+    calIceData.forEach(([x, y, z, r]) => {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.23), iceMat);
+      c.position.set(x, y, z);
+      c.rotation.set(r, r * 1.4, 0.2);
+      c.visible = false;
+      calGroup.add(c);
+      calIceCubes.push({ mesh: c, baseY: y });
+    });
+
+    // Que khuấy cơ học
     const stirrerGroup = new THREE.Group();
-    stirrerGroup.position.set(0.05, 0, -0.25);
-    const stirShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 2.4, 12), rodMat);
-    stirShaft.position.y = 1.65;
-    const stirRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.02, 10, 28), rodMat);
-    stirRing.rotation.x = Math.PI / 2;
-    stirRing.position.y = 0.55;
-    const stirHandle = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.07, 0.07, 0.24, 16),
-      new THREE.MeshStandardMaterial({ color: 0x334155 })
-    );
-    stirHandle.position.y = 2.85;
-    stirrerGroup.add(stirShaft, stirRing, stirHandle);
+    stirrerGroup.position.set(-0.18, 0, 0.12);
     calGroup.add(stirrerGroup);
 
+    const rodMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.8 });
+    const stirrerRod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.85, 16), rodMat);
+    stirrerRod.position.y = 1.05;
+    stirrerGroup.add(stirrerRod);
+
+    const stirrerRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.018, 12, 32), rodMat);
+    stirrerRing.rotation.x = Math.PI / 2;
+    stirrerRing.position.y = 0.32;
+    stirrerGroup.add(stirrerRing);
+
+    // Cọc cắm điện trên nắp bình
+    const calRedPost = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.04, 0.18, 16),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+    );
+    calRedPost.position.set(-0.34, 1.85, -0.1);
+    calGroup.add(calRedPost);
+
+    const calBlackPost = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.04, 0.18, 16),
+      new THREE.MeshStandardMaterial({ color: 0x111827 })
+    );
+    calBlackPost.position.set(-0.16, 1.85, -0.18);
+    calGroup.add(calBlackPost);
+
     // -------------------------------------------------------------------------
-    // THIẾT BỊ ③: NHIỆT KẾ ĐIỆN TỬ CẮM TRÊN NẮP BÌNH
+    // THIẾT BỊ (3): NHIỆT KẾ ĐIỆN TỬ CẮM TRÊN NẮP BÌNH
     // -------------------------------------------------------------------------
     const thermoGroup = new THREE.Group();
-    thermoGroup.position.set(0.42, 2.42, 0.12);
-    thermoGroup.rotation.z = -0.14;
+    thermoGroup.position.set(0.26, 1.78, 0.05);
+    thermoGroup.rotation.z = -0.12;
     calGroup.add(thermoGroup);
 
-    // Đầu dò kim loại cắm sâu vào nước
     const probeMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.032, 0.028, 1.75, 16),
-      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.15 })
+      new THREE.CylinderGeometry(0.022, 0.018, 1.35, 16),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.2, metalness: 0.9 })
     );
-    probeMesh.position.y = -0.65;
+    probeMesh.position.y = -0.45;
     thermoGroup.add(probeMesh);
 
-    // Thân nhựa đen nhiệt kế điện tử
-    const thermoBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 1.15, 0.22),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 })
+    const thermoHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.68, 0.12),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
     );
-    thermoBody.position.y = 0.72;
-    thermoBody.castShadow = true;
-    thermoGroup.add(thermoBody);
+    thermoHead.position.y = 0.52;
+    thermoHead.castShadow = true;
+    thermoGroup.add(thermoHead);
 
-    // Màn hình LCD của nhiệt kế điện tử
     const thermoScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.32, 0.56),
+      new THREE.PlaneGeometry(0.2, 0.42),
       new THREE.MeshBasicMaterial({ map: thermoLCD.texture })
     );
-    thermoScreen.position.set(0, 0.74, 0.115);
+    thermoScreen.position.set(0, 0.54, 0.063);
     thermoGroup.add(thermoScreen);
 
-    // =========================================================================
-    // 5. DÂY DẪN ĐIỆN CONG MỀM MẠI NỐI CÁC THIẾT BỊ (3D TUBES)
-    // =========================================================================
-    function createCable(points, colorHex) {
-      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(p[0], p[1], p[2])));
-      const geo = new THREE.TubeGeometry(curve, 64, 0.042, 12, false);
-      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.42, metalness: 0.08 });
+    // -------------------------------------------------------------------------
+    // HỆ THỐNG DÂY DẪN ĐIỆN 3D UỐN CONG MỀM MẠI (TUBE GEOMETRY)
+    // -------------------------------------------------------------------------
+    function createCable(pointsArr, colorHex) {
+      const vecs = pointsArr.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(vecs);
+      const geo = new THREE.TubeGeometry(curve, 64, 0.026, 12, false);
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, metalness: 0.1 });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = true;
       labGroup.add(mesh);
     }
 
-    // Dây đỏ: Nguồn (+) -> Oát kế vào (+)
     createCable([
-      [-2.41, 0.90, 1.08],
-      [-2.20, 0.12, 1.75],
-      [-0.45, 0.05, 1.95],
-      [0.75, 0.10, 1.35],
-      [0.93, 0.24, 0.82]
+      [-1.56, 0.76, 0.68],
+      [-1.35, 0.22, 1.15],
+      [-0.25, 0.04, 1.35],
+      [0.58, 0.08, 0.95],
+      [0.74, 0.18, 0.52]
     ], 0xdc2626);
 
-    // Dây xanh dương: Nguồn (-) -> Oát kế vào (-)
     createCable([
-      [-2.07, 0.90, 1.08],
-      [-1.80, 0.08, 1.92],
-      [-0.15, 0.04, 2.12],
-      [1.05, 0.08, 1.48],
-      [1.23, 0.24, 0.82]
+      [-1.32, 0.76, 0.68],
+      [-1.05, 0.18, 1.25],
+      [0.05, 0.03, 1.48],
+      [0.82, 0.08, 1.02],
+      [0.94, 0.18, 0.52]
     ], 0x2563eb);
 
-    // Dây đỏ: Oát kế ra -> Bình nhiệt lượng kế
     createCable([
-      [1.67, 0.24, 0.82],
-      [2.25, 0.06, 1.38],
-      [2.85, 0.85, 1.15],
-      [3.25, 2.35, 0.65],
-      [3.55, 2.66, 0.40]
+      [1.22, 0.18, 0.52],
+      [1.48, 0.05, 0.85],
+      [1.75, 0.75, 0.45],
+      [1.92, 1.85, 0.15],
+      [2.24, 1.88, 0.0]
     ], 0xdc2626);
 
-    // Dây xanh/đen: Oát kế ra -> Bình nhiệt lượng kế
     createCable([
-      [1.97, 0.24, 0.82],
-      [2.50, 0.05, 1.52],
-      [3.12, 1.05, 1.28],
-      [3.55, 2.50, 0.85],
-      [3.82, 2.66, 0.60]
+      [1.42, 0.18, 0.52],
+      [1.68, 0.05, 0.72],
+      [1.88, 0.95, 0.22],
+      [2.08, 1.98, -0.05],
+      [2.42, 1.88, -0.08]
     ], 0x2563eb);
 
     // =========================================================================
-    // 6. NHÃN CHÚ THÍCH 3D CHIẾU LÊN MÀN HÌNH (1, 2, 3, 4, 5 & NƯỚC ĐÁ)
+    // 5. NHÃN CHÚ THÍCH 3D NỔI (CALLOUT PINS ĐỒNG BỘ THEO GÓC QUAY CAMERA)
     // =========================================================================
     const labelsLayer = document.getElementById('labels-layer');
-    const calloutDefinitions = [
-      { id: 'c1', num: '1', text: 'Biến thế nguồn', anchor: new THREE.Vector3(-1.35, 2.25, 0), offsetY: -36 },
-      { id: 'c2', num: '2', text: 'Oát kế', anchor: new THREE.Vector3(1.45, 1.65, 0.1), offsetY: -34 },
-      { id: 'c3', num: '3', text: 'Nhiệt kế điện tử', anchor: new THREE.Vector3(4.58, 3.45, 0.35), offsetX: -115, offsetY: -10 },
-      { id: 'c4', num: '4', text: 'Bình nhiệt lượng kế', anchor: new THREE.Vector3(4.1, 0.12, 1.35), offsetY: 42 },
-      { id: 'c5', num: '5', text: 'Cân điện tử', anchor: new THREE.Vector3(-5.7, 0.55, 1.1), offsetX: -48, offsetY: -22 },
-      { id: 'cIce', num: null, text: 'Nước đá', anchor: new THREE.Vector3(-4.6, 1.85, 0.65), offsetX: -35, offsetY: -36 }
+    const calloutDefs = [
+      { id: 'c1', num: '1', text: 'Biến thế nguồn', anchor: new THREE.Vector3(-0.78, 1.56, 0), offsetX: 0, offsetY: -36 },
+      { id: 'c2', num: '2', text: 'Oát kế', anchor: new THREE.Vector3(1.08, 1.16, 0.05), offsetX: 0, offsetY: -34 },
+      { id: 'c3', num: '3', text: 'Nhiệt kế điện tử', anchor: new THREE.Vector3(2.92, 2.38, 0.15), offsetX: -55, offsetY: -30 },
+      { id: 'c4', num: '4', text: 'Bình nhiệt lượng kế', anchor: new THREE.Vector3(2.58, 0.15, 0.85), offsetX: 15, offsetY: 42 },
+      { id: 'c5', num: '5', text: 'Cân điện tử', anchor: new THREE.Vector3(-3.85, 0.35, 0.55), offsetX: -48, offsetY: -32 },
+      { id: 'cIce', num: '', text: 'Nước đá', anchor: new THREE.Vector3(-3.15, 1.25, 0.2), offsetX: -25, offsetY: -32 }
     ];
 
-    calloutDefinitions.forEach(item => {
+    calloutDefs.forEach(def => {
+      const line = document.createElement('div');
+      line.className = 'callout-line';
+      labelsLayer.appendChild(line);
+
       const tag = document.createElement('div');
       tag.className = 'callout-tag';
-      tag.innerHTML = item.num
-        ? `<span class="callout-num">${item.num}</span><span>${item.text}</span>`
-        : `<span>${item.text}</span>`;
+      tag.innerHTML = def.num
+        ? `<span class="callout-num">${def.num}</span><span>${def.text}</span>`
+        : `<span>${def.text}</span>`;
       labelsLayer.appendChild(tag);
-      item.el = tag;
+
+      def.elTag = tag;
+      def.elLine = line;
     });
 
-    function updateCalloutPositions() {
+    function updateCallouts() {
       const w = container.clientWidth;
       const h = container.clientHeight;
-      calloutDefinitions.forEach(item => {
-        const pos = item.anchor.clone().project(camera);
-        if (pos.z > 1) {
-          item.el.style.opacity = '0';
+      calloutDefs.forEach(def => {
+        if (def.id === 'cIce' && (simState.iceInCalorimeter || simState.isTransferring)) {
+          def.elTag.style.display = 'none';
+          def.elLine.style.display = 'none';
           return;
         }
-        item.el.style.opacity = '1';
-        const sx = (pos.x * 0.5 + 0.5) * w + (item.offsetX || 0);
-        const sy = (-pos.y * 0.5 + 0.5) * h + (item.offsetY || 0);
-        item.el.style.left = `${sx}px`;
-        item.el.style.top = `${sy}px`;
+        const projected = def.anchor.clone().project(camera);
+        if (projected.z > 1) {
+          def.elTag.style.display = 'none';
+          def.elLine.style.display = 'none';
+          return;
+        }
+        def.elTag.style.display = 'flex';
+        def.elLine.style.display = 'block';
+
+        const sx = (projected.x * 0.5 + 0.5) * w;
+        const sy = (-projected.y * 0.5 + 0.5) * h;
+
+        const tx = sx + def.offsetX;
+        const ty = sy + def.offsetY;
+
+        def.elTag.style.left = `${tx}px`;
+        def.elTag.style.top = `${ty}px`;
+
+        const dx = sx - tx;
+        const dy = sy - (ty - 12);
+        const len = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx) - Math.PI / 2;
+
+        def.elLine.style.left = `${tx}px`;
+        def.elLine.style.top = `${ty - 12}px`;
+        def.elLine.style.height = `${Math.max(0, len)}px`;
+        def.elLine.style.transform = `rotate(${angle}rad)`;
       });
     }
 
     // =========================================================================
-    // 7. ĐIỀU KHIỂN XOAY / THU PHÓNG CAMERA 3D BẰNG CHUỘT & CẢM ỨNG
-    // =========================================================================
-    let isDragging = false;
-    let prevPointer = { x: 0, y: 0 };
-
-    container.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      prevPointer = { x: e.clientX, y: e.clientY };
-    });
-
-    window.addEventListener('mouseup', () => {
-      isDragging = false;
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - prevPointer.x;
-      const dy = e.clientY - prevPointer.y;
-      prevPointer = { x: e.clientX, y: e.clientY };
-
-      camOrbit.theta -= dx * 0.0065;
-      camOrbit.phi = Math.max(0.35, Math.min(1.42, camOrbit.phi - dy * 0.0055));
-      updateCameraPosition();
-    });
-
-    container.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      camOrbit.radius = Math.max(7.2, Math.min(20.5, camOrbit.radius + e.deltaY * 0.008));
-      updateCameraPosition();
-    }, { passive: false });
-
-    // Touch support
-    container.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) {
-        isDragging = true;
-        prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }
-    }, { passive: true });
-
-    container.addEventListener('touchmove', (e) => {
-      if (!isDragging || e.touches.length !== 1) return;
-      const dx = e.touches[0].clientX - prevPointer.x;
-      const dy = e.touches[0].clientY - prevPointer.y;
-      prevPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-
-      camOrbit.theta -= dx * 0.007;
-      camOrbit.phi = Math.max(0.35, Math.min(1.42, camOrbit.phi - dy * 0.006));
-      updateCameraPosition();
-    }, { passive: true });
-
-    container.addEventListener('touchend', () => {
-      isDragging = false;
-    });
-
-    // =========================================================================
-    // 8. VẼ ĐỒ THỊ NHIỆT ĐỘ - THỜI GIAN (t - τ) SẮC NÉT
+    // 6. VẼ ĐỒ THỊ NHIỆT ĐỘ - THỜI GIAN (t - τ) SẮC NÉT
     // =========================================================================
     const graphCanvas = document.getElementById('graphCanvas');
     const gCtx = graphCanvas.getContext('2d');
 
-    function drawGraph() {
-      const dpr = window.devicePixelRatio || 1;
+    function renderGraph() {
       const rect = graphCanvas.getBoundingClientRect();
-      if (rect.width === 0 || rect.height === 0) return;
-
-      graphCanvas.width = rect.width * dpr;
-      graphCanvas.height = rect.height * dpr;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (graphCanvas.width !== Math.floor(rect.width * dpr) || graphCanvas.height !== Math.floor(rect.height * dpr)) {
+        graphCanvas.width = Math.floor(rect.width * dpr);
+        graphCanvas.height = Math.floor(rect.height * dpr);
+      }
       gCtx.save();
       gCtx.scale(dpr, dpr);
 
@@ -1058,129 +952,139 @@
       const h = rect.height;
       gCtx.clearRect(0, 0, w, h);
 
-      const padL = 38, padR = 16, padT = 14, padB = 22;
+      const padL = 38, padR = 24, padT = 16, padB = 22;
       const plotW = w - padL - padR;
       const plotH = h - padT - padB;
 
-      // Grid lines
-      gCtx.strokeStyle = '#e2e8f0';
+      const maxTau = Math.max(270, simState.tau + 30);
+      const maxTemp = Math.max(15, Math.ceil((simState.tempC + 5) / 5) * 5);
+
+      const mapX = (tau) => padL + (tau / maxTau) * plotW;
+      const mapY = (temp) => padT + plotH - (temp / maxTemp) * plotH;
+
+      gCtx.strokeStyle = '#f1f5f9';
       gCtx.lineWidth = 1;
-      [0, 10, 20].forEach(tempTick => {
-        const y = padT + plotH - (tempTick / 25) * plotH;
-        gCtx.beginPath();
-        gCtx.moveTo(padL, y);
-        gCtx.lineTo(padL + plotW, y);
-        gCtx.stroke();
-      });
-
-      // Axes
-      gCtx.strokeStyle = '#475569';
-      gCtx.lineWidth = 1.4;
-      gCtx.beginPath();
-      gCtx.moveTo(padL, padT);
-      gCtx.lineTo(padL, padT + plotH);
-      gCtx.lineTo(padL + plotW, padT + plotH);
-      gCtx.stroke();
-
-      // Labels
-      gCtx.fillStyle = '#0f172a';
-      gCtx.font = 'bold 10px Inter, sans-serif';
-      gCtx.fillText('t °C', 6, padT + 4);
-      gCtx.fillText('τ (s)', padL + plotW - 18, h - 5);
-
-      const maxTau = Math.max(270, ...simState.history.map(p => p.tau), simState.tau + 20);
-      const maxTemp = Math.max(20, ...simState.history.map(p => p.temp), simState.tempC + 4);
-
-      // Y ticks
-      gCtx.font = '9px Inter, sans-serif';
-      gCtx.fillStyle = '#475569';
-      [0, 10].forEach(yt => {
-        const y = padT + plotH - (yt / maxTemp) * plotH;
-        gCtx.fillText(`${yt} °C`, 4, y + 3);
-      });
-
-      // X ticks
-      const xTicks = [0, 30, 60, 90, 120, 150, 180, 270];
-      xTicks.forEach(xt => {
-        if (xt <= maxTau) {
-          const x = padL + (xt / maxTau) * plotW;
+      [0, 10, 20, 30].forEach(tVal => {
+        if (tVal <= maxTemp) {
+          const y = mapY(tVal);
           gCtx.beginPath();
-          gCtx.moveTo(x, padT + plotH);
-          gCtx.lineTo(x, padT + plotH + 3);
+          gCtx.moveTo(padL, y);
+          gCtx.lineTo(padL + plotW, y);
           gCtx.stroke();
-          gCtx.fillText(String(xt), x - 7, padT + plotH + 13);
         }
       });
 
-      // Line curve
-      const pts = [...simState.history, { tau: simState.tau, temp: simState.tempC }];
-      gCtx.strokeStyle = '#2563eb';
-      gCtx.lineWidth = 2;
+      gCtx.strokeStyle = '#475569';
+      gCtx.lineWidth = 1.4;
       gCtx.beginPath();
-      pts.forEach((p, idx) => {
-        const x = padL + (p.tau / maxTau) * plotW;
-        const y = padT + plotH - (p.temp / maxTemp) * plotH;
-        if (idx === 0) gCtx.moveTo(x, y);
-        else gCtx.lineTo(x, y);
-      });
+      gCtx.moveTo(padL, padT - 4);
+      gCtx.lineTo(padL, padT + plotH);
+      gCtx.lineTo(padL + plotW + 6, padT + plotH);
       gCtx.stroke();
 
-      // Data points
-      gCtx.fillStyle = '#1d4ed8';
-      pts.forEach(p => {
-        const x = padL + (p.tau / maxTau) * plotW;
-        const y = padT + plotH - (p.temp / maxTemp) * plotH;
-        gCtx.beginPath();
-        gCtx.arc(x, y, 2.5, 0, Math.PI * 2);
-        gCtx.fill();
+      gCtx.fillStyle = '#0f172a';
+      gCtx.font = 'bold 10px Inter, sans-serif';
+      gCtx.fillText('t °C', 8, padT + 4);
+      gCtx.fillText('τ', padL + plotW + 10, padT + plotH + 3);
+
+      gCtx.font = '9.5px Inter, sans-serif';
+      gCtx.fillStyle = '#475569';
+      gCtx.textAlign = 'right';
+      [0, 10].forEach(tVal => {
+        if (tVal <= maxTemp) {
+          gCtx.fillText(`${tVal} °C`, padL - 5, mapY(tVal) + 3);
+        }
       });
+      if (maxTemp > 15) {
+        gCtx.fillText(`${maxTemp} °C`, padL - 5, mapY(maxTemp) + 3);
+      }
+
+      gCtx.textAlign = 'center';
+      const stepTau = maxTau <= 300 ? 30 : 60;
+      for (let t = 0; t <= maxTau; t += stepTau) {
+        const x = mapX(t);
+        gCtx.beginPath();
+        gCtx.moveTo(x, padT + plotH);
+        gCtx.lineTo(x, padT + plotH + 3.5);
+        gCtx.stroke();
+        gCtx.fillText(String(t), x, padT + plotH + 13);
+      }
+
+      const pts = simState.iceInCalorimeter
+        ? [...simState.history, { tau: simState.tau, temp: simState.tempC }]
+        : [];
+      if (pts.length > 0) {
+        gCtx.strokeStyle = '#2563eb';
+        gCtx.lineWidth = 2;
+        gCtx.beginPath();
+        pts.forEach((p, idx) => {
+          const x = mapX(p.tau);
+          const y = mapY(p.temp);
+          if (idx === 0) gCtx.moveTo(x, y);
+          else gCtx.lineTo(x, y);
+        });
+        gCtx.stroke();
+
+        gCtx.fillStyle = '#1d4ed8';
+        pts.forEach(p => {
+          const x = mapX(p.tau);
+          const y = mapY(p.temp);
+          gCtx.beginPath();
+          gCtx.arc(x, y, 2.7, 0, Math.PI * 2);
+          gCtx.fill();
+        });
+      }
 
       gCtx.restore();
     }
 
     // =========================================================================
-    // 9. CẬP NHẬT GIAO DIỆN SỐ LIỆU & ĐỒNG BỘ MÔ HÌNH 3D
+    // 7. CẬP NHẬT GIAO DIỆN SỐ LIỆU & MÀN HÌNH LCD 3D
     // =========================================================================
-    function syncUIAnd3D() {
-      // Cập nhật hiển thị LCD 3D
-      updateScaleLCD();
-      updateWattLCD();
-      updateThermoLCD();
+    function syncAllDisplays() {
+      const displayedScaleMass = (simState.iceInCalorimeter || simState.isTransferring) ? 0.0 : simState.massG;
+      scaleLCD.update({ mass: displayedScaleMass });
+      wattLCD.update({ power: simState.powerW, tau: simState.tau });
+      thermoLCD.update({ temp: simState.tempC });
 
-      // Xoay núm biến thế nguồn theo công suất P
-      const pRatio = (simState.powerW - 10) / 20;
-      knobMesh.rotation.z = 2.2 - pRatio * 4.4;
+      const rotFraction = (simState.powerW - 10) / 20;
+      knobMesh.rotation.z = 1.9 - rotFraction * 3.8;
 
-      // Hiệu ứng phát nhiệt của dây điện trở trong bình nhiệt lượng kế
-      if (simState.isHeating) {
-        coilMat.emissive.setHex(0xef4444);
-        coilMat.emissiveIntensity = 0.65 + (simState.powerW / 30) * 0.7;
+      coilMat.emissiveIntensity = simState.isHeating ? 1.4 : 0.0;
+      coilMat.color.setHex(simState.isHeating ? 0xfca5a5 : 0x94a3b8);
+
+      // Cập nhật chế độ X-Ray cho vỏ bình nhiệt lượng kế
+      if (simState.isXRay) {
+        calShellMat.transparent = true;
+        calShellMat.opacity = 0.2;
+        calShellMat.color.setHex(0x38bdf8);
+        calShellMat.depthWrite = false;
+        calGlass.material.opacity = 0.55;
+        waterMat.opacity = 0.62;
       } else {
-        coilMat.emissive.setHex(0x000000);
-        coilMat.emissiveIntensity = 0;
+        calShellMat.transparent = false;
+        calShellMat.opacity = 1.0;
+        calShellMat.color.setHex(0xfde047);
+        calShellMat.depthWrite = true;
+        calGlass.material.opacity = 0.38;
+        waterMat.opacity = 0.42;
       }
 
-      // Hiển thị đá ở cốc trên cân hay bên trong bình nhiệt lượng kế
-      const massScale = 0.75 + (simState.massG / 25) * 0.25;
-      beakerIceGroup.visible = !simState.iceInCalorimeter;
-      beakerIceGroup.scale.set(massScale, massScale, massScale);
+      waterMesh.visible = simState.iceInCalorimeter;
+      const waterScaleY = 0.55 + simState.meltedFraction * 0.45;
+      waterMesh.scale.y = waterScaleY;
+      waterMesh.position.y = 0.14 + (0.85 * waterScaleY) / 2;
 
-      calIceGroup.visible = simState.iceInCalorimeter;
-      const iceRem = Math.max(0.05, 1 - simState.meltedFraction * 0.92);
-      calIceCubes.forEach(({ mesh, baseY }) => {
-        mesh.scale.set(iceRem * massScale, iceRem * massScale, iceRem * massScale);
-        mesh.position.y = 0.35 + (baseY - 0.35) * iceRem;
+      calIceCubes.forEach((item, idx) => {
+        if (!simState.iceInCalorimeter) {
+          item.mesh.visible = false;
+          return;
+        }
+        const s = Math.max(0.01, 1 - simState.meltedFraction);
+        item.mesh.visible = simState.meltedFraction < 0.99;
+        item.mesh.scale.set(s, s, s);
+        item.mesh.position.y = 0.24 + (item.baseY - 0.24) * (1 - simState.meltedFraction * 0.6) + Math.sin(simState.stirAngle + idx) * 0.015;
       });
-      const waterHeight = simState.iceInCalorimeter
-        ? (0.85 + simState.meltedFraction * 0.55)
-        : 0.45;
-      waterMesh.scale.y = waterHeight;
-      waterMesh.position.y = 0.25 + waterHeight * 0.5;
-
-      // Cập nhật bảng điều khiển bên phải
-      const massSlider = document.getElementById('massSlider');
-      massSlider.disabled = simState.iceInCalorimeter || simState.isTransferring;
-      massSlider.classList.toggle('opacity-50', massSlider.disabled);
 
       document.getElementById('sliderMassVal').textContent = `${formatVN(simState.massG, 1)} g`;
       document.getElementById('sliderPowerVal').textContent = `${formatVN(simState.powerW, 1)} W`;
@@ -1189,140 +1093,172 @@
       document.getElementById('readoutTime').textContent = `τ = ${Math.round(simState.tau)} s`;
       document.getElementById('readoutTemp').textContent = `t = ${formatVN(simState.tempC, 1)} °C`;
 
-      const mKg = simState.massG / 1000;
-      if (!simState.iceInCalorimeter || simState.tau === 0) {
+      if (simState.measuredLambdaKJ !== null) {
+        document.getElementById('readoutLambda').textContent = `λ ≈ ${formatVN(simState.measuredLambdaKJ, 1)} kJ/kg`;
+      } else {
         document.getElementById('readoutLambda').textContent = 'λ = P·τ / m';
-      } else {
-        const lambdaKJ = (simState.powerW * simState.tau) / mKg / 1000;
-        document.getElementById('readoutLambda').textContent = `λ ≈ ${formatVN(lambdaKJ, 1)} kJ/kg`;
       }
 
-      // Nút cho đá vào bình
+      const btnXRay = document.getElementById('btnXRay');
+      const xrayBtnText = document.getElementById('xrayBtnText');
+      if (simState.isXRay) {
+        xrayBtnText.textContent = 'X-Ray bình: Bật';
+        btnXRay.className = 'w-full py-2 px-3 rounded-xl bg-indigo-600 text-white border border-indigo-700 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2';
+      } else {
+        xrayBtnText.textContent = 'X-Ray bình: Tắt';
+        btnXRay.className = 'w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2';
+      }
+
       const btnAddIce = document.getElementById('btnAddIce');
-      const addIceText = document.getElementById('addIceBtnText');
-      if (simState.isTransferring) {
-        btnAddIce.disabled = true;
-        btnAddIce.className = 'w-full py-2.5 px-3 rounded-xl bg-sky-400 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 cursor-wait';
-        addIceText.textContent = 'Đang chuyển đá...';
-      } else if (simState.iceInCalorimeter) {
-        btnAddIce.disabled = true;
-        btnAddIce.className = 'w-full py-2.5 px-3 rounded-xl bg-slate-200 text-slate-500 border border-slate-300 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-not-allowed';
-        addIceText.textContent = '✓ Đã cho đá vào bình';
+      const addIceBtnText = document.getElementById('addIceBtnText');
+      if (simState.iceInCalorimeter) {
+        addIceBtnText.textContent = 'Đã cho đá vào bình';
+        btnAddIce.className = 'w-full py-2.5 px-3 rounded-xl bg-slate-200 text-slate-600 font-bold text-xs sm:text-sm border border-slate-300 cursor-default flex items-center justify-center gap-2';
+      } else if (simState.isTransferring) {
+        addIceBtnText.textContent = 'Đang chuyển đá...';
+        btnAddIce.className = 'w-full py-2.5 px-3 rounded-xl bg-sky-500 text-white font-bold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2';
       } else {
-        btnAddIce.disabled = false;
+        addIceBtnText.textContent = 'Cho đá vào bình';
         btnAddIce.className = 'w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2';
-        addIceText.textContent = 'Cho đá vào bình';
       }
 
-      // Nút đun
       const btnHeat = document.getElementById('btnStartHeat');
       const heatIcon = document.getElementById('heatIcon');
       const heatText = document.getElementById('heatBtnText');
       if (!simState.iceInCalorimeter) {
-        btnHeat.disabled = true;
-        btnHeat.className = 'w-full py-2.5 px-3 rounded-xl bg-slate-300 text-slate-500 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-not-allowed';
-        heatIcon.textContent = '▶';
-        heatText.textContent = 'Bắt đầu đun';
+        heatIcon.textContent = '🔒';
+        heatText.textContent = 'Cần cho đá vào bình';
+        btnHeat.className = 'w-full py-2.5 px-3 rounded-xl bg-slate-300 text-slate-500 font-bold text-xs sm:text-sm cursor-not-allowed transition flex items-center justify-center gap-2';
       } else if (simState.isHeating) {
-        btnHeat.disabled = false;
-        btnHeat.className = 'w-full py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2';
         heatIcon.textContent = '❚❚';
         heatText.textContent = 'Dừng đun';
+        btnHeat.className = 'w-full py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2';
       } else {
-        btnHeat.disabled = false;
-        btnHeat.className = 'w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2';
         heatIcon.textContent = '▶';
         heatText.textContent = 'Bắt đầu đun';
+        btnHeat.className = 'w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition flex items-center justify-center gap-2';
       }
 
-      // Nút khuấy
       const btnStir = document.getElementById('btnStir');
       btnStir.className = simState.isStirring
         ? 'w-full py-2 px-3 rounded-xl bg-blue-600 text-white border border-blue-700 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2'
         : 'w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2';
 
-      // Nút ghi số liệu
-      const btnRec = document.getElementById('btnRecord');
-      btnRec.className = simState.isRecording
+      const btnRecord = document.getElementById('btnRecord');
+      btnRecord.className = simState.isRecording
         ? 'w-full py-2 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-300 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2'
         : 'w-full py-2 px-3 rounded-xl bg-white text-slate-600 border border-slate-300 font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-2';
 
-      // Badge giai đoạn vật lí
-      const badge = document.getElementById('phaseBadge');
+      const phaseBadge = document.getElementById('phaseBadge');
       if (!simState.iceInCalorimeter) {
-        badge.textContent = 'Chưa có đá trong bình (Hãy nhấn Cho đá vào bình)';
-        badge.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800';
+        phaseBadge.textContent = 'Chưa cho đá vào bình';
+        phaseBadge.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
       } else if (simState.meltedFraction < 1) {
-        badge.textContent = simState.isHeating
-          ? `Đang nóng chảy ở 0,0 °C (${Math.round(simState.meltedFraction * 100)}%)`
-          : 'Đá đã trong bình • Sẵn sàng đun ở 0,0 °C';
-        badge.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800';
+        phaseBadge.textContent = `Đang nóng chảy ở 0,0 °C (${Math.round(simState.meltedFraction * 100)}%)`;
+        phaseBadge.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800';
+      } else if (simState.tempC >= 100) {
+        phaseBadge.textContent = 'Nước đang sôi ở 100,0 °C';
+        phaseBadge.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
       } else {
-        badge.textContent = 'Đá đã tan hết • Nước tăng nhiệt';
-        badge.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        phaseBadge.textContent = 'Đã tan hết • Nhiệt độ tăng';
+        phaseBadge.className = 'text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
       }
 
-      // Bảng số liệu
       const tbody = document.getElementById('dataTableBody');
       if (simState.history.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-3 text-slate-400 italic">Cho đá vào bình để bắt đầu ghi số liệu</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="py-3 text-slate-400 italic">Cho đá vào bình và bắt đầu đun để ghi số liệu</td></tr>`;
       } else {
-        tbody.innerHTML = simState.history.map((row, i) => `
-          <tr class="${i === simState.history.length - 1 ? 'bg-blue-50/70 font-bold' : ''}">
-            <td class="py-1 px-1.5 border-r border-slate-200">${i + 1}</td>
+        const recent = simState.history.slice(-5);
+        tbody.innerHTML = recent.map((row, idx) => {
+          const rowNum = simState.history.length - recent.length + idx + 1;
+          return `<tr>
+            <td class="py-1 px-1.5 border-r border-slate-200 font-semibold">${rowNum}</td>
             <td class="py-1 px-1.5 border-r border-slate-200">${formatVN(row.power, 1)}</td>
             <td class="py-1 px-1.5 border-r border-slate-200">${Math.round(row.tau)}</td>
-            <td class="py-1 px-1.5">${formatVN(row.temp, 1)}</td>
-          </tr>
-        `).join('');
+            <td class="py-1 px-1.5 font-bold text-blue-700">${formatVN(row.temp, 1)}</td>
+          </tr>`;
+        }).join('');
       }
 
-      drawGraph();
+      renderGraph();
     }
 
     // =========================================================================
-    // 10. GẮN SỰ KIỆN NÚT BẤM & THANH TRƯỢT
+    // 8. ĐIỀU KHIỂN TƯƠNG TÁC CHUỘT / CẢM ỨNG 3D & CÁC NÚT CHỨC NĂNG
     // =========================================================================
+    let isDragging = false;
+    let prevPointer = { x: 0, y: 0 };
+
+    container.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      prevPointer = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevPointer.x;
+      const dy = e.clientY - prevPointer.y;
+      prevPointer = { x: e.clientX, y: e.clientY };
+
+      camSpherical.theta -= dx * 0.0065;
+      camSpherical.phi = Math.max(0.55, Math.min(1.48, camSpherical.phi - dy * 0.0055));
+      updateCameraPosition();
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    container.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      camSpherical.radius = Math.max(5.2, Math.min(13.5, camSpherical.radius + e.deltaY * 0.005));
+      updateCameraPosition();
+    }, { passive: false });
+
+    document.getElementById('btnCameraReset').addEventListener('click', () => {
+      camSpherical = { ...defaultCamSpherical };
+      updateCameraPosition();
+    });
+
     document.getElementById('btnAddIce').addEventListener('click', () => {
       if (simState.iceInCalorimeter || simState.isTransferring) return;
       simState.isTransferring = true;
       simState.transferProgress = 0;
-      syncUIAnd3D();
+      syncAllDisplays();
     });
 
     document.getElementById('btnStartHeat').addEventListener('click', () => {
       if (!simState.iceInCalorimeter) return;
       simState.isHeating = !simState.isHeating;
-      syncUIAnd3D();
+      syncAllDisplays();
     });
 
     document.getElementById('btnStir').addEventListener('click', () => {
       simState.isStirring = !simState.isStirring;
-      syncUIAnd3D();
+      syncAllDisplays();
+    });
+
+    document.getElementById('btnXRay').addEventListener('click', () => {
+      simState.isXRay = !simState.isXRay;
+      syncAllDisplays();
     });
 
     document.getElementById('btnRecord').addEventListener('click', () => {
       simState.isRecording = !simState.isRecording;
-      if (simState.isRecording) {
-        simState.history.push({ tau: simState.tau, temp: simState.tempC, power: simState.powerW });
-        simState.lastRecordTau = simState.tau;
-      }
-      syncUIAnd3D();
+      syncAllDisplays();
     });
 
     document.getElementById('massSlider').addEventListener('input', (e) => {
+      if (simState.iceInCalorimeter || simState.isTransferring) return;
       simState.massG = parseFloat(e.target.value);
-      syncUIAnd3D();
+      const scaleFactor = 0.78 + ((simState.massG - 15) / 45) * 0.42;
+      beakerIceCubes.forEach(c => c.scale.set(scaleFactor, scaleFactor, scaleFactor));
+      syncAllDisplays();
     });
 
     document.getElementById('powerSlider').addEventListener('input', (e) => {
       simState.powerW = parseFloat(e.target.value);
-      syncUIAnd3D();
-    });
-
-    document.getElementById('btnCameraReset').addEventListener('click', () => {
-      camOrbit = { ...defaultCamPos };
-      updateCameraPosition();
+      syncAllDisplays();
     });
 
     document.getElementById('btnReset').addEventListener('click', () => {
@@ -1331,35 +1267,33 @@
       simState.tau = 0;
       simState.tempC = 0.0;
       simState.iceInCalorimeter = false;
-      simState.isTransferring = false;
       simState.transferProgress = 0;
+      simState.isTransferring = false;
       simState.isHeating = false;
       simState.isStirring = false;
+      simState.isXRay = false;
       simState.isRecording = true;
       simState.meltedFraction = 0.0;
+      simState.meltCompleteTau = null;
+      simState.measuredLambdaKJ = null;
       simState.lastRecordTau = 0;
       simState.history = [];
       beakerAssembly.position.set(0, 0.62, -0.15);
       beakerAssembly.rotation.set(0, 0, 0);
-      calLid.position.y = 2.35;
+      beakerIceCubes.forEach(c => {
+        c.visible = true;
+        c.scale.set(1, 1, 1);
+      });
+      calLid.position.set(0, 1.72, 0);
+      calLid.rotation.set(0, 0, 0);
+      document.getElementById('massSlider').disabled = false;
       document.getElementById('massSlider').value = '25';
       document.getElementById('powerSlider').value = '18.5';
-      syncUIAnd3D();
+      syncAllDisplays();
     });
 
     document.getElementById('btnPauseSim').addEventListener('click', () => {
       simState.paused = !simState.paused;
-    });
-
-    document.getElementById('btnToggleCard').addEventListener('click', () => {
-      document.getElementById('bottomDataCard').classList.add('hidden');
-      document.getElementById('btnReopenCard').classList.remove('hidden');
-    });
-
-    document.getElementById('btnReopenCard').addEventListener('click', () => {
-      document.getElementById('bottomDataCard').classList.remove('hidden');
-      document.getElementById('btnReopenCard').classList.add('hidden');
-      drawGraph();
     });
 
     const helpModal = document.getElementById('helpModal');
@@ -1367,87 +1301,122 @@
     document.getElementById('btnCloseModal').addEventListener('click', () => helpModal.classList.add('hidden'));
     document.getElementById('btnGotIt').addEventListener('click', () => helpModal.classList.add('hidden'));
 
+    const bottomCard = document.getElementById('bottomDataCard');
+    const btnReopenCard = document.getElementById('btnReopenCard');
+    document.getElementById('btnToggleCard').addEventListener('click', () => {
+      bottomCard.classList.add('hidden');
+      btnReopenCard.classList.remove('hidden');
+    });
+    btnReopenCard.addEventListener('click', () => {
+      bottomCard.classList.remove('hidden');
+      btnReopenCard.classList.add('hidden');
+      renderGraph();
+    });
+
     window.addEventListener('resize', () => {
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
-      drawGraph();
+      renderGraph();
     });
 
     // =========================================================================
-    // 11. VÒNG LẶP MÔ PHỎNG & KẾT XUẤT 3D (60 FPS)
+    // 9. VÒNG LẶP MÔ PHỎNG & KẾT XUẤT 3D (60 FPS ANIMATION LOOP)
     // =========================================================================
-    let lastFrameTime = performance.now();
+    let lastTime = performance.now();
 
     function animate(now) {
       requestAnimationFrame(animate);
-      const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
-      lastFrameTime = now;
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
 
       if (!simState.paused) {
-        // Hoạt ảnh 3D mở nắp bình và di chuyển cốc rót đá vào bình nhiệt lượng kế
+        // Hoạt ảnh 3D chuyển cốc nước đá từ cân điện tử sang bình nhiệt lượng kế
         if (simState.isTransferring) {
-          simState.transferProgress += dt * 0.85;
-          const t = Math.min(1, simState.transferProgress);
-          const arc = Math.sin(t * Math.PI);
+          simState.transferProgress = Math.min(1, simState.transferProgress + dt * 0.75);
+          const p = simState.transferProgress;
 
-          // Mở nhẹ nắp bình nhiệt lượng kế khi rót đá
-          calLid.position.y = 2.35 + arc * 0.65;
-
-          // Di chuyển cốc từ cân (x=0 trong scaleGroup) sang miệng bình nhiệt lượng kế (x=8.4 trong scaleGroup)
-          if (t < 0.65) {
-            const p = t / 0.65;
-            beakerAssembly.position.x = p * 8.1;
-            beakerAssembly.position.y = 0.62 + Math.sin(p * Math.PI * 0.7) * 2.55;
-            beakerAssembly.position.z = -0.15 - p * 0.35;
-            beakerAssembly.rotation.z = -p * 1.15;
-          } else {
-            // Đổ đá xong và đưa cốc rỗng trở về đĩa cân
-            if (!simState.iceInCalorimeter) {
-              simState.iceInCalorimeter = true;
-              simState.history = [{ tau: 0, temp: 0.0, power: simState.powerW }];
-              simState.lastRecordTau = 0;
-            }
-            const p = (t - 0.65) / 0.35;
-            beakerAssembly.position.x = (1 - p) * 8.1;
-            beakerAssembly.position.y = 0.62 + (1 - p) * 2.1;
-            beakerAssembly.position.z = -0.15 - (1 - p) * 0.35;
-            beakerAssembly.rotation.z = -(1 - p) * 1.15;
+          if (p < 0.25) {
+            const k = p / 0.25;
+            calLid.position.set(-0.65 * k, 1.72 + 0.35 * k, 0);
+            calLid.rotation.z = 0.25 * k;
           }
 
-          if (t >= 1) {
+          if (p < 0.55) {
+            const k = p / 0.55;
+            beakerAssembly.position.x = 5.45 * k;
+            beakerAssembly.position.y = 0.62 + Math.sin(k * Math.PI) * 1.9 + 1.55 * k;
+            beakerAssembly.position.z = -0.15 + 0.25 * k;
+            beakerAssembly.rotation.z = -1.15 * Math.pow(k, 1.5);
+          } else if (p < 0.75) {
+            beakerAssembly.position.set(5.45, 2.17, 0.1);
+            beakerAssembly.rotation.z = -1.25;
+            beakerIceCubes.forEach(c => { c.visible = false; });
+            simState.iceInCalorimeter = true;
+            document.getElementById('massSlider').disabled = true;
+          } else {
+            const k = (p - 0.75) / 0.25;
+            beakerAssembly.position.x = 5.45 * (1 - k);
+            beakerAssembly.position.y = 0.62 + (1 - k) * 1.55;
+            beakerAssembly.position.z = -0.15 + (1 - k) * 0.25;
+            beakerAssembly.rotation.z = -1.25 * (1 - k);
+
+            calLid.position.set(-0.65 * (1 - k), 1.72 + 0.35 * (1 - k), 0);
+            calLid.rotation.z = 0.25 * (1 - k);
+          }
+
+          if (p >= 1) {
             simState.isTransferring = false;
+            simState.iceInCalorimeter = true;
+            simState.tau = 0;
+            simState.tempC = 0.0;
+            simState.lastRecordTau = 0;
+            simState.history = [{ tau: 0, temp: 0.0, power: simState.powerW }];
             beakerAssembly.position.set(0, 0.62, -0.15);
             beakerAssembly.rotation.set(0, 0, 0);
-            calLid.position.y = 2.35;
-            syncUIAnd3D();
+            calLid.position.set(0, 1.72, 0);
+            calLid.rotation.set(0, 0, 0);
           }
+          syncAllDisplays();
         }
 
-        // Chuyển động que khuấy 3D
+        // Hoạt ảnh que khuấy trong bình
         if (simState.isStirring) {
           simState.stirAngle += dt * 7.5;
-          stirrerGroup.position.y = Math.sin(simState.stirAngle) * 0.22;
-          stirrerGroup.rotation.y = simState.stirAngle * 0.6;
+          stirrerGroup.position.y = Math.sin(simState.stirAngle) * 0.16;
+          stirrerGroup.rotation.y += dt * 3.0;
         }
 
         // Tính toán truyền nhiệt & nóng chảy theo thời gian thực
         if (simState.isHeating) {
           const simDt = dt * 15; // Tăng tốc thời gian quan sát trên lớp (1s thực = 15s thí nghiệm)
+          const prevTau = simState.tau;
           simState.tau += simDt;
 
           const mKg = simState.massG / 1000;
-          const stirEfficiency = simState.isStirring ? 1.15 : 0.88;
+          const stirEfficiency = simState.isStirring ? 1.0 : 0.92; // Khuấy đều giúp giảm thất thoát nhiệt ra môi trường
           const dQ = simState.powerW * simDt * stirEfficiency;
-          const totalLatentHeat = mKg * 3.34e5; // λ ≈ 334 kJ/kg
+          const totalLatentHeat = mKg * 3.34e5; // Hằng số nhiệt nóng chảy riêng của nước đá λ = 334 kJ/kg
 
           if (simState.meltedFraction < 1) {
-            simState.meltedFraction = Math.min(1, simState.meltedFraction + dQ / totalLatentHeat);
-            simState.tempC = 0.0;
+            const remQ = (1 - simState.meltedFraction) * totalLatentHeat;
+            if (dQ >= remQ) {
+              // Đá vừa nóng chảy hoàn toàn tại thời điểm meltCompleteTau
+              const fracStep = remQ / dQ;
+              simState.meltCompleteTau = prevTau + simDt * fracStep;
+              simState.meltedFraction = 1;
+              simState.measuredLambdaKJ = (simState.powerW * simState.meltCompleteTau) / mKg / 1000;
+
+              const excessQ = dQ - remQ;
+              simState.tempC = Math.min(100, excessQ / (mKg * 4180));
+            } else {
+              simState.meltedFraction += dQ / totalLatentHeat;
+              simState.tempC = 0.0;
+            }
           } else {
-            // Nước đã tan hoàn toàn -> nhiệt độ nước tăng (c = 4180 J/kg.K)
+            // Nước đã chuyển thể hoàn toàn sang lỏng -> nhiệt độ t tăng đến điểm sôi 100,0 °C
             const dT = dQ / (mKg * 4180);
-            simState.tempC = Math.min(85, simState.tempC + dT);
+            simState.tempC = Math.min(100, simState.tempC + dT);
           }
 
           if (simState.isRecording && simState.tau - simState.lastRecordTau >= 15) {
@@ -1458,18 +1427,16 @@
               power: simState.powerW
             });
           }
-          syncUIAnd3D();
+          syncAllDisplays();
         }
       }
 
-      updateCalloutPositions();
+      updateCallouts();
       renderer.render(scene, camera);
     }
 
-    window.onload = function () {
-      syncUIAnd3D();
-      animate(performance.now());
-    };
+    syncAllDisplays();
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
