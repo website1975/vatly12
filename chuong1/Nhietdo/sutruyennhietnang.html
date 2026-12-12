@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Truyền Nhiệt Năng 3D - Thí Nghiệm Cân Bằng Nhiệt</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 30%, #243b53 0%, #102a43 60%, #0a1929 100%);
+            color: #f0f4f8;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Glassmorphism panels matching the reference UI */
+        .glass-panel {
+            background: rgba(16, 36, 56, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        .glass-panel-light {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #f97316;
+            border: 3px solid #fff;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.8);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            border-radius: 999px;
+        }
+
+        /* Custom scrollbar for Theory/Quiz modals */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(16, 36, 56, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 380px;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        /* Floating 3D HTML Labels */
+        .label-3d {
+            position: absolute;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            transition: opacity 0.2s ease;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-3 md:p-5">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center shadow-lg shadow-orange-500/30">
+                <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2c0 0-6 5.686-6 11a6 6 0 0 0 12 0c0-5.314-6-11-6-11zm0 15a2.5 2.5 0 0 1-2.5-2.5c0-1.933 2.5-4.5 2.5-4.5s2.5 2.567 2.5 4.5A2.5 2.5 0 0 1 12 17z"/>
+                </svg>
+            </div>
+            <span class="font-bold tracking-wider text-sm md:text-base text-slate-100 uppercase">TRUYỀN NHIỆT NĂNG 3D</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btn-settings" title="Tùy chỉnh thông số thí nghiệm" class="p-2 rounded-xl glass-panel-light hover:bg-white/15 transition text-slate-300 hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </button>
+            <div class="w-9 h-9 rounded-full glass-panel-light flex items-center justify-center text-slate-300">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                </svg>
+            </div>
+        </div>
+    </header>
+
+    <!-- SUBHEADER & NAVIGATION TABS -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 my-4">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-white tracking-tight">MÔ PHỎNG TRUYỀN NHIỆT NĂNG</h1>
+            <p class="text-xs md:text-sm text-slate-300 mt-0.5">Thí nghiệm Cân bằng nhiệt - Vật lí 3D</p>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <div class="flex items-center p-1 rounded-xl glass-panel self-start md:self-auto">
+            <button onclick="switchTab('sim')" id="tab-sim" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs md:text-sm font-medium bg-white/15 text-white shadow transition">
+                <svg class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                Tương tác 3D
+            </button>
+            <button onclick="switchTab('theory')" id="tab-theory" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs md:text-sm font-medium text-slate-300 hover:text-white transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+                Lý thuyết
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 flex flex-col">
+        
+        <!-- VIEW 1: 3D INTERACTIVE SIMULATION -->
+        <div id="view-sim" class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-stretch">
+            
+            <!-- LEFT COLUMN: Status & Parameters -->
+            <div class="lg:col-span-3 flex flex-col gap-3 justify-center">
+                <div class="glass-panel rounded-2xl p-4 space-y-4">
+                    <!-- Beaker 1 Info -->
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-red-500/20 border border-red-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                            <span class="text-red-400 text-sm">🌡️</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-xs font-medium text-slate-300">Cốc 1 (Nước nóng):</div>
+                            <div class="flex items-center justify-between gap-2 mt-1.5 bg-slate-900/50 px-2.5 py-1.5 rounded-xl border border-white/10">
+                                <span class="text-[11px] text-slate-400">Ban đầu:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="adjustInitTemp(1, -5)" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-red-500/30 text-white font-bold text-sm flex items-center justify-center transition active:scale-90" title="Giảm 5°C">−</button>
+                                    <span id="ui-t1-init" class="text-sm font-bold text-red-400 min-w-[42px] text-center">80°C</span>
+                                    <button onclick="adjustInitTemp(1, 5)" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-red-500/30 text-white font-bold text-sm flex items-center justify-center transition active:scale-90" title="Tăng 5°C">+</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between mt-1.5 px-1">
+                                <span class="text-[11px] text-slate-400">Hiện tại:</span>
+                                <span id="ui-t1-curr" class="text-base font-bold text-orange-400">80.0°C</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 px-1 mt-0.5">(Nhiệt độ GIẢM - Tỏa nhiệt)</div>
+                        </div>
+                    </div>
+
+                    <div class="h-px bg-white/10"></div>
+
+                    <!-- Beaker 2 Info -->
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                            <span class="text-sky-400 text-sm">🌡️</span>
+                        </div>
+                        <div class="flex-1">
+                            <div class="text-xs font-medium text-slate-300">Cốc 2 (Nước lạnh):</div>
+                            <div class="flex items-center justify-between gap-2 mt-1.5 bg-slate-900/50 px-2.5 py-1.5 rounded-xl border border-white/10">
+                                <span class="text-[11px] text-slate-400">Ban đầu:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="adjustInitTemp(2, -5)" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-sky-500/30 text-white font-bold text-sm flex items-center justify-center transition active:scale-90" title="Giảm 5°C">−</button>
+                                    <span id="ui-t2-init" class="text-sm font-bold text-sky-400 min-w-[42px] text-center">20°C</span>
+                                    <button onclick="adjustInitTemp(2, 5)" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-sky-500/30 text-white font-bold text-sm flex items-center justify-center transition active:scale-90" title="Tăng 5°C">+</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between mt-1.5 px-1">
+                                <span class="text-[11px] text-slate-400">Hiện tại:</span>
+                                <span id="ui-t2-curr" class="text-base font-bold text-amber-300">20.0°C</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 px-1 mt-0.5">(Nhiệt độ TĂNG - Thu nhiệt)</div>
+                        </div>
+                    </div>
+
+                    <div class="h-px bg-white/10"></div>
+
+                    <!-- Process Status -->
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-xs font-medium text-slate-300">Trạng thái:</div>
+                            <div id="ui-status-main" class="text-sm font-semibold text-amber-400 mt-0.5">Sẵn sàng thí nghiệm</div>
+                            <div id="ui-status-sub" class="text-xs text-slate-300 mt-0.5">Nhấn Play để bắt đầu</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Equation Badge -->
+                <div class="glass-panel rounded-2xl px-4 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-amber-400 text-lg">☀️</span>
+                        <span class="font-bold text-base md:text-lg tracking-wide text-white">
+                            Q<sub class="text-xs font-normal text-orange-300">tỏa</sub> = Q<sub class="text-xs font-normal text-sky-300">thu</sub>
+                        </span>
+                    </div>
+                    <span id="ui-heat-joules" class="text-xs font-mono text-slate-300 bg-white/10 px-2 py-1 rounded-lg">0 J</span>
+                </div>
+            </div>
+
+            <!-- CENTER COLUMN: 3D WEBGL SCENE -->
+            <div class="lg:col-span-5 relative flex flex-col items-center justify-center min-h-[380px] md:min-h-[440px]">
+                
+                <!-- Equilibrium Callout Box (Top Left of 3D stage) -->
+                <div id="eq-callout" class="absolute top-2 left-2 z-10 glass-panel rounded-xl px-3.5 py-2 border-orange-400/40 transition-all duration-300">
+                    <div class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">CÂN BẰNG NHIỆT:</div>
+                    <div id="ui-eq-temp" class="text-lg md:text-xl font-bold text-orange-400">45.0°C</div>
+                </div>
+
+                <!-- Interactive Hint -->
+                <div class="absolute top-2 right-2 z-10 text-[11px] text-slate-400 bg-slate-900/50 px-2.5 py-1 rounded-full backdrop-blur-sm pointer-events-none">
+                    🖱️ Kéo để xoay • Cuộn để thu phóng
+                </div>
+
+                <!-- 3D Canvas Wrapper -->
+                <div id="canvas-container" class="rounded-2xl overflow-hidden"></div>
+
+                <!-- Dynamic 3D Projected HTML Labels -->
+                <div id="label-beaker2" class="label-3d text-center">
+                    <div class="text-xs font-semibold text-sky-200 drop-shadow">Cốc 2</div>
+                    <div class="text-[11px] text-sky-300">Nước lạnh</div>
+                    <div id="lbl-temp2" class="text-sm font-bold text-white">20°C</div>
+                </div>
+
+                <div id="label-beaker1" class="label-3d text-center">
+                    <div class="text-xs font-semibold text-orange-100 drop-shadow">Cốc 1</div>
+                    <div class="text-[11px] text-orange-200">Nước nóng</div>
+                    <div id="lbl-temp1" class="text-sm font-bold text-white">80°C</div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: REALTIME TEMPERATURE-TIME GRAPH -->
+            <div class="lg:col-span-4 flex flex-col justify-center">
+                <div class="glass-panel rounded-2xl p-4 flex flex-col h-full justify-between">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm md:text-base font-semibold text-white">Biểu đồ Nhiệt độ - Thời gian (T - t)</h3>
+                        <span class="text-[11px] text-slate-400">Thời gian thực</span>
+                    </div>
+                    
+                    <div class="relative w-full flex-1 min-h-[260px] flex items-center justify-center">
+                        <canvas id="chartCanvas" class="w-full h-full"></canvas>
+                    </div>
+
+                    <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-1 rounded-full bg-red-400 inline-block"></span>
+                            <span>Nước nóng (T₁)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-1 rounded-full bg-sky-400 inline-block"></span>
+                            <span>Nước lạnh (T₂)</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-0.5 border-t border-dashed border-amber-400 inline-block"></span>
+                            <span>T<sub>cb</sub></span>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+                        <span class="text-slate-400">Độ linh động phân tử (v<sub>tb</sub>):</span>
+                        <div class="flex items-center gap-3 font-mono">
+                            <span class="text-orange-400">Cốc 1: <strong id="ui-v1">Cao</strong></span>
+                            <span class="text-sky-400">Cốc 2: <strong id="ui-v2">Thấp</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: THEORY SECTION -->
+        <div id="view-theory" class="hidden glass-panel rounded-2xl p-5 md:p-7 max-w-4xl mx-auto w-full space-y-5 overflow-y-auto max-h-[65vh]">
+            <h2 class="text-lg md:text-xl font-bold text-orange-400 flex items-center gap-2">
+                <span>📘</span> Nguyên Lí Truyền Nhiệt & Phương Trình Cân Bằng Nhiệt
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="glass-panel-light rounded-xl p-4 space-y-2">
+                    <h3 class="font-semibold text-white text-sm">1. Chiều truyền nhiệt năng</h3>
+                    <p class="text-xs md:text-sm text-slate-300 leading-relaxed">
+                        Nhiệt năng luôn tự truyền từ vật có <span class="text-red-400 font-semibold">nhiệt độ cao hơn</span> sang vật có <span class="text-sky-400 font-semibold">nhiệt độ thấp hơn</span>. Ở cấp độ vi mô, các phân tử nước nóng chuyển động hỗn loạn nhanh hơn sẽ va chạm và truyền động năng cho các phân tử nước lạnh chuyển động chậm hơn.
+                    </p>
+                </div>
+
+                <div class="glass-panel-light rounded-xl p-4 space-y-2">
+                    <h3 class="font-semibold text-white text-sm">2. Trạng thái cân bằng nhiệt</h3>
+                    <p class="text-xs md:text-sm text-slate-300 leading-relaxed">
+                        Quá trình truyền nhiệt dừng lại khi hai vật đạt cùng một mức nhiệt độ gọi là <span class="text-amber-400 font-semibold">nhiệt độ cân bằng (t<sub>cb</sub>)</span>. Khi đó độ linh động trung bình của các phân tử trong hai cốc bằng nhau.
+                    </p>
+                </div>
+            </div>
+
+            <div class="glass-panel-light rounded-xl p-5 space-y-3 border-orange-400/30">
+                <h3 class="font-semibold text-white text-sm">3. Phương trình cân bằng nhiệt</h3>
+                <div class="bg-slate-900/60 rounded-xl p-3 text-center font-mono text-base md:text-lg text-amber-300 font-bold">
+                    Q<sub>tỏa</sub> = Q<sub>thu</sub> &nbsp;⇔&nbsp; m<sub>1</sub>·c<sub>1</sub>·(t<sub>1</sub> - t<sub>cb</sub>) = m<sub>2</sub>·c<sub>2</sub>·(t<sub>cb</sub> - t<sub>2</sub>)
+                </div>
+                <ul class="text-xs text-slate-300 space-y-1 list-disc list-inside">
+                    <li><strong>m<sub>1</sub>, m<sub>2</sub>:</strong> Khối lượng của nước nóng và nước lạnh (kg).</li>
+                    <li><strong>c<sub>1</sub>, c<sub>2</sub>:</strong> Nhiệt dung riêng của chất (với nước c ≈ 4186 J/kg.K).</li>
+                    <li><strong>t<sub>1</sub>, t<sub>2</sub>:</strong> Nhiệt độ ban đầu của cốc nóng và cốc lạnh (°C).</li>
+                </ul>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- BOTTOM TIMELINE & PLAYBACK CONTROLS -->
+    <footer class="mt-4 glass-panel rounded-2xl px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
+        
+        <!-- Play/Pause + Timeline Scrubbing -->
+        <div class="flex items-center gap-4 w-full md:flex-1">
+            <button id="btn-play" class="w-10 h-10 rounded-full bg-gradient-to-tr from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 flex items-center justify-center text-white shadow-lg shadow-sky-500/30 shrink-0 transition transform active:scale-95">
+                <svg id="icon-play" class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="icon-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+
+            <div class="flex-1 flex flex-col">
+                <input id="timeline-slider" type="range" min="0" max="30" step="0.1" value="0" class="w-full">
+                <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium px-1">
+                    <span>Bắt đầu</span>
+                    <span class="text-orange-300">Truyền nhiệt</span>
+                    <span class="text-emerald-300">Cân bằng</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Speed & Action Buttons -->
+        <div class="flex items-center gap-2.5 self-end md:self-auto shrink-0">
+            <div class="flex items-center gap-1.5 mr-1">
+                <span class="text-xs text-slate-400">Tốc độ:</span>
+                <div class="flex p-0.5 rounded-xl glass-panel-light">
+                    <button id="speed-1x" onclick="setSpeed(1)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/15 text-white transition">1x</button>
+                    <button id="speed-2x" onclick="setSpeed(2)" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">2x</button>
+                </div>
+            </div>
+
+            <button id="btn-reset" class="flex items-center gap-1.5 px-3 py-2 rounded-xl glass-panel-light hover:bg-white/15 text-xs font-medium text-slate-200 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Đặt lại
+            </button>
+
+            <button id="btn-autorotate" class="flex items-center gap-1.5 px-3 py-2 rounded-xl glass-panel-light hover:bg-white/15 text-xs font-medium text-slate-200 transition">
+                <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Xoay 360°
+            </button>
+        </div>
+    </footer>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-2xl p-5 max-w-md w-full space-y-4 border border-white/20">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <h3 class="font-bold text-white text-base">⚙️ Thông Số Thí Nghiệm</h3>
+                <button id="close-settings" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <div>
+                    <div class="flex justify-between text-slate-300 mb-1">
+                        <span>Nhiệt độ Cốc 1 (Nước nóng):</span>
+                        <span id="val-set-t1" class="font-bold text-orange-400">80°C</span>
+                    </div>
+                    <input id="input-t1" type="range" min="50" max="95" value="80" class="w-full bg-white/10 rounded-lg">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-slate-300 mb-1">
+                        <span>Nhiệt độ Cốc 2 (Nước lạnh):</span>
+                        <span id="val-set-t2" class="font-bold text-sky-400">20°C</span>
+                    </div>
+                    <input id="input-t2" type="range" min="10" max="40" value="20" class="w-full bg-white/10 rounded-lg">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="block text-slate-300 mb-1">Khối lượng Cốc 1 (g):</label>
+                        <input id="input-m1" type="number" min="50" max="1000" value="300" class="w-full px-3 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-white">
+                    </div>
+                    <div>
+                        <label class="block text-slate-300 mb-1">Khối lượng Cốc 2 (g):</label>
+                        <input id="input-m2" type="number" min="50" max="1000" value="420" class="w-full px-3 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-white">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end gap-2">
+                <button id="apply-settings" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-bold shadow-lg hover:opacity-90 transition">
+                    Áp dụng & Chạy lại
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. SIMULATION STATE & PHYSICS MODEL
+         * ============================================================================
+         */
+        const state = {
+            t1_init: 80,      // °C
+            t2_init: 20,      // °C
+            m1: 300,          // grams
+            m2: 420,          // grams (gives exact 45°C equilibrium when T1=80, T2=20)
+            c: 4.186,         // J/g°C
+            t_eq: 45,         // °C
+            time: 0,          // current simulation time (0 to 30s)
+            maxTime: 30,      // total timeline duration
+            eqTime: 20,       // time when curve visually reaches equilibrium
+            isPlaying: false,
+            speed: 1,
+            autoRotate: false,
+            currT1: 80,
+            currT2: 20
+        };
+
+        // Calculate Equilibrium Temperature: T_eq = (m1*T1 + m2*T2) / (m1 + m2)
+        function calculateEquilibrium() {
+            state.t_eq = (state.m1 * state.t1_init + state.m2 * state.t2_init) / (state.m1 + state.m2);
+            document.getElementById('ui-eq-temp').textContent = state.t_eq.toFixed(1) + '°C';
+            document.getElementById('ui-t1-init').textContent = state.t1_init + '°C';
+            document.getElementById('ui-t2-init').textContent = state.t2_init + '°C';
+        }
+
+        // Exponential Newton's Law of Cooling curve reaching equilibrium around t = 20s
+        function getTemperaturesAtTime(t) {
+            if (t <= 0) return { T1: state.t1_init, T2: state.t2_init };
+            if (t >= 22) return { T1: state.t_eq, T2: state.t_eq };
+
+            // Decay constant k chosen so e^(-k*20) ≈ 0.015, smoothly clamped at t=22
+            const k = 0.21;
+            const rawDecay = Math.exp(-k * t);
+            // Smoothly taper to 0 between t=18 and t=22
+            const taper = t > 18 ? Math.max(0, 1 - (t - 18) / 4) : 1;
+            const factor = rawDecay * taper;
+
+            const T1 = state.t_eq + (state.t1_init - state.t_eq) * factor;
+            const T2 = state.t_eq + (state.t2_init - state.t_eq) * factor;
+            return { T1, T2 };
+        }
+
+        /**
+         * ============================================================================
+         * 2. THREE.JS 3D SCENE SETUP (BEAKERS, LIQUIDS, THERMOMETERS, HEAT ARROWS)
+         * ============================================================================
+         */
+        let scene, camera, renderer;
+        let beakerGroup, liquid1Mesh, liquid2Mesh;
+        let mercury1Mesh, mercury2Mesh;
+        let heatArrowsGroup;
+        let steamParticles;
+        let molecules1 = [], molecules2 = [];
+        let moleculesGroup1, moleculesGroup2;
+
+        // Camera spherical orbit controls state
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let spherical = { radius: 8.2, theta: 0.15, phi: 1.18 };
+
+        // Generate a procedural studio reflection environment map for realistic glass highlights & Fresnel
+        function createGlassEnvMap(renderer) {
+            const pmremGenerator = new THREE.PMREMGenerator(renderer);
+            pmremGenerator.compileEquirectangularShader();
+
+            const envScene = new THREE.Scene();
+            envScene.background = new THREE.Color(0x0b192c);
+
+            // Bright softbox light panels for crisp glass specular reflections
+            const panelGeo = new THREE.PlaneGeometry(14, 14);
+            const topLight = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+            topLight.position.set(0, 12, 0);
+            topLight.rotation.x = Math.PI / 2;
+            envScene.add(topLight);
+
+            const sideLight1 = new THREE.Mesh(new THREE.PlaneGeometry(6, 16), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide }));
+            sideLight1.position.set(11, 2, 7);
+            sideLight1.lookAt(0, 0, 0);
+            envScene.add(sideLight1);
+
+            const sideLight2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 14), new THREE.MeshBasicMaterial({ color: 0xbae6fd, side: THREE.DoubleSide }));
+            sideLight2.position.set(-11, 3, -5);
+            sideLight2.lookAt(0, 0, 0);
+            envScene.add(sideLight2);
+
+            const envRT = pmremGenerator.fromScene(envScene, 0.04);
+            pmremGenerator.dispose();
+            return envRT.texture;
+        }
+
+        // Build a thick-walled laboratory glass beaker with solid refractive base, rounded rim & ml markings
+        function createLabGlassBeaker(topR, botR, height, wallThick, baseThick, glassMat, hasScale = true) {
+            const group = new THREE.Group();
+            const halfH = height / 2;
+
+            // Lathe profile for thick glass wall + solid bottom base + smooth rounded lip
+            const pts = [
+                new THREE.Vector2(0, -halfH),
+                new THREE.Vector2(botR - 0.04, -halfH),
+                new THREE.Vector2(botR, -halfH + 0.04),
+                new THREE.Vector2(topR, halfH - 0.04),
+                new THREE.Vector2(topR + 0.035, halfH),
+                new THREE.Vector2(topR - wallThick * 0.5, halfH + 0.025),
+                new THREE.Vector2(topR - wallThick, halfH - 0.03),
+                new THREE.Vector2(botR - wallThick, -halfH + baseThick),
+                new THREE.Vector2(0, -halfH + baseThick)
+            ];
+            const latheGeo = new THREE.LatheGeometry(pts, 64);
+            const beakerMesh = new THREE.Mesh(latheGeo, glassMat);
+            beakerMesh.renderOrder = 3;
+            group.add(beakerMesh);
+
+            // Bright specular highlight rings at rim and thick glass base
+            const rimEdge = new THREE.Mesh(
+                new THREE.TorusGeometry(topR + 0.005, 0.012, 12, 64),
+                new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })
+            );
+            rimEdge.rotation.x = Math.PI / 2;
+            rimEdge.position.y = halfH + 0.01;
+            group.add(rimEdge);
+
+            const baseEdge = new THREE.Mesh(
+                new THREE.TorusGeometry(botR - wallThick * 0.5, 0.018, 12, 64),
+                new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.35 })
+            );
+            baseEdge.rotation.x = Math.PI / 2;
+            baseEdge.position.y = -halfH + baseThick * 0.5;
+            group.add(baseEdge);
+
+            // Printed laboratory graduation marks (ml) on front of beaker
+            if (hasScale) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, 256, 512);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+                ctx.font = 'bold 20px Inter, sans-serif';
+                ctx.textAlign = 'left';
+
+                const steps = 5;
+                for (let i = 1; i <= steps; i++) {
+                    const y = 440 - i * 68;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(85, y);
+                    ctx.lineTo(130, y);
+                    ctx.stroke();
+
+                    ctx.fillText((i * 100) + ' ml', 138, y + 7);
+
+                    if (i < steps) {
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(98, y - 34);
+                        ctx.lineTo(125, y - 34);
+                        ctx.stroke();
+                    }
+                }
+
+                const scaleTex = new THREE.CanvasTexture(canvas);
+                const scaleGeo = new THREE.CylinderGeometry(topR + 0.004, botR + 0.004, height * 0.85, 32, 1, true, -0.35, 0.7);
+                const scaleMat = new THREE.MeshBasicMaterial({
+                    map: scaleTex,
+                    transparent: true,
+                    depthWrite: false,
+                    side: THREE.DoubleSide
+                });
+                const scaleMesh = new THREE.Mesh(scaleGeo, scaleMat);
+                scaleMesh.renderOrder = 4;
+                group.add(scaleMesh);
+            }
+
+            return group;
+        }
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const width = container.clientWidth || 500;
+            const height = container.clientHeight || 420;
+
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            // Apply realistic studio environment reflections to the scene
+            scene.environment = createGlassEnvMap(renderer);
+
+            // Studio Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+            dirLight.position.set(5, 8, 6);
+            scene.add(dirLight);
+
+            const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.75);
+            rimLight.position.set(-6, 5, -5);
+            scene.add(rimLight);
+
+            // Lab Table Reflection Base
+            const baseGeo = new THREE.CylinderGeometry(2.6, 2.7, 0.08, 64);
+            const baseMat = new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                metalness: 0.5,
+                roughness: 0.25,
+                transparent: true,
+                opacity: 0.6
+            });
+            const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+            baseMesh.position.y = -1.55;
+            scene.add(baseMesh);
+
+            beakerGroup = new THREE.Group();
+            scene.add(beakerGroup);
+
+            // --- BOROSILICATE LABORATORY GLASS MATERIAL ---
+            const borosilicateGlassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.08,
+                roughness: 0.01,
+                metalness: 0.02,
+                ior: 1.52,
+                reflectivity: 1.0,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.01,
+                envMapIntensity: 1.35,
+                side: THREE.FrontSide,
+                depthWrite: false
+            });
+
+            // --- OUTER BEAKER (Cốc 2 - Nước lạnh) ---
+            const outerBeaker = createLabGlassBeaker(1.76, 1.66, 3.0, 0.055, 0.14, borosilicateGlassMat, true);
+            beakerGroup.add(outerBeaker);
+
+            // Outer Liquid (Cold Water -> warms up, ultra-clear to eliminate haziness)
+            const liquid2Geo = new THREE.CylinderGeometry(1.65, 1.58, 2.15, 48);
+            const liquid2Mat = new THREE.MeshPhysicalMaterial({
+                color: 0x0284c7,
+                transparent: true,
+                opacity: 0.10,
+                roughness: 0.02,
+                ior: 1.33,
+                clearcoat: 0.6,
+                envMapIntensity: 0.8,
+                depthWrite: false
+            });
+            liquid2Mesh = new THREE.Mesh(liquid2Geo, liquid2Mat);
+            liquid2Mesh.position.y = -0.32;
+            beakerGroup.add(liquid2Mesh);
+
+            // --- INNER BEAKER (Cốc 1 - Nước nóng) ---
+            const innerBeaker = createLabGlassBeaker(0.95, 0.90, 2.2, 0.045, 0.11, borosilicateGlassMat, false);
+            innerBeaker.position.y = -0.25;
+            beakerGroup.add(innerBeaker);
+
+            // Inner Liquid (Hot Water -> cools down, ultra-clear so inner molecules stand out)
+            const liquid1Geo = new THREE.CylinderGeometry(0.88, 0.84, 1.65, 40);
+            const liquid1Mat = new THREE.MeshPhysicalMaterial({
+                color: 0xc2410c,
+                emissive: 0x7c2d12,
+                emissiveIntensity: 0.10,
+                transparent: true,
+                opacity: 0.13,
+                roughness: 0.02,
+                ior: 1.33,
+                clearcoat: 0.6,
+                envMapIntensity: 0.8,
+                depthWrite: false
+            });
+            liquid1Mesh = new THREE.Mesh(liquid1Geo, liquid1Mat);
+            liquid1Mesh.position.y = -0.42;
+            beakerGroup.add(liquid1Mesh);
+
+            // --- WATER MOLECULES (PHÂN TỬ NƯỚC LINH ĐỘNG) ---
+            initWaterMolecules();
+
+            // --- TWO GLASS THERMOMETERS ---
+            const therm1 = createThermometer(0xb91c1c);
+            therm1.group.position.set(0.35, 0.95, 0.1);
+            beakerGroup.add(therm1.group);
+            mercury1Mesh = therm1.mercury;
+
+            const therm2 = createThermometer(0xb91c1c);
+            therm2.group.position.set(1.22, 0.95, -0.15);
+            beakerGroup.add(therm2.group);
+            mercury2Mesh = therm2.mercury;
+
+            // --- 3D HEAT TRANSFER ARROWS (Radiating outward from Inner Beaker) ---
+            heatArrowsGroup = new THREE.Group();
+            const arrowAngles = [-0.4, 0.4, Math.PI - 0.4, Math.PI + 0.4, Math.PI / 2, -Math.PI / 2];
+            arrowAngles.forEach(angle => {
+                const arrow = createHeatArrow();
+                arrow.position.y = -0.35;
+                arrow.rotation.y = angle;
+                heatArrowsGroup.add(arrow);
+            });
+            beakerGroup.add(heatArrowsGroup);
+
+            // --- RISING HEAT STEAM PARTICLES ---
+            const particleCount = 45;
+            const particleGeo = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            for (let i = 0; i < particleCount; i++) {
+                const r = Math.random() * 0.75;
+                const a = Math.random() * Math.PI * 2;
+                positions[i * 3] = Math.cos(a) * r;
+                positions[i * 3 + 1] = -0.8 + Math.random() * 2.0;
+                positions[i * 3 + 2] = Math.sin(a) * r;
+            }
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const particleMat = new THREE.PointsMaterial({
+                color: 0xfdba74,
+                size: 0.065,
+                transparent: true,
+                opacity: 0.6
+            });
+            steamParticles = new THREE.Points(particleGeo, particleMat);
+            beakerGroup.add(steamParticles);
+
+            setup3DInteractions(renderer.domElement);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // Create a realistic H2O molecule mesh (1 Oxygen + 2 Hydrogen atoms)
+        function createH2OMesh(isHot) {
+            const molGroup = new THREE.Group();
+            const oxyMat = new THREE.MeshStandardMaterial({
+                color: isHot ? 0xc2410c : 0x0369a1,
+                emissive: isHot ? 0x7c2d12 : 0x075985,
+                emissiveIntensity: 0.22,
+                roughness: 0.35,
+                metalness: 0.1
+            });
+            const hydMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                roughness: 0.25
+            });
+
+            const oxy = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), oxyMat);
+            molGroup.add(oxy);
+
+            const hydGeo = new THREE.SphereGeometry(0.026, 8, 8);
+            const h1 = new THREE.Mesh(hydGeo, hydMat);
+            h1.position.set(0.038, 0.028, 0);
+            const h2 = new THREE.Mesh(hydGeo, hydMat);
+            h2.position.set(-0.038, 0.028, 0);
+            molGroup.add(h1, h2);
+
+            return { group: molGroup, oxyMat };
+        }
+
+        function initWaterMolecules() {
+            moleculesGroup1 = new THREE.Group();
+            moleculesGroup2 = new THREE.Group();
+            molecules1 = [];
+            molecules2 = [];
+
+            // Inner Beaker (Cốc 1: r < 0.78, y in [-1.22, 0.32])
+            for (let i = 0; i < 65; i++) {
+                const { group, oxyMat } = createH2OMesh(true);
+                const r = Math.sqrt(Math.random()) * 0.72;
+                const theta = Math.random() * Math.PI * 2;
+                const y = -1.2 + Math.random() * 1.48;
+                group.position.set(Math.cos(theta) * r, y, Math.sin(theta) * r);
+                group.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+
+                const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+                moleculesGroup1.add(group);
+                molecules1.push({ mesh: group, mat: oxyMat, dir, rotSpeed: (Math.random() - 0.5) * 6 });
+            }
+
+            // Outer Beaker (Cốc 2: annular region 1.04 < r < 1.52, y in [-1.35, 0.65])
+            for (let i = 0; i < 110; i++) {
+                const { group, oxyMat } = createH2OMesh(false);
+                const r = 1.05 + Math.random() * 0.45;
+                const theta = Math.random() * Math.PI * 2;
+                const y = -1.32 + Math.random() * 1.92;
+                group.position.set(Math.cos(theta) * r, y, Math.sin(theta) * r);
+                group.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+
+                const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+                moleculesGroup2.add(group);
+                molecules2.push({ mesh: group, mat: oxyMat, dir, rotSpeed: (Math.random() - 0.5) * 6 });
+            }
+
+            beakerGroup.add(moleculesGroup1);
+            beakerGroup.add(moleculesGroup2);
+        }
+
+        function updateMolecules(dt) {
+            if (!molecules1.length || !molecules2.length) return;
+
+            const norm1 = Math.max(0, Math.min(1, (state.currT1 - 15) / 75));
+            const norm2 = Math.max(0, Math.min(1, (state.currT2 - 15) / 75));
+
+            // Speed proportional to thermal agitation
+            const speed1 = 0.25 + norm1 * 1.85;
+            const speed2 = 0.25 + norm2 * 1.85;
+
+            const hotColor = new THREE.Color(0xc2410c);
+            const coldColor = new THREE.Color(0x0369a1);
+            const color1 = coldColor.clone().lerp(hotColor, norm1);
+            const color2 = coldColor.clone().lerp(hotColor, norm2);
+
+            // Update Cốc 1 molecules
+            for (let i = 0; i < molecules1.length; i++) {
+                const m = molecules1[i];
+                m.mat.color.copy(color1);
+                m.mat.emissive.copy(color1);
+
+                m.mesh.position.addScaledVector(m.dir, speed1 * dt);
+                m.mesh.rotation.x += m.rotSpeed * speed1 * dt;
+                m.mesh.rotation.y += m.rotSpeed * speed1 * dt;
+
+                const r = Math.hypot(m.mesh.position.x, m.mesh.position.z);
+                if (r > 0.76) {
+                    const nx = m.mesh.position.x / r;
+                    const nz = m.mesh.position.z / r;
+                    const dot = m.dir.x * nx + m.dir.z * nz;
+                    m.dir.x -= 2 * dot * nx;
+                    m.dir.z -= 2 * dot * nz;
+                    m.mesh.position.x = nx * 0.75;
+                    m.mesh.position.z = nz * 0.75;
+                }
+                if (m.mesh.position.y > 0.30) { m.mesh.position.y = 0.30; m.dir.y = -Math.abs(m.dir.y); }
+                if (m.mesh.position.y < -1.22) { m.mesh.position.y = -1.22; m.dir.y = Math.abs(m.dir.y); }
+            }
+
+            // Update Cốc 2 molecules (annular shell around inner beaker)
+            for (let i = 0; i < molecules2.length; i++) {
+                const m = molecules2[i];
+                m.mat.color.copy(color2);
+                m.mat.emissive.copy(color2);
+
+                m.mesh.position.addScaledVector(m.dir, speed2 * dt);
+                m.mesh.rotation.x += m.rotSpeed * speed2 * dt;
+                m.mesh.rotation.y += m.rotSpeed * speed2 * dt;
+
+                const r = Math.hypot(m.mesh.position.x, m.mesh.position.z);
+                if (r > 1.52) {
+                    const nx = m.mesh.position.x / r;
+                    const nz = m.mesh.position.z / r;
+                    const dot = m.dir.x * nx + m.dir.z * nz;
+                    m.dir.x -= 2 * dot * nx;
+                    m.dir.z -= 2 * dot * nz;
+                    m.mesh.position.x = nx * 1.51;
+                    m.mesh.position.z = nz * 1.51;
+                } else if (r < 1.04 && m.mesh.position.y < 0.78) {
+                    const nx = m.mesh.position.x / (r || 0.01);
+                    const nz = m.mesh.position.z / (r || 0.01);
+                    const dot = m.dir.x * nx + m.dir.z * nz;
+                    m.dir.x -= 2 * dot * nx;
+                    m.dir.z -= 2 * dot * nz;
+                    m.mesh.position.x = nx * 1.05;
+                    m.mesh.position.z = nz * 1.05;
+                }
+                if (m.mesh.position.y > 0.68) { m.mesh.position.y = 0.68; m.dir.y = -Math.abs(m.dir.y); }
+                if (m.mesh.position.y < -1.35) { m.mesh.position.y = -1.35; m.dir.y = Math.abs(m.dir.y); }
+            }
+        }
+
+        function createThermometer(bulbColorHex) {
+            const group = new THREE.Group();
+
+            // Outer Glass Stem (borosilicate glass with crisp specular highlights)
+            const stemGeo = new THREE.CylinderGeometry(0.088, 0.088, 3.2, 24);
+            const stemMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.24,
+                roughness: 0.04,
+                ior: 1.52,
+                clearcoat: 1.0,
+                envMapIntensity: 1.6,
+                depthWrite: false
+            });
+            const stem = new THREE.Mesh(stemGeo, stemMat);
+            stem.renderOrder = 2;
+            group.add(stem);
+
+            // Thermometer Bulb at Bottom (Deep crimson liquid reservoir)
+            const bulbGeo = new THREE.SphereGeometry(0.155, 24, 24);
+            const bulbMat = new THREE.MeshBasicMaterial({
+                color: bulbColorHex
+            });
+            const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+            bulb.position.y = -1.62;
+            bulb.renderOrder = 1;
+            group.add(bulb);
+
+            // Inner Mercury Column (Deep solid crimson red for crisp contrast)
+            const mercGeo = new THREE.CylinderGeometry(0.056, 0.056, 1, 16);
+            // Translate geometry so scaling happens from bottom upward
+            mercGeo.translate(0, 0.5, 0);
+            const mercMat = new THREE.MeshBasicMaterial({
+                color: 0xb91c1c
+            });
+            const mercury = new THREE.Mesh(mercGeo, mercMat);
+            mercury.position.y = -1.55;
+            mercury.renderOrder = 1;
+            group.add(mercury);
+
+            // Graduation Tick Marks
+            const tickMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+            for (let i = 0; i < 12; i++) {
+                const tickGeo = new THREE.BoxGeometry(0.055, 0.016, 0.185);
+                const tick = new THREE.Mesh(tickGeo, tickMat);
+                tick.position.set(0.065, -1.1 + i * 0.22, 0);
+                tick.renderOrder = 3;
+                group.add(tick);
+            }
+
+            return { group, mercury };
+        }
+
+        function createHeatArrow() {
+            const arrowGroup = new THREE.Group();
+
+            // High-contrast crimson-orange glowing material for clear visibility
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0xff2a00,
+                emissive: 0xff3b00,
+                emissiveIntensity: 1.1,
+                roughness: 0.2,
+                transparent: true,
+                opacity: 0.98
+            });
+
+            // Shaft (3D cylinder for visibility from every angle)
+            const shaftGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.52, 16);
+            shaftGeo.rotateZ(-Math.PI / 2);
+            const shaft = new THREE.Mesh(shaftGeo, mat);
+            shaft.position.x = 1.08;
+            arrowGroup.add(shaft);
+
+            // Arrowhead (3D cone)
+            const headGeo = new THREE.ConeGeometry(0.17, 0.34, 20);
+            headGeo.rotateZ(-Math.PI / 2);
+            const head = new THREE.Mesh(headGeo, mat);
+            head.position.x = 1.46;
+            arrowGroup.add(head);
+
+            return arrowGroup;
+        }
+
+        function updateCameraPosition() {
+            camera.position.x = spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+            camera.position.y = spherical.radius * Math.cos(spherical.phi);
+            camera.position.z = spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+            camera.lookAt(0, -0.2, 0);
+        }
+
+        function setup3DInteractions(domElem) {
+            // Mouse Drag
+            domElem.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mouseup', () => isDragging = false);
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevMouse.x;
+                const dy = e.clientY - prevMouse.y;
+                spherical.theta -= dx * 0.008;
+                spherical.phi = Math.max(0.45, Math.min(1.48, spherical.phi - dy * 0.008));
+                updateCameraPosition();
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+
+            // Touch Drag
+            domElem.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+            window.addEventListener('touchend', () => isDragging = false);
+            domElem.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                const dx = e.touches[0].clientX - prevMouse.x;
+                const dy = e.touches[0].clientY - prevMouse.y;
+                spherical.theta -= dx * 0.008;
+                spherical.phi = Math.max(0.45, Math.min(1.48, spherical.phi - dy * 0.008));
+                updateCameraPosition();
+                prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }, { passive: true });
+
+            // Zoom Wheel
+            domElem.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                spherical.radius = Math.max(5.5, Math.min(12.5, spherical.radius + e.deltaY * 0.005));
+                updateCameraPosition();
+            }, { passive: false });
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !renderer) return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+            drawChart();
+        }
+
+        /**
+         * ============================================================================
+         * 3. REALTIME 2D TEMPERATURE-TIME GRAPH (CANVAS)
+         * ============================================================================
+         */
+        function drawChart() {
+            const canvas = document.getElementById('chartCanvas');
+            if (!canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const W = rect.width;
+            const H = rect.height;
+            const pad = { top: 22, right: 24, bottom: 36, left: 42 };
+            const plotW = W - pad.left - pad.right;
+            const plotH = H - pad.top - pad.bottom;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Y-axis range: 10°C to 95°C
+            const minTemp = 10;
+            const maxTemp = 95;
+            const mapX = (t) => pad.left + (t / state.maxTime) * plotW;
+            const mapY = (T) => pad.top + plotH - ((T - minTemp) / (maxTemp - minTemp)) * plotH;
+
+            // Grid lines & Y Labels (20°C to 80°C)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '11px Inter, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+
+            for (let temp = 20; temp <= 80; temp += 10) {
+                const y = mapY(temp);
+                ctx.beginPath();
+                ctx.moveTo(pad.left, y);
+                ctx.lineTo(pad.left + plotW, y);
+                ctx.stroke();
+                ctx.fillText(temp + '°C', pad.left - 6, y);
+            }
+
+            // X Labels (0 to 30s)
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let t = 0; t <= 30; t += 5) {
+                const x = mapX(t);
+                ctx.fillText(t, x, pad.top + plotH + 8);
+            }
+
+            // Axis Titles
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '500 11px Inter, sans-serif';
+            ctx.fillText('Thời (gian)', pad.left + plotW / 2, H - 14);
+
+            ctx.save();
+            ctx.translate(12, pad.top + plotH / 2);
+            ctx.rotate(-Math.PI / 2);
+            ctx.fillText('Nhiệt độ', 0, 0);
+            ctx.restore();
+
+            // Axes Lines
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, pad.top);
+            ctx.lineTo(pad.left, pad.top + plotH);
+            ctx.lineTo(pad.left + plotW, pad.top + plotH);
+            ctx.stroke();
+
+            // Dashed Equilibrium Horizontal Line
+            const eqY = mapY(state.t_eq);
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(pad.left, eqY);
+            ctx.lineTo(pad.left + plotW, eqY);
+            ctx.stroke();
+            ctx.restore();
+
+            // Draw faint preview curves for full 30s
+            drawTempCurve(ctx, mapX, mapY, 30, 'T1', 'rgba(248, 113, 113, 0.2)', 2);
+            drawTempCurve(ctx, mapX, mapY, 30, 'T2', 'rgba(56, 189, 248, 0.2)', 2);
+
+            // Draw active solid curves up to current state.time
+            drawTempCurve(ctx, mapX, mapY, state.time, 'T1', '#f87316', 3);
+            drawTempCurve(ctx, mapX, mapY, state.time, 'T2', '#38bdf8', 3);
+
+            // Current Time Points
+            const currX = mapX(state.time);
+            const currY1 = mapY(state.currT1);
+            const currY2 = mapY(state.currT2);
+
+            // Point 1 (Hot)
+            ctx.beginPath();
+            ctx.arc(currX, currY1, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#f87316';
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Point 2 (Cold)
+            ctx.beginPath();
+            ctx.arc(currX, currY2, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+            ctx.stroke();
+
+            // Curve Annotations matching reference image
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#fca5a5';
+            ctx.fillText('Cốc 1', mapX(4.5), mapY(state.t1_init) + 18);
+            ctx.font = '400 10px Inter, sans-serif';
+            ctx.fillText('Nước nóng', mapX(4.5), mapY(state.t1_init) + 31);
+
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.fillStyle = '#7dd3fc';
+            ctx.fillText('Cốc 2', mapX(5.5), mapY(state.t2_init) - 24);
+            ctx.font = '400 10px Inter, sans-serif';
+            ctx.fillText('Nước lạnh', mapX(5.5), mapY(state.t2_init) - 11);
+
+            // Equilibrium Label
+            ctx.textAlign = 'right';
+            ctx.font = '700 12px Inter, sans-serif';
+            ctx.fillStyle = '#fb923c';
+            ctx.fillText(state.t_eq.toFixed(0) + '°C', pad.left + plotW - 4, eqY - 16);
+            ctx.font = '400 10px Inter, sans-serif';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillText('(Cân bằng nhiệt)', pad.left + plotW - 2, eqY + 12);
+        }
+
+        function drawTempCurve(ctx, mapX, mapY, upToTime, key, color, lineWidth) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'round';
+            const step = 0.25;
+            for (let t = 0; t <= upToTime + 0.001; t += step) {
+                const clampedT = Math.min(t, upToTime);
+                const temps = getTemperaturesAtTime(clampedT);
+                const x = mapX(clampedT);
+                const y = mapY(temps[key]);
+                if (t === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+        }
+
+        /**
+         * ============================================================================
+         * 4. UI & VISUAL SYNCHRONIZATION
+         * ============================================================================
+         */
+        function updateSimulationVisuals(animClock = 0) {
+            const temps = getTemperaturesAtTime(state.time);
+            state.currT1 = temps.T1;
+            state.currT2 = temps.T2;
+
+            // Update Left Panel Numbers
+            document.getElementById('ui-t1-curr').textContent = state.currT1.toFixed(1) + '°C';
+            document.getElementById('ui-t2-curr').textContent = state.currT2.toFixed(1) + '°C';
+            document.getElementById('lbl-temp1').textContent = Math.round(state.currT1) + '°C';
+            document.getElementById('lbl-temp2').textContent = Math.round(state.currT2) + '°C';
+
+            // Transferred Heat in Joules: Q = m1 * c * (T1_init - T1_curr)
+            const qTransferred = Math.round(state.m1 * state.c * (state.t1_init - state.currT1));
+            document.getElementById('ui-heat-joules').textContent = qTransferred.toLocaleString('vi-VN') + ' J';
+
+            // Update Status Text
+            const statusMain = document.getElementById('ui-status-main');
+            const statusSub = document.getElementById('ui-status-sub');
+            const isEquilibrium = Math.abs(state.currT1 - state.currT2) < 0.15;
+
+            if (state.time === 0 && !state.isPlaying) {
+                statusMain.textContent = 'Sẵn sàng thí nghiệm';
+                statusMain.className = 'text-sm font-semibold text-sky-400 mt-0.5';
+                statusSub.textContent = 'Nhấn Play để bắt đầu truyền nhiệt';
+            } else if (isEquilibrium) {
+                statusMain.textContent = 'Đang truyền nhiệt';
+                statusMain.className = 'text-sm font-semibold text-amber-400 mt-0.5';
+                statusSub.innerHTML = '<span class="text-emerald-400 font-semibold">→ Đã đạt Cân bằng nhiệt!</span>';
+            } else {
+                statusMain.textContent = 'Đang truyền nhiệt...';
+                statusMain.className = 'text-sm font-semibold text-amber-400 mt-0.5';
+                statusSub.textContent = 'Nhiệt truyền từ Cốc 1 sang Cốc 2';
+            }
+
+            // Update Slider Progress Fill
+            const slider = document.getElementById('timeline-slider');
+            slider.value = state.time;
+            const pct = (state.time / state.maxTime) * 100;
+            slider.style.background = `linear-gradient(to right, #38bdf8 0%, #f97316 ${pct}%, rgba(255,255,255,0.15) ${pct}%)`;
+
+            // Update 3D Liquid Colors (Interpolate between Deep Hot Orange and Deep Cold Blue)
+            const hotColor = new THREE.Color(0xc2410c);
+            const coldColor = new THREE.Color(0x0284c7);
+
+            const norm1 = Math.max(0, Math.min(1, (state.currT1 - 15) / 75));
+            const norm2 = Math.max(0, Math.min(1, (state.currT2 - 15) / 75));
+
+            // Update molecule agitation indicator in UI
+            const v1El = document.getElementById('ui-v1');
+            const v2El = document.getElementById('ui-v2');
+            if (v1El && v2El) {
+                const v1Pct = Math.round(25 + norm1 * 75);
+                const v2Pct = Math.round(25 + norm2 * 75);
+                v1El.textContent = v1Pct + '%';
+                v2El.textContent = v2Pct + '%';
+            }
+
+            if (liquid1Mesh && liquid2Mesh) {
+                liquid1Mesh.material.color.copy(coldColor).lerp(hotColor, norm1);
+                liquid1Mesh.material.emissiveIntensity = 0.05 + norm1 * 0.12;
+                liquid2Mesh.material.color.copy(coldColor).lerp(hotColor, norm2);
+            }
+
+            // Update 3D Thermometer Mercury Heights
+            if (mercury1Mesh && mercury2Mesh) {
+                mercury1Mesh.scale.y = 0.5 + norm1 * 2.1;
+                mercury2Mesh.scale.y = 0.5 + norm2 * 2.1;
+            }
+
+            // Update 3D Heat Transfer Arrows (Pulse & Fade as ΔT approaches 0)
+            if (heatArrowsGroup) {
+                const deltaRatio = Math.max(0, Math.min(1, (state.currT1 - state.currT2) / (state.t1_init - state.t2_init)));
+                const pulse = 1 + Math.sin(animClock * 5) * 0.08;
+                heatArrowsGroup.visible = deltaRatio > 0.02;
+                heatArrowsGroup.children.forEach(arrow => {
+                    arrow.scale.set(pulse * (0.6 + 0.4 * deltaRatio), 1, 1);
+                    arrow.children.forEach(part => {
+                        part.material.opacity = 0.25 + 0.7 * deltaRatio;
+                    });
+                });
+            }
+
+            // Update 3D Projected HTML Labels
+            updateProjectedLabels();
+            drawChart();
+        }
+
+        function updateProjectedLabels() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !camera) return;
+
+            const projectPos = (vec3, elemId) => {
+                const v = vec3.clone().project(camera);
+                const x = (v.x * 0.5 + 0.5) * container.clientWidth;
+                const y = (-(v.y * 0.5) + 0.5) * container.clientHeight;
+                const el = document.getElementById(elemId);
+                if (el) {
+                    el.style.left = `${x}px`;
+                    el.style.top = `${y}px`;
+                }
+            };
+
+            projectPos(new THREE.Vector3(0, -1.05, 0.92), 'label-beaker1');
+            projectPos(new THREE.Vector3(-1.32, -1.25, 0.8), 'label-beaker2');
+        }
+
+        /**
+         * ============================================================================
+         * 5. MAIN ANIMATION LOOP
+         * ============================================================================
+         */
+        let lastFrameTime = performance.now();
+
+        function animate(now = performance.now()) {
+            requestAnimationFrame(animate);
+
+            const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (state.isPlaying) {
+                state.time += dt * state.speed;
+                if (state.time >= state.maxTime) {
+                    state.time = state.maxTime;
+                    togglePlay(false);
+                }
+            }
+
+            if (state.autoRotate && !isDragging) {
+                spherical.theta += dt * 0.6;
+                updateCameraPosition();
+            }
+
+            // Animate rising heat steam particles
+            if (steamParticles) {
+                const pos = steamParticles.geometry.attributes.position.array;
+                const heatIntensity = Math.max(0.1, (state.currT1 - 25) / 60);
+                for (let i = 0; i < pos.length; i += 3) {
+                    pos[i + 1] += dt * 0.6 * heatIntensity;
+                    if (pos[i + 1] > 1.2) {
+                        pos[i + 1] = -0.8;
+                    }
+                }
+                steamParticles.geometry.attributes.position.needsUpdate = true;
+                steamParticles.material.opacity = 0.2 + 0.5 * heatIntensity;
+            }
+
+            // Animate water molecules according to current temperatures
+            updateMolecules(dt);
+
+            updateSimulationVisuals(now / 1000);
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 6. CONTROLS, TABS & QUIZ LOGIC
+         * ============================================================================
+         */
+        function togglePlay(forceState = null) {
+            state.isPlaying = forceState !== null ? forceState : !state.isPlaying;
+            if (state.isPlaying && state.time >= state.maxTime) {
+                state.time = 0;
+            }
+            document.getElementById('icon-play').classList.toggle('hidden', state.isPlaying);
+            document.getElementById('icon-pause').classList.toggle('hidden', !state.isPlaying);
+        }
+
+        function setSpeed(spd) {
+            state.speed = spd;
+            document.getElementById('speed-1x').className = spd === 1
+                ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/15 text-white transition'
+                : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+            document.getElementById('speed-2x').className = spd === 2
+                ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/15 text-white transition'
+                : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        }
+
+        function switchTab(tabName) {
+            ['sim', 'theory'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    btn.classList.add('bg-white/15', 'text-white', 'shadow');
+                    btn.classList.remove('text-slate-300');
+                } else {
+                    btn.classList.remove('bg-white/15', 'text-white', 'shadow');
+                    btn.classList.add('text-slate-300');
+                }
+            });
+            if (tabName === 'sim') {
+                setTimeout(onWindowResize, 50);
+            }
+        }
+
+        // Quick +/- temperature adjustment for Beaker 1 and Beaker 2
+        function adjustInitTemp(beakerNum, delta) {
+            togglePlay(false);
+            if (beakerNum === 1) {
+                const minT1 = Math.max(45, state.t2_init + 10);
+                state.t1_init = Math.max(minT1, Math.min(95, state.t1_init + delta));
+                document.getElementById('input-t1').value = state.t1_init;
+                document.getElementById('val-set-t1').textContent = state.t1_init + '°C';
+            } else {
+                const maxT2 = Math.min(50, state.t1_init - 10);
+                state.t2_init = Math.max(5, Math.min(maxT2, state.t2_init + delta));
+                document.getElementById('input-t2').value = state.t2_init;
+                document.getElementById('val-set-t2').textContent = state.t2_init + '°C';
+            }
+            state.time = 0;
+            calculateEquilibrium();
+            updateSimulationVisuals();
+        }
+
+        // Event Listeners Initialization
+        window.onload = function () {
+            calculateEquilibrium();
+            initThreeJS();
+            updateSimulationVisuals();
+
+            // Play/Pause
+            document.getElementById('btn-play').addEventListener('click', () => togglePlay());
+
+            // Timeline Scrubbing
+            document.getElementById('timeline-slider').addEventListener('input', (e) => {
+                togglePlay(false);
+                state.time = parseFloat(e.target.value);
+                updateSimulationVisuals();
+            });
+
+            // Reset
+            document.getElementById('btn-reset').addEventListener('click', () => {
+                togglePlay(false);
+                state.time = 0;
+                spherical = { radius: 8.2, theta: 0.15, phi: 1.18 };
+                updateCameraPosition();
+                updateSimulationVisuals();
+            });
+
+            // Auto Rotate 360°
+            const btnRotate = document.getElementById('btn-autorotate');
+            btnRotate.addEventListener('click', () => {
+                state.autoRotate = !state.autoRotate;
+                btnRotate.classList.toggle('bg-sky-500/30', state.autoRotate);
+                btnRotate.classList.toggle('border-sky-400', state.autoRotate);
+            });
+
+            // Settings Modal Handlers
+            const modal = document.getElementById('settings-modal');
+            const inT1 = document.getElementById('input-t1');
+            const inT2 = document.getElementById('input-t2');
+
+            document.getElementById('btn-settings').addEventListener('click', () => {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+            document.getElementById('close-settings').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+
+            inT1.addEventListener('input', (e) => {
+                document.getElementById('val-set-t1').textContent = e.target.value + '°C';
+            });
+            inT2.addEventListener('input', (e) => {
+                document.getElementById('val-set-t2').textContent = e.target.value + '°C';
+            });
+
+            document.getElementById('apply-settings').addEventListener('click', () => {
+                state.t1_init = parseFloat(inT1.value);
+                state.t2_init = parseFloat(inT2.value);
+                state.m1 = Math.max(50, parseFloat(document.getElementById('input-m1').value) || 300);
+                state.m2 = Math.max(50, parseFloat(document.getElementById('input-m2').value) || 420);
+                calculateEquilibrium();
+                state.time = 0;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                togglePlay(true);
+            });
+
+            // Start main loop
+            animate();
+        };
+    </script>
+</body>
+</html>
