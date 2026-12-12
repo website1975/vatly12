@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mô Phỏng 3D: Thang Nhiệt Độ Celsius & Kelvin</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * {
+            font-family: 'Inter', sans-serif;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #070b14;
+            color: #f8fafc;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(56, 189, 248, 0.7);
+        }
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #38bdf8 0%, #34d399 30%, #facc15 55%, #f97316 80%, #ef4444 100%);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #0284c7;
+            margin-top: -7px;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+        /* 3D Floating HTML Labels */
+        .label-3d {
+            position: absolute;
+            pointer-events: auto;
+            transition: opacity 0.18s ease;
+            z-index: 5;
+            white-space: nowrap;
+            will-change: transform, opacity;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(56, 189, 248, 0.3); }
+            50% { box-shadow: 0 0 22px rgba(56, 189, 248, 0.65); }
+        }
+        .glow-active {
+            animation: pulseGlow 2.5s infinite;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Canvas Container (Cố định 100vw x 100vh không bao giờ resize theo HUD) -->
+    <div id="canvas-container"></div>
+
+    <!-- Container for projected 3D labels -->
+    <div id="labels-container" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+    <!-- Top-Left Title & Single-Line Status HUD (Kích thước cố định chống giật bố cục) -->
+    <div class="fixed top-3 left-3 z-20 glass-panel rounded-2xl px-3.5 py-2 w-[310px] sm:w-[360px] h-[58px] flex items-center gap-3 overflow-hidden select-none">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-rose-500 flex items-center justify-center shrink-0 shadow-lg">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+            </svg>
+        </div>
+        <div class="min-w-0 flex-1">
+            <h1 class="text-xs sm:text-sm font-bold text-white whitespace-nowrap overflow-hidden text-ellipsis">Thang Nhiệt Độ Celsius & Kelvin 3D</h1>
+            <p class="text-[11px] text-sky-300 whitespace-nowrap overflow-hidden text-ellipsis mt-0.5" id="current-milestone-desc">25°C (298,15 K) • Ngày mát mẻ</p>
+        </div>
+    </div>
+
+    <!-- Top-Right Compact Readout & Actions Toolbar (Kích thước cố định tuyệt đối) -->
+    <div class="fixed top-[68px] lg:top-3 right-3 left-3 lg:left-auto z-20 glass-panel rounded-2xl px-3 py-2 h-[54px] max-w-[490px] ml-auto flex items-center justify-between gap-2 select-none">
+        <!-- Celsius Input -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs font-bold text-rose-400">t (°C):</span>
+            <input type="number" id="input-celsius" step="any" value="25"
+                class="w-[88px] sm:w-[100px] h-[34px] bg-slate-900/95 border border-rose-500/40 focus:border-rose-400 rounded-xl px-2 text-right font-bold text-sm text-rose-300 tabular-nums outline-none transition">
+        </div>
+
+        <span class="hidden sm:inline text-xs text-slate-400 font-mono shrink-0">⇄</span>
+
+        <!-- Kelvin Input -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-xs font-bold text-sky-400">T (K):</span>
+            <input type="number" id="input-kelvin" step="any" value="298.15"
+                class="w-[96px] sm:w-[110px] h-[34px] bg-slate-900/95 border border-sky-500/40 focus:border-sky-400 rounded-xl px-2 text-right font-bold text-sm text-sky-300 tabular-nums outline-none transition">
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-open-quiz" class="h-[34px] px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs shadow transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
+                <span>🎯 Đố vui</span>
+            </button>
+            <button id="btn-reset-cam" title="Đặt lại góc nhìn 3D" class="w-[34px] h-[34px] rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/40 flex items-center justify-center transition cursor-pointer shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Left Compact Diagnostics Panel (Có nút thu gọn & chiều rộng cố định) -->
+    <div id="status-panel" class="fixed top-[130px] lg:top-[72px] left-3 z-20 w-[235px] sm:w-[250px] flex flex-col gap-1.5 select-none">
+        <div class="glass-panel rounded-2xl p-2.5">
+            <div class="flex items-center justify-between h-[24px]">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    Trạng thái đo
+                </span>
+                <button id="btn-collapse-status" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium px-1.5 py-0.5 rounded bg-slate-800/80 cursor-pointer">
+                    Thu gọn
+                </button>
+            </div>
+
+            <div id="status-panel-body" class="mt-2 flex flex-col gap-1.5">
+                <!-- Alcohol Thermometer Badge -->
+                <div id="status-alcohol" class="h-[32px] px-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-between text-xs overflow-hidden">
+                    <span class="text-slate-200 font-medium whitespace-nowrap">🍷 Rượu:</span>
+                    <span id="desc-alcohol" class="font-bold text-emerald-300 whitespace-nowrap">Đo tốt (156–352K)</span>
+                </div>
+
+                <!-- Mercury Thermometer Badge -->
+                <div id="status-mercury" class="h-[32px] px-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-between text-xs overflow-hidden">
+                    <span class="text-slate-200 font-medium whitespace-nowrap">🌡️ Thủy ngân:</span>
+                    <span id="desc-mercury" class="font-bold text-emerald-300 whitespace-nowrap">Đo tốt (234–630K)</span>
+                </div>
+
+                <!-- Matter State Badge -->
+                <div class="h-[28px] px-2.5 rounded-xl bg-slate-900/75 border border-slate-700/50 flex items-center justify-between text-xs overflow-hidden">
+                    <span class="text-slate-400 whitespace-nowrap">⚛️ Vật chất:</span>
+                    <span id="matter-state-badge" class="font-bold text-emerald-300 whitespace-nowrap">Thể lỏng</span>
+                </div>
+
+                <!-- Quick Toggles -->
+                <div class="pt-1 flex items-center justify-between gap-1.5 text-[11px]">
+                    <label class="inline-flex items-center gap-1 cursor-pointer text-sky-300 font-medium">
+                        <input type="checkbox" id="toggle-limits" checked class="accent-sky-400 rounded cursor-pointer">
+                        <span>Khung giới hạn</span>
+                    </label>
+                    <button id="btn-toggle-labels" class="px-2 py-0.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-600/40 cursor-pointer">
+                        🏷️ Nhãn 3D
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Interactive Control Deck (Chiều cao cố định chống giật hình) -->
+    <section class="fixed bottom-3 left-3 right-3 z-20 glass-panel rounded-2xl px-3.5 py-2.5 h-[88px] max-w-4xl mx-auto flex flex-col justify-between select-none">
+        <!-- Smart Non-Linear Temperature Slider -->
+        <div class="flex flex-col gap-1">
+            <div id="slider-ticks-row" class="relative w-full h-[16px] text-[10px] sm:text-[11px] text-slate-300 font-medium tabular-nums">
+                <span class="absolute left-0 top-0">0 K (-273,15°C)</span>
+                <span id="tick-273" class="absolute top-0 -translate-x-1/2 text-sky-300 whitespace-nowrap">273 K (0°C)</span>
+                <span id="tick-373" class="absolute top-0 -translate-x-1/2 text-emerald-300 whitespace-nowrap">373 K (100°C)</span>
+                <span id="tick-1340" class="hidden sm:inline absolute top-0 -translate-x-1/2 text-amber-300 whitespace-nowrap">1340 K (Vàng chảy)</span>
+                <span class="absolute right-0 top-0 text-rose-400">Lõi Mặt Trời</span>
+            </div>
+            <input type="range" id="temp-slider" min="0" max="1000" step="0.5" value="252.4" class="w-full h-[20px]">
+        </div>
+
+        <!-- Quick Milestone Presets (6-8 nút mốc chính ngắn gọn) -->
+        <div class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar" id="presets-container">
+            <!-- Populated dynamically via JS -->
+        </div>
+    </section>
+
+    <!-- Interactive Mini Quiz Modal -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-5 sm:p-6 border border-sky-400/30 shadow-2xl relative">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🎓</span>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-white">Thử Thách Vật Lý: Celsius & Kelvin</h2>
+                        <p class="text-xs text-slate-400">Luyện tập đổi đơn vị & giới hạn đo nhiệt kế</p>
+                    </div>
+                </div>
+                <button id="btn-close-quiz" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <!-- Score Bar -->
+            <div class="flex items-center justify-between bg-slate-900/80 rounded-xl px-3.5 py-2 mb-4 text-xs">
+                <span class="text-slate-300">Câu hỏi: <strong id="quiz-progress" class="text-sky-400">1/5</strong></span>
+                <span class="text-slate-300">Điểm số: <strong id="quiz-score" class="text-emerald-400">0</strong></span>
+            </div>
+
+            <!-- Question Body -->
+            <div id="quiz-content">
+                <p id="quiz-question" class="text-sm sm:text-base font-semibold text-white mb-4 leading-relaxed">
+                    Đang tải câu hỏi...
+                </p>
+                <div id="quiz-options" class="flex flex-col gap-2.5 mb-4">
+                    <!-- Options injected here -->
+                </div>
+                <div id="quiz-feedback" class="hidden p-3 rounded-xl text-xs sm:text-sm mb-4"></div>
+                <div class="flex justify-end gap-2">
+                    <button id="btn-next-question" class="hidden px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer">
+                        Câu tiếp theo →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. KHỞI TẠO KHÔNG GIAN 3D THREE.JS & CAMERA
+        // =========================================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x070b14, 0.022);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+        const defaultCamPos = new THREE.Vector3(0, 0.1, 14.8);
+        camera.position.copy(defaultCamPos);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.minDistance = 6;
+        controls.maxDistance = 28;
+        controls.target.set(0, 0.1, 0);
+
+        // Ánh sáng không gian 3D
+        const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.85);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight.position.set(6, 10, 12);
+        scene.add(dirLight);
+
+        const backLight = new THREE.DirectionalLight(0x38bdf8, 0.6);
+        backLight.position.set(-8, -5, -10);
+        scene.add(backLight);
+
+        // Sàn lưới 3D tạo chiều sâu không gian
+        const gridHelper = new THREE.GridHelper(28, 28, 0x1e293b, 0x0f172a);
+        gridHelper.position.y = -5.2;
+        scene.add(gridHelper);
+
+        // =========================================================================
+        // 2. DỮ LIỆU MỐC NHIỆT ĐỘ & HÀM QUY ĐỔI TỌA ĐỘ 3D
+        // =========================================================================
+        let currentKelvin = 298.15; // Mặc định 25°C
+        let showLimits3D = true;
+        let show3DLabels = true;
+
+        const MILESTONES = [
+            { id: 'abs-zero', kelvin: 0, title: 'Độ không tuyệt đối', shortLabel: '0 K', color: '#38bdf8' },
+            { id: 'hydrogen-boil', kelvin: 20, title: 'Điểm sôi của hydrogen', shortLabel: '20 K', color: '#38bdf8' },
+            { id: 'oxygen-boil', kelvin: 90, title: 'Điểm sôi của oxygen', shortLabel: '90 K', color: '#38bdf8' },
+            { id: 'alcohol-limit-low', kelvin: 156, title: 'Điểm sôi/đông rượu etylic', shortLabel: '156 K', color: '#22d3ee' },
+            { id: 'mercury-limit-low', kelvin: 234, title: 'Giới hạn dưới NK thủy ngân', shortLabel: '234 K', color: '#0ea5e9' },
+            { id: 'water-freeze', kelvin: 273.15, title: 'Điểm đông đặc của nước (0°C)', shortLabel: '273 K', color: '#34d399' },
+            { id: 'cool-day', kelvin: 298.15, title: 'Ngày mát mẻ (25°C)', shortLabel: '25°C', color: '#34d399' },
+            { id: 'human-body', kelvin: 310.15, title: 'Cơ thể người khỏe mạnh (37°C)', shortLabel: '37°C', color: '#fb7185' },
+            { id: 'alcohol-boil', kelvin: 352.15, title: 'Điểm sôi rượu etylic (79°C)', shortLabel: '79°C', color: '#f43f5e' },
+            { id: 'water-boil', kelvin: 373.15, title: 'Điểm hóa hơi của nước (100°C)', shortLabel: '373 K', color: '#facc15' },
+            { id: 'tin-melt', kelvin: 505, title: 'Điểm nóng chảy của thiếc', shortLabel: '505 K', color: '#fb923c' },
+            { id: 'mercury-boil', kelvin: 630, title: 'Điểm sôi của thủy ngân', shortLabel: '630 K', color: '#f97316' },
+            { id: 'gold-melt', kelvin: 1340, title: 'Điểm nóng chảy của vàng', shortLabel: '1340 K', color: '#fbbf24' },
+            { id: 'incandescent', kelvin: 1500, title: 'Nóng sáng', shortLabel: '1500 K', color: '#f97316' },
+            { id: 'earth-core', kelvin: 4000, title: 'Lõi của Trái Đất', shortLabel: '4000 K', color: '#ef4444' },
+            { id: 'sun-surface', kelvin: 5772, title: 'Bề mặt của Mặt Trời', shortLabel: '5772 K', color: '#fde047' },
+            { id: 'sun-core', kelvin: 15000000, title: 'Lõi của Mặt Trời (~15 triệu K)', shortLabel: 'Lõi MT', color: '#fef08a' }
+        ];
+
+        // Tọa độ Y trên nhiệt kế Celsius bên trái (-3.4 ứng với 0°C, +3.6 ứng với 100°C)
+        const thermBottomY = -3.4;
+        const thermTopY = 3.6;
+        function celsiusToThermometerY(c) {
+            const clamped = Math.max(-9, Math.min(107, c));
+            return thermBottomY + (clamped / 100) * (thermTopY - thermBottomY);
+        }
+
+        // Tọa độ Y đa tầng trên trụ Kelvin bên phải (tái hiện 3 đoạn chia tỷ lệ như SGK)
+        function kelvinToWorldY(k) {
+            const val = Math.max(0, Math.min(15000000, k));
+            if (val <= 650) {
+                // Đoạn 1: 0 K -> 650 K (y: -4.2 -> 0.5)
+                return -4.2 + (val / 650) * 4.7;
+            } else if (val <= 1550) {
+                // Đoạn 2 (sau khớp gấp khúc 1): 1200 K -> 1550 K (y: 1.0 -> 2.3)
+                const norm = Math.max(0, (val - 1150) / 400);
+                return 0.95 + norm * 1.35;
+            } else if (val <= 6000) {
+                // Đoạn 3 (sau khớp gấp khúc 2): 4000 K -> 6000 K (y: 2.7 -> 3.65)
+                const norm = Math.max(0, (val - 3500) / 2500);
+                return 2.65 + norm * 1.0;
+            } else {
+                // Lõi Mặt Trời (~15 triệu K) trên khớp gấp khúc 3
+                const logNorm = Math.min(1, Math.log10(val / 6000) / Math.log10(15000000 / 6000));
+                return 4.0 + logNorm * 0.45;
+            }
+        }
+
+        // Quy đổi phi tuyến cho thanh trượt thông minh (0 -> 1000)
+        function sliderToKelvin(s) {
+            const val = parseFloat(s);
+            if (val <= 550) {
+                return (val / 550) * 650;
+            } else if (val <= 780) {
+                return 650 + ((val - 550) / 230) * (1550 - 650);
+            } else if (val <= 930) {
+                return 1550 + ((val - 780) / 150) * (6000 - 1550);
+            } else {
+                const t = (val - 930) / 70;
+                return 6000 * Math.pow(15000000 / 6000, t);
+            }
+        }
+
+        function kelvinToSlider(k) {
+            const val = Math.max(0, Math.min(15000000, k));
+            if (val <= 650) {
+                return (val / 650) * 550;
+            } else if (val <= 1550) {
+                return 550 + ((val - 650) / (1550 - 650)) * 230;
+            } else if (val <= 6000) {
+                return 780 + ((val - 1550) / (6000 - 1550)) * 150;
+            } else {
+                const t = Math.log(val / 6000) / Math.log(15000000 / 6000);
+                return 930 + t * 70;
+            }
+        }
+
+        // =========================================================================
+        // 3. MÔ HÌNH NHIỆT KẾ THỦY TINH CELSIUS 3D (BÊN TRÁI: x = -4.2)
+        // =========================================================================
+        const thermGroup = new THREE.Group();
+        thermGroup.position.set(-4.2, 0, 0);
+        scene.add(thermGroup);
+
+        // Vỏ ống thủy tinh trong suốt
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xe2e8f0,
+            transparent: true,
+            opacity: 0.28,
+            roughness: 0.1,
+            metalness: 0.05,
+            clearcoat: 1.0
+        });
+        const tubeGeo = new THREE.CylinderGeometry(0.32, 0.32, 8.2, 32);
+        const glassTube = new THREE.Mesh(tubeGeo, glassMat);
+        glassTube.position.y = 0.0;
+        thermGroup.add(glassTube);
+
+        // Nắp tròn đỉnh ống
+        const capMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 32, 16), glassMat);
+        capMesh.position.y = 4.1;
+        thermGroup.add(capMesh);
+
+        // Bầu chứa chất lỏng phía dưới
+        const bulbGlass = new THREE.Mesh(new THREE.SphereGeometry(0.62, 32, 32), glassMat);
+        bulbGlass.position.y = -4.25;
+        thermGroup.add(bulbGlass);
+
+        // Chất lỏng bên trong bầu và cột mao quản
+        const liquidMat = new THREE.MeshStandardMaterial({
+            color: 0xdc2626,
+            emissive: 0x991b1b,
+            emissiveIntensity: 0.55,
+            roughness: 0.25
+        });
+
+        const liquidBulb = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 32), liquidMat);
+        liquidBulb.position.y = -4.25;
+        thermGroup.add(liquidBulb);
+
+        // Cột chất lỏng co giãn theo chiều cao
+        const columnBaseY = -4.05;
+        const unitColGeo = new THREE.CylinderGeometry(0.14, 0.14, 1, 24);
+        unitColGeo.translate(0, 0.5, 0); // Neo gốc tại đáy cột
+        const liquidCol = new THREE.Mesh(unitColGeo, liquidMat);
+        liquidCol.position.y = columnBaseY;
+        thermGroup.add(liquidCol);
+
+        // Vạch chia độ từ 0°C đến 100°C
+        const tickMatMajor = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+        const tickMatMinor = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
+        for (let deg = 0; deg <= 100; deg += 2) {
+            const y = celsiusToThermometerY(deg);
+            const isMajor = (deg % 10 === 0);
+            const w = isMajor ? 0.26 : 0.14;
+            const tick = new THREE.Mesh(new THREE.BoxGeometry(w, isMajor ? 0.035 : 0.02, 0.05), isMajor ? tickMatMajor : tickMatMinor);
+            tick.position.set(-0.32 - w / 2, y, 0.15);
+            thermGroup.add(tick);
+        }
+
+        // =========================================================================
+        // 4. TRỤ THANG ĐO KELVIN 3D & KHUNG GIỚI HẠN ĐO (BÊN PHẢI: x = 3.55)
+        // =========================================================================
+        const kelvinGroup = new THREE.Group();
+        kelvinGroup.position.set(3.55, 0, 0);
+        scene.add(kelvinGroup);
+
+        const kelvinLineMat = new THREE.MeshStandardMaterial({
+            color: 0x38bdf8,
+            emissive: 0x0284c7,
+            emissiveIntensity: 0.7,
+            roughness: 0.2
+        });
+
+        // Tạo trục thẳng kết hợp các khớp gấp khúc (zigzag) giống hình SGK
+        const axisPoints = [
+            new THREE.Vector3(0, -4.3, 0),
+            new THREE.Vector3(0, 0.58, 0),
+            new THREE.Vector3(-0.22, 0.68, 0),
+            new THREE.Vector3(0.22, 0.80, 0),
+            new THREE.Vector3(0, 0.90, 0),
+            new THREE.Vector3(0, 2.32, 0),
+            new THREE.Vector3(-0.22, 2.42, 0),
+            new THREE.Vector3(0.22, 2.54, 0),
+            new THREE.Vector3(0, 2.64, 0),
+            new THREE.Vector3(0, 3.68, 0),
+            new THREE.Vector3(-0.22, 3.78, 0),
+            new THREE.Vector3(0.22, 3.90, 0),
+            new THREE.Vector3(0, 4.00, 0),
+            new THREE.Vector3(0, 4.55, 0)
+        ];
+        const axisCurve = new THREE.CatmullRomCurve3(axisPoints, false, 'catmullrom', 0.05);
+        const axisTube = new THREE.Mesh(new THREE.TubeGeometry(axisCurve, 160, 0.045, 12, false), kelvinLineMat);
+        kelvinGroup.add(axisTube);
+
+        // Vạch mốc ngang trên trụ Kelvin
+        [0, 20, 90, 156, 200, 273.15, 300, 373.15, 400, 500, 505, 600, 630, 1340, 1500, 4000, 5772, 15000000].forEach(k => {
+            const y = kelvinToWorldY(k);
+            const tick = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.03, 0.05), kelvinLineMat);
+            tick.position.set(0.12, y, 0);
+            kelvinGroup.add(tick);
+        });
+        // Con trỏ sáng đặt ngoài mép phải của vùng chữ thang Kelvin, chỉ ngang vào nhãn mốc tương ứng
+        const cursorGroup = new THREE.Group();
+
+        // Biểu tượng kim cương/ngọc phát sáng (Octahedron) nằm hoàn toàn bên ngoài mép phải vùng chữ
+        const cursorGem = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.16, 0),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        cursorGem.position.x = 2.68;
+        cursorGroup.add(cursorGem);
+
+        // Vòng hào quang bao quanh biểu tượng chỉ mục
+        const cursorHalo = new THREE.Mesh(
+            new THREE.RingGeometry(0.20, 0.25, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+        );
+        cursorHalo.position.x = 2.68;
+        cursorGroup.add(cursorHalo);
+
+        // Thanh dẫn mảnh từ biểu tượng chỉ mục hướng sang trái vào mép vùng chữ
+        const cursorPointerLine = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.03, 0.03),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+        );
+        cursorPointerLine.position.x = 2.48;
+        cursorGroup.add(cursorPointerLine);
+
+        kelvinGroup.add(cursorGroup);
+
+        // Nhóm khung 3D thể hiện giới hạn đo của nhiệt kế rượu và thủy ngân
+        const limitsGroup = new THREE.Group();
+        kelvinGroup.add(limitsGroup);
+
+        function createLimitBracket(kMin, kMax, xOffset, colorHex) {
+            const y1 = kelvinToWorldY(kMin);
+            const y2 = kelvinToWorldY(kMax);
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            const g = new THREE.Group();
+
+            const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.035, y2 - y1, 0.035), mat);
+            vBar.position.set(xOffset, (y1 + y2) / 2, 0);
+            g.add(vBar);
+
+            const topArm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(xOffset), 0.035, 0.035), mat);
+            topArm.position.set(xOffset / 2, y2, 0);
+            g.add(topArm);
+
+            const botArm = new THREE.Mesh(new THREE.BoxGeometry(Math.abs(xOffset), 0.035, 0.035), mat);
+            botArm.position.set(xOffset / 2, y1, 0);
+            g.add(botArm);
+
+            return g;
+        }
+
+        // Khung giới hạn nhiệt kế rượu (156 K -> 352 K)
+        limitsGroup.add(createLimitBracket(156, 352.15, -0.45, 0x22d3ee));
+        // Khung giới hạn nhiệt kế thủy ngân (234 K -> 630 K)
+        limitsGroup.add(createLimitBracket(234, 630, -0.85, 0x38bdf8));
+
+        // =========================================================================
+        // 5. BUỒNG MÔ PHỎNG PHÂN TỬ & TRẠNG THÁI VẬT CHẤT (TRUNG TÂM: x = -0.35)
+        // =========================================================================
+        const chamberGroup = new THREE.Group();
+        chamberGroup.position.set(-0.35, -0.1, 0);
+        scene.add(chamberGroup);
+
+        // Khung lồng đa diện chứa các hạt phân tử
+        const cageGeo = new THREE.IcosahedronGeometry(1.75, 1);
+        const cageEdges = new THREE.EdgesGeometry(cageGeo);
+        const cageLines = new THREE.LineSegments(
+            cageEdges,
+            new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 })
+        );
+        chamberGroup.add(cageLines);
+
+        // 48 hạt phân tử chuyển động nhiệt bên trong buồng
+        const PARTICLE_COUNT = 48;
+        const particles = [];
+        const particleGeo = new THREE.SphereGeometry(0.11, 16, 16);
+        const particleMat = new THREE.MeshStandardMaterial({
+            color: 0x34d399,
+            emissive: 0x059669,
+            emissiveIntensity: 0.5,
+            roughness: 0.3
+        });
+
+        // Tạo vị trí mạng tinh thể cho thể rắn & vận tốc ngẫu nhiên cho thể khí
+        let idx = 0;
+        for (let ix = -1.5; ix <= 1.5; ix += 1) {
+            for (let iy = -1; iy <= 1; iy += 1) {
+                for (let iz = -1; iz <= 1; iz += 1) {
+                    if (idx >= PARTICLE_COUNT) break;
+                    const mesh = new THREE.Mesh(particleGeo, particleMat);
+                    const homePos = new THREE.Vector3(ix * 0.42, iy * 0.42, iz * 0.42);
+                    mesh.position.copy(homePos);
+                    chamberGroup.add(mesh);
+
+                    particles.push({
+                        mesh,
+                        homePos,
+                        pos: homePos.clone(),
+                        vel: new THREE.Vector3(
+                            (Math.random() - 0.5) * 2,
+                            (Math.random() - 0.5) * 2,
+                            (Math.random() - 0.5) * 2
+                        ).normalize()
+                    });
+                    idx++;
+                }
+            }
+        }
+
+        // Quả cầu lõi Plasma rực sáng khi nhiệt độ đạt ngưỡng sao / Mặt Trời (> 3500 K)
+        const plasmaMat = new THREE.MeshBasicMaterial({
+            color: 0xfef08a,
+            transparent: true,
+            opacity: 0
+        });
+        const plasmaCore = new THREE.Mesh(new THREE.SphereGeometry(1.15, 32, 32), plasmaMat);
+        chamberGroup.add(plasmaCore);
+
+        // =========================================================================
+        // 6. CÁC MỐC NHÃN 3D (DÙNG CHUNG CHO NHÃN NỔI)
+        // =========================================================================
+        const labelsContainer = document.getElementById('labels-container');
+        const projectedLabels = [];
+
+        function add3DLabel({ text, worldPos, targetTempK, colorClass = 'text-slate-200 border-slate-600/50 bg-slate-900/85', align = 'left', priority = 2, groupType = 'milestone' }) {
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.className = `label-3d px-2 py-0.5 rounded-lg border text-[10px] sm:text-[11px] font-medium shadow-md backdrop-blur-sm hover:scale-105 hover:z-30 cursor-pointer ${colorClass}`;
+            el.textContent = text;
+            el.addEventListener('click', () => {
+                if (typeof targetTempK === 'number') {
+                    setTemperatureKelvin(targetTempK);
+                }
+            });
+            labelsContainer.appendChild(el);
+            projectedLabels.push({ el, worldPos, targetTempK, align, priority, groupType });
+        }
+
+        // Nhãn vạch chia nhiệt kế Celsius bên trái (x = -4.2)
+        [0, 20, 40, 60, 80, 100].forEach(deg => {
+            add3DLabel({
+                text: `${deg}°C`,
+                worldPos: new THREE.Vector3(-4.85, celsiusToThermometerY(deg), 0.15),
+                targetTempK: deg + 273.15,
+                colorClass: 'text-slate-300 border-slate-700/60 bg-slate-900/80 font-bold tabular-nums',
+                align: 'right',
+                priority: 1
+            });
+        });
+
+        // Các mốc thực tế bên phải nhiệt kế Celsius
+        [
+            { c: 25, label: '25°C • Ngày mát mẻ', prio: 2 },
+            { c: 37, label: '37°C • Cơ thể người', prio: 1 },
+            { c: 60, label: '60°C • Nước gây bỏng', prio: 3 },
+            { c: 79, label: '79°C • Sôi rượu etylic', prio: 2 }
+        ].forEach(m => {
+            add3DLabel({
+                text: m.label,
+                worldPos: new THREE.Vector3(-3.75, celsiusToThermometerY(m.c), 0.15),
+                targetTempK: m.c + 273.15,
+                colorClass: 'text-rose-200 border-rose-500/40 bg-rose-950/85',
+                align: 'left',
+                priority: m.prio
+            });
+        });
+
+        // Các mốc trên trục Kelvin bên phải (x = 3.55, đẩy nhãn sang x = 4.12 để chừa chỗ cho chỉ mục màu vàng ở cạnh chữ)
+        [
+            { k: 0, label: '0 K • Không tuyệt đối', prio: 1 },
+            { k: 20, label: '20 K • Sôi hydrogen', prio: 3 },
+            { k: 90, label: '90 K • Sôi oxygen', prio: 3 },
+            { k: 156, label: '156 K • Sôi rượu etylic', prio: 2 },
+            { k: 273.15, label: '273 K = 0°C • Đông đặc nước', prio: 1 },
+            { k: 373.15, label: '373 K = 100°C • Hóa hơi nước', prio: 1 },
+            { k: 505, label: '505 K • Nóng chảy thiếc', prio: 3 },
+            { k: 630, label: '630 K • Sôi thủy ngân', prio: 1 },
+            { k: 1340, label: '1340 K • Nóng chảy vàng', prio: 2 },
+            { k: 1500, label: '1500 K • Nóng sáng', prio: 3 },
+            { k: 4000, label: '4000 K • Lõi Trái Đất', prio: 2 },
+            { k: 5772, label: '5772 K • Bề mặt Mặt Trời', prio: 2 },
+            { k: 15000000, label: 'Lõi Mặt Trời (~15 triệu K)', prio: 1 }
+        ].forEach(m => {
+            add3DLabel({
+                text: m.label,
+                worldPos: new THREE.Vector3(4.12, kelvinToWorldY(m.k), 0),
+                targetTempK: m.k,
+                colorClass: 'text-sky-200 border-sky-500/40 bg-slate-900/85',
+                align: 'left',
+                priority: m.prio
+            });
+        });
+
+        // Nhãn khung giới hạn đo của nhiệt kế rượu và thủy ngân (đẩy sang trái trục Kelvin để không đè chữ)
+        add3DLabel({
+            text: 'Giới hạn NK rượu (156–352 K)',
+            worldPos: new THREE.Vector3(2.95, kelvinToWorldY(215), 0),
+            targetTempK: 298.15,
+            colorClass: 'text-cyan-200 border-cyan-400/50 bg-cyan-950/90',
+            align: 'right',
+            priority: 2,
+            groupType: 'limit-label'
+        });
+
+        add3DLabel({
+            text: 'Giới hạn NK thủy ngân (234–630 K)',
+            worldPos: new THREE.Vector3(2.55, kelvinToWorldY(450), 0),
+            targetTempK: 373.15,
+            colorClass: 'text-sky-200 border-sky-400/50 bg-sky-950/90',
+            align: 'right',
+            priority: 2,
+            groupType: 'limit-label'
+        });
+
+        // =========================================================================
+        // 7. ĐỒNG BỘ GIAO DIỆN ĐIỀU KHIỂN, CẢNH BÁO & CÁC NÚT MỐC NHANH
+        // =========================================================================
+        const inputCelsius = document.getElementById('input-celsius');
+        const inputKelvin = document.getElementById('input-kelvin');
+        const tempSlider = document.getElementById('temp-slider');
+        const milestoneDescEl = document.getElementById('current-milestone-desc');
+        const statusAlcoholEl = document.getElementById('status-alcohol');
+        const descAlcoholEl = document.getElementById('desc-alcohol');
+        const statusMercuryEl = document.getElementById('status-mercury');
+        const descMercuryEl = document.getElementById('desc-mercury');
+        const matterStateBadge = document.getElementById('matter-state-badge');
+        const presetsContainer = document.getElementById('presets-container');
+
+        const QUICK_PRESETS = [
+            { label: '0 K', k: 0 },
+            { label: '156 K', k: 156 },
+            { label: '0°C', k: 273.15 },
+            { label: '25°C', k: 298.15 },
+            { label: '37°C', k: 310.15 },
+            { label: '100°C', k: 373.15 },
+            { label: '630 K', k: 630 },
+            { label: '1340 K', k: 1340 },
+            { label: '5772 K', k: 5772 },
+            { label: 'Lõi MT', k: 15000000 }
+        ];
+
+        QUICK_PRESETS.forEach(p => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-sky-500/20 border border-slate-700/70 hover:border-sky-400/60 text-[11px] font-semibold text-slate-200 whitespace-nowrap transition cursor-pointer shrink-0 tabular-nums';
+            btn.textContent = p.label;
+            btn.addEventListener('click', () => setTemperatureKelvin(p.k));
+            presetsContainer.appendChild(btn);
+        });
+
+        function formatNum(n) {
+            if (Math.abs(n) >= 10000) return Math.round(n).toString();
+            return Number(n.toFixed(2)).toString();
+        }
+
+        function setTemperatureKelvin(k, source = 'program') {
+            const clampedK = Math.max(0, Math.min(15000000, isNaN(k) ? 0 : k));
+            currentKelvin = clampedK;
+            const c = clampedK - 273.15;
+
+            if (source !== 'celsius') inputCelsius.value = formatNum(c);
+            if (source !== 'kelvin') inputKelvin.value = formatNum(clampedK);
+            if (source !== 'slider') tempSlider.value = kelvinToSlider(clampedK);
+
+            // Tìm mốc gần nhất để hiển thị dòng mô tả ngắn gọn trên HUD
+            let nearest = MILESTONES[0];
+            let minDiff = Infinity;
+            for (const m of MILESTONES) {
+                const diff = Math.abs(m.kelvin - clampedK);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    nearest = m;
+                }
+            }
+            const cText = c.toFixed(2).replace('.', ',');
+            const kText = clampedK >= 1000000 ? '~15 triệu' : formatNum(clampedK).replace('.', ',');
+            if (minDiff <= Math.max(8, clampedK * 0.04)) {
+                milestoneDescEl.textContent = `${cText}°C (${kText} K) • ${nearest.title}`;
+            } else {
+                milestoneDescEl.textContent = `${cText}°C (${kText} K) • Công thức: T = t + 273,15`;
+            }
+
+            // Cập nhật trạng thái nhiệt kế rượu (156 K - 352.15 K)
+            if (clampedK < 156) {
+                statusAlcoholEl.className = 'h-[32px] px-2.5 rounded-xl bg-sky-950/70 border border-sky-500/40 flex items-center justify-between text-xs overflow-hidden';
+                descAlcoholEl.className = 'font-bold text-sky-300 whitespace-nowrap';
+                descAlcoholEl.textContent = 'Đông đặc (<156 K)';
+            } else if (clampedK > 352.15) {
+                statusAlcoholEl.className = 'h-[32px] px-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 flex items-center justify-between text-xs overflow-hidden';
+                descAlcoholEl.className = 'font-bold text-rose-300 whitespace-nowrap';
+                descAlcoholEl.textContent = 'Bay hơi (>352 K)';
+            } else {
+                statusAlcoholEl.className = 'h-[32px] px-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-between text-xs overflow-hidden';
+                descAlcoholEl.className = 'font-bold text-emerald-300 whitespace-nowrap';
+                descAlcoholEl.textContent = 'Đo tốt (156–352K)';
+            }
+
+            // Cập nhật trạng thái nhiệt kế thủy ngân (234 K - 630 K)
+            if (clampedK < 234) {
+                statusMercuryEl.className = 'h-[32px] px-2.5 rounded-xl bg-sky-950/70 border border-sky-500/40 flex items-center justify-between text-xs overflow-hidden';
+                descMercuryEl.className = 'font-bold text-sky-300 whitespace-nowrap';
+                descMercuryEl.textContent = 'Đông đặc (<234 K)';
+            } else if (clampedK > 630) {
+                statusMercuryEl.className = 'h-[32px] px-2.5 rounded-xl bg-rose-950/70 border border-rose-500/40 flex items-center justify-between text-xs overflow-hidden';
+                descMercuryEl.className = 'font-bold text-rose-300 whitespace-nowrap';
+                descMercuryEl.textContent = 'Sôi/Hỏng (>630 K)';
+            } else {
+                statusMercuryEl.className = 'h-[32px] px-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-between text-xs overflow-hidden';
+                descMercuryEl.className = 'font-bold text-emerald-300 whitespace-nowrap';
+                descMercuryEl.textContent = 'Đo tốt (234–630K)';
+            }
+
+            // Cập nhật trạng thái vật chất ở buồng trung tâm
+            if (clampedK < 1) {
+                matterStateBadge.textContent = 'Ngưng tụ (≈ 0 K)';
+                matterStateBadge.className = 'font-bold text-sky-300 whitespace-nowrap';
+            } else if (clampedK < 273.15) {
+                matterStateBadge.textContent = 'Thể rắn (Tinh thể)';
+                matterStateBadge.className = 'font-bold text-cyan-300 whitespace-nowrap';
+            } else if (clampedK < 373.15) {
+                matterStateBadge.textContent = 'Thể lỏng';
+                matterStateBadge.className = 'font-bold text-emerald-300 whitespace-nowrap';
+            } else if (clampedK < 3500) {
+                matterStateBadge.textContent = 'Thể khí (Hỗn loạn)';
+                matterStateBadge.className = 'font-bold text-amber-300 whitespace-nowrap';
+            } else {
+                matterStateBadge.textContent = 'Plasma siêu nóng';
+                matterStateBadge.className = 'font-bold text-yellow-300 whitespace-nowrap';
+            }
+        }
+
+        // =========================================================================
+        // 8. SỰ KIỆN TƯƠNG TÁC NGƯỜI DÙNG (INPUT, SLIDER, TOGGLES)
+        // =========================================================================
+        inputCelsius.addEventListener('input', (e) => {
+            const c = parseFloat(e.target.value);
+            if (!isNaN(c)) {
+                setTemperatureKelvin(c + 273.15, 'celsius');
+            }
+        });
+
+        inputKelvin.addEventListener('input', (e) => {
+            const k = parseFloat(e.target.value);
+            if (!isNaN(k)) {
+                setTemperatureKelvin(k, 'kelvin');
+            }
+        });
+
+        tempSlider.addEventListener('input', (e) => {
+            setTemperatureKelvin(sliderToKelvin(e.target.value), 'slider');
+        });
+
+        document.getElementById('btn-reset-cam').addEventListener('click', () => {
+            camera.position.copy(window.innerWidth < 640 ? new THREE.Vector3(0, 0.2, 18.5) : defaultCamPos);
+            controls.target.set(0, 0.1, 0);
+            controls.update();
+        });
+
+        document.getElementById('toggle-limits').addEventListener('change', (e) => {
+            showLimits3D = e.target.checked;
+            limitsGroup.visible = showLimits3D;
+        });
+
+        document.getElementById('btn-toggle-labels').addEventListener('click', () => {
+            show3DLabels = !show3DLabels;
+            labelsContainer.style.display = show3DLabels ? 'block' : 'none';
+        });
+
+        const btnCollapseStatus = document.getElementById('btn-collapse-status');
+        const statusPanelBody = document.getElementById('status-panel-body');
+        btnCollapseStatus.addEventListener('click', () => {
+            const isHidden = statusPanelBody.classList.toggle('hidden');
+            btnCollapseStatus.textContent = isHidden ? 'Mở rộng' : 'Thu gọn';
+        });
+
+        // =========================================================================
+        // 9. CHẾ ĐỘ ĐỐ VUI TƯƠNG TÁC (MINI QUIZ)
+        // =========================================================================
+        const QUIZ_QUESTIONS = [
+            {
+                q: 'Nhiệt độ cơ thể người khỏe mạnh là 37°C. Giá trị này tương ứng bao nhiêu Kelvin (K)?',
+                options: ['236,15 K', '310,15 K', '373,15 K', '273,15 K'],
+                correct: 1,
+                demoK: 310.15,
+                explain: 'Áp dụng công thức T(K) = t(°C) + 273,15 = 37 + 273,15 = 310,15 K.'
+            },
+            {
+                q: 'Tại sao không dùng nhiệt kế rượu thông thường để đo nhiệt độ của nước đang sôi (100°C)?',
+                options: [
+                    'Vì rượu đông đặc ở 100°C',
+                    'Vì rượu sôi và bay hơi ở 79°C (352 K), thấp hơn 100°C',
+                    'Vì thủy tinh sẽ tan chảy ở 100°C',
+                    'Vì rượu không giãn nở khi nóng lên'
+                ],
+                correct: 1,
+                demoK: 373.15,
+                explain: 'Giới hạn đo trên của nhiệt kế rượu là 352 K (79°C). Ở 100°C (373 K), rượu đã sôi và bay hơi.'
+            },
+            {
+                q: 'Độ không tuyệt đối (0 K) tương ứng với nhiệt độ bao nhiêu trong thang Celsius?',
+                options: ['0°C', '-100°C', '-273,15°C', '-373,15°C'],
+                correct: 2,
+                demoK: 0,
+                explain: '0 K = -273,15°C là nhiệt độ thấp nhất về mặt lý thuyết, tại đó chuyển động nhiệt của các phân tử hầu như dừng lại.'
+            },
+            {
+                q: 'Để đo nhiệt độ nóng chảy của thiếc (505 K), ta nên chọn loại nhiệt kế nào sau đây?',
+                options: [
+                    'Nhiệt kế rượu (156 K – 352 K)',
+                    'Nhiệt kế thủy ngân (234 K – 630 K)',
+                    'Nhiệt kế y tế thủy ngân (35°C – 42°C)',
+                    'Cả nhiệt kế rượu và thủy ngân đều đo được'
+                ],
+                correct: 1,
+                demoK: 505,
+                explain: '505 K nằm trong giới hạn đo của nhiệt kế thủy ngân (234 K – 630 K), trong khi rượu đã bay hơi ở 352 K.'
+            },
+            {
+                q: 'Điểm nóng chảy của vàng là 1340 K. Giá trị này tương ứng với bao nhiêu độ Celsius?',
+                options: ['1066,85°C', '1613,15°C', '1340°C', '986,85°C'],
+                correct: 0,
+                demoK: 1340,
+                explain: 't(°C) = T(K) - 273,15 = 1340 - 273,15 = 1066,85°C.'
+            }
+        ];
+
+        const quizModal = document.getElementById('quiz-modal');
+        const quizProgressEl = document.getElementById('quiz-progress');
+        const quizScoreEl = document.getElementById('quiz-score');
+        const quizQuestionEl = document.getElementById('quiz-question');
+        const quizOptionsEl = document.getElementById('quiz-options');
+        const quizFeedbackEl = document.getElementById('quiz-feedback');
+        const btnNextQuestion = document.getElementById('btn-next-question');
+
+        let quizIdx = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const item = QUIZ_QUESTIONS[quizIdx];
+            quizProgressEl.textContent = `${quizIdx + 1}/${QUIZ_QUESTIONS.length}`;
+            quizScoreEl.textContent = quizScore;
+            quizQuestionEl.textContent = item.q;
+            quizFeedbackEl.classList.add('hidden');
+            btnNextQuestion.classList.add('hidden');
+            quizOptionsEl.innerHTML = '';
+
+            item.options.forEach((opt, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/50 text-xs sm:text-sm text-slate-200 transition cursor-pointer';
+                btn.textContent = `${String.fromCharCode(65 + i)}. ${opt}`;
+                btn.addEventListener('click', () => handleQuizAnswer(i, btn));
+                quizOptionsEl.appendChild(btn);
+            });
+        }
+
+        function handleQuizAnswer(selectedIndex, btnEl) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+            const item = QUIZ_QUESTIONS[quizIdx];
+            const allBtns = quizOptionsEl.querySelectorAll('button');
+
+            // Tự động điều chỉnh mô hình 3D sang mốc nhiệt độ của câu hỏi để minh họa trực quan
+            setTemperatureKelvin(item.demoK);
+
+            if (selectedIndex === item.correct) {
+                quizScore += 20;
+                quizScoreEl.textContent = quizScore;
+                btnEl.classList.remove('bg-slate-800/90', 'border-slate-600/50');
+                btnEl.classList.add('bg-emerald-900/70', 'border-emerald-400', 'text-emerald-200', 'font-semibold');
+                quizFeedbackEl.className = 'p-3 rounded-xl text-xs sm:text-sm mb-4 bg-emerald-950/80 border border-emerald-500/40 text-emerald-200';
+                quizFeedbackEl.innerHTML = `✅ <strong>Chính xác!</strong> ${item.explain}`;
+            } else {
+                btnEl.classList.remove('bg-slate-800/90', 'border-slate-600/50');
+                btnEl.classList.add('bg-rose-900/70', 'border-rose-400', 'text-rose-200');
+                allBtns[item.correct].classList.add('bg-emerald-900/70', 'border-emerald-400', 'text-emerald-200', 'font-semibold');
+                quizFeedbackEl.className = 'p-3 rounded-xl text-xs sm:text-sm mb-4 bg-rose-950/80 border border-rose-500/40 text-rose-200';
+                quizFeedbackEl.innerHTML = `❌ <strong>Chưa đúng rồi!</strong> ${item.explain}`;
+            }
+
+            btnNextQuestion.textContent = quizIdx < QUIZ_QUESTIONS.length - 1 ? 'Câu tiếp theo →' : 'Hoàn thành & Làm lại ↻';
+            btnNextQuestion.classList.remove('hidden');
+        }
+
+        document.getElementById('btn-open-quiz').addEventListener('click', () => {
+            quizIdx = 0;
+            quizScore = 0;
+            quizModal.classList.remove('hidden');
+            quizModal.classList.add('flex');
+            renderQuizQuestion();
+        });
+
+        document.getElementById('btn-close-quiz').addEventListener('click', () => {
+            quizModal.classList.add('hidden');
+            quizModal.classList.remove('flex');
+        });
+
+        btnNextQuestion.addEventListener('click', () => {
+            if (quizIdx < QUIZ_QUESTIONS.length - 1) {
+                quizIdx++;
+                renderQuizQuestion();
+            } else {
+                quizIdx = 0;
+                quizScore = 0;
+                renderQuizQuestion();
+            }
+        });
+
+        // =========================================================================
+        // 10. VÒNG LẶP ANIMATION 3D & ĐỒNG BỘ CHUYỂN ĐỘNG
+        // =========================================================================
+        let smoothColHeight = 1;
+        let smoothCursorY = kelvinToWorldY(currentKelvin);
+        const clock = new THREE.Clock();
+
+        function update3DScene(dt, elapsed) {
+            const currentC = currentKelvin - 273.15;
+
+            // 1. Cập nhật chiều cao cột chất lỏng nhiệt kế Celsius mượt mà
+            const targetTopY = celsiusToThermometerY(currentC);
+            const targetHeight = Math.max(0.15, targetTopY - columnBaseY);
+            smoothColHeight += (targetHeight - smoothColHeight) * Math.min(1, dt * 10);
+            liquidCol.scale.y = smoothColHeight;
+
+            // Đổi màu chất lỏng nhẹ nếu quá lạnh hoặc quá nóng
+            if (currentC < 0) {
+                liquidMat.color.setHex(0x0284c7);
+                liquidMat.emissive.setHex(0x0369a1);
+            } else {
+                liquidMat.color.setHex(0xdc2626);
+                liquidMat.emissive.setHex(0x991b1b);
+            }
+
+            // 2. Cập nhật vị trí biểu tượng chỉ mục ngoài mép phải vùng chữ thang Kelvin
+            const targetKY = kelvinToWorldY(currentKelvin);
+            smoothCursorY += (targetKY - smoothCursorY) * Math.min(1, dt * 10);
+            cursorGroup.position.y = smoothCursorY;
+            cursorGem.rotation.y += dt * 2.5;
+            cursorHalo.scale.setScalar(1 + Math.sin(elapsed * 6) * 0.12);
+
+            // 3. Cập nhật chuyển động phân tử trong buồng trung tâm theo nhiệt độ
+            cageLines.rotation.y += dt * 0.18;
+            cageLines.rotation.x += dt * 0.08;
+
+            // Tốc độ chuyển động nhiệt tỷ lệ với căn bậc hai nhiệt độ tuyệt đối T
+            const speedFactor = Math.min(8.5, Math.sqrt(currentKelvin / 273.15) * 1.45);
+
+            if (currentKelvin < 5) {
+                // Gần 0 K: các hạt hầu như đứng yên tại nút mạng tinh thể
+                particleMat.color.setHex(0x38bdf8);
+                particleMat.emissive.setHex(0x0284c7);
+                plasmaMat.opacity = 0;
+                particles.forEach(p => {
+                    p.pos.lerp(p.homePos, dt * 6);
+                    p.mesh.position.copy(p.pos);
+                });
+            } else if (currentKelvin < 273.15) {
+                // Thể rắn: dao động quanh vị trí cân bằng của mạng tinh thể
+                particleMat.color.setHex(0x22d3ee);
+                particleMat.emissive.setHex(0x0891b2);
+                plasmaMat.opacity = 0;
+                const amp = 0.03 + (currentKelvin / 273.15) * 0.11;
+                particles.forEach((p, i) => {
+                    p.mesh.position.set(
+                        p.homePos.x + Math.sin(elapsed * 14 + i) * amp,
+                        p.homePos.y + Math.cos(elapsed * 16 + i * 1.3) * amp,
+                        p.homePos.z + Math.sin(elapsed * 12 + i * 0.7) * amp
+                    );
+                });
+            } else {
+                // Thể lỏng, khí & plasma: chuyển động hỗn loạn va chạm trong lồng cầu
+                if (currentKelvin < 373.15) {
+                    particleMat.color.setHex(0x34d399);
+                    particleMat.emissive.setHex(0x059669);
+                } else if (currentKelvin < 1500) {
+                    particleMat.color.setHex(0xfbbf24);
+                    particleMat.emissive.setHex(0xd97706);
+                } else {
+                    particleMat.color.setHex(0xfef08a);
+                    particleMat.emissive.setHex(0xf97316);
+                }
+
+                // Hiệu ứng lõi Plasma sáng rực khi T > 3500 K
+                if (currentKelvin > 3500) {
+                    const pNorm = Math.min(1, (currentKelvin - 3500) / 10000);
+                    plasmaMat.opacity = 0.25 + pNorm * 0.65;
+                    const pulse = 1 + Math.sin(elapsed * 10) * 0.06;
+                    plasmaCore.scale.setScalar(pulse);
+                } else {
+                    plasmaMat.opacity = 0;
+                }
+
+                const maxRadius = currentKelvin < 373.15 ? 1.15 : 1.52;
+                particles.forEach(p => {
+                    p.pos.addScaledVector(p.vel, dt * speedFactor);
+                    if (p.pos.length() > maxRadius) {
+                        p.pos.normalize().multiplyScalar(maxRadius);
+                        p.vel.reflect(p.pos.clone().normalize());
+                    }
+                    p.mesh.position.copy(p.pos);
+                });
+            }
+
+            // 4. Chiếu tọa độ 3D của các nhãn lên màn hình 2D & Xử lý chống chồng chéo (Collision Detection)
+            if (show3DLabels) {
+                const tempVec = new THREE.Vector3();
+                const halfW = window.innerWidth / 2;
+                const halfH = window.innerHeight / 2;
+                const camDist = camera.position.distanceTo(controls.target);
+
+                // Tính vị trí 2D dự kiến cho tất cả nhãn
+                const screenItems = [];
+                for (let i = 0; i < projectedLabels.length; i++) {
+                    const item = projectedLabels[i];
+                    if (item.groupType === 'limit-label' && !showLimits3D) {
+                        item.el.style.opacity = '0';
+                        item.el.style.pointerEvents = 'none';
+                        continue;
+                    }
+
+                    // Ẩn bớt nhãn phụ (priority 3) khi camera zoom ra xa (> 16.5) để tránh rối
+                    if (camDist > 16.5 && item.priority >= 3) {
+                        item.el.style.opacity = '0';
+                        item.el.style.pointerEvents = 'none';
+                        continue;
+                    }
+
+                    tempVec.copy(item.worldPos);
+                    tempVec.project(camera);
+
+                    if (tempVec.z > 1) {
+                        item.el.style.opacity = '0';
+                        item.el.style.pointerEvents = 'none';
+                        continue;
+                    }
+
+                    const x = tempVec.x * halfW + halfW;
+                    const y = -(tempVec.y * halfH) + halfH;
+
+                    // Ước lượng bounding box gọn để kiểm tra va chạm 2D
+                    const w = item.el.offsetWidth || 110;
+                    const h = item.el.offsetHeight || 22;
+                    let left = x - w / 2;
+                    if (item.align === 'left') left = x;
+                    else if (item.align === 'right') left = x - w;
+                    const top = y - h / 2;
+
+                    // Ưu tiên cao hơn nếu nhãn gần với nhiệt độ hiện tại đang chọn
+                    const isNearCurrent = Math.abs(item.targetTempK - currentKelvin) <= Math.max(15, currentKelvin * 0.08);
+                    const effectivePriority = isNearCurrent ? 0 : item.priority;
+
+                    // Làm nổi bật nhãn chữ đang được chỉ mục trỏ tới
+                    if (isNearCurrent) {
+                        item.el.classList.add('ring-2', 'ring-amber-400', 'text-amber-200', 'bg-slate-800/95');
+                    } else {
+                        item.el.classList.remove('ring-2', 'ring-amber-400', 'text-amber-200', 'bg-slate-800/95');
+                    }
+
+                    screenItems.push({ item, x, y, left, right: left + w, top, bottom: top + h, effectivePriority });
+                }
+
+                // Sắp xếp theo độ ưu tiên (số nhỏ ưu tiên hiển thị trước)
+                screenItems.sort((a, b) => a.effectivePriority - b.effectivePriority);
+
+                const placedBoxes = [];
+                for (let i = 0; i < screenItems.length; i++) {
+                    const cur = screenItems[i];
+                    // Kiểm tra va chạm với các nhãn ưu tiên cao đã đặt (cộng thêm lề 3px)
+                    let overlapped = false;
+                    for (let j = 0; j < placedBoxes.length; j++) {
+                        const b = placedBoxes[j];
+                        if (!(cur.right + 3 < b.left || cur.left - 3 > b.right || cur.bottom + 2 < b.top || cur.top - 2 > b.bottom)) {
+                            overlapped = true;
+                            break;
+                        }
+                    }
+
+                    const offsetX = cur.align === 'left' ? '0%' : (cur.align === 'right' ? '-100%' : '-50%');
+                    cur.item.el.style.transform = `translate(${offsetX}, -50%) translate3d(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px, 0)`;
+
+                    if (overlapped) {
+                        cur.item.el.style.opacity = '0';
+                        cur.item.el.style.pointerEvents = 'none';
+                    } else {
+                        cur.item.el.style.opacity = '1';
+                        cur.item.el.style.pointerEvents = 'auto';
+                        placedBoxes.push(cur);
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            controls.update();
+            update3DScene(dt, elapsed);
+            renderer.render(scene, camera);
+        }
+
+        // Xử lý thay đổi kích thước màn hình (Responsive)
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+
+            // Tự động thu nhỏ camera một chút trên màn hình điện thoại dọc để thấy trọn cả 2 cột
+            if (window.innerWidth < 640 && camera.position.distanceTo(controls.target) < 17) {
+                camera.position.set(0, 0.2, 18.5);
+            }
+        });
+
+        // Khởi chạy ứng dụng khi tải xong trang
+        window.onload = function () {
+            // Căn chỉnh chính xác vị trí % của các nhãn mốc phía trên thanh trượt khớp với hàm kelvinToSlider
+            const tick273 = document.getElementById('tick-273');
+            const tick373 = document.getElementById('tick-373');
+            const tick1340 = document.getElementById('tick-1340');
+            if (tick273) tick273.style.left = `${(kelvinToSlider(273.15) / 1000) * 100}%`;
+            if (tick373) tick373.style.left = `${(kelvinToSlider(373.15) / 1000) * 100}%`;
+            if (tick1340) tick1340.style.left = `${(kelvinToSlider(1340) / 1000) * 100}%`;
+
+            if (window.innerWidth < 640) {
+                camera.position.set(0, 0.2, 18.5);
+            }
+            setTemperatureKelvin(298.15); // Khởi đầu ở 25°C (Ngày mát mẻ)
+            // Đặt ngay chiều cao cột thủy ngân ban đầu khớp 100% với 25°C (không bị trễ lúc mới mở)
+            smoothColHeight = Math.max(0.15, celsiusToThermometerY(25) - columnBaseY);
+            liquidCol.scale.y = smoothColHeight;
+            animate();
+        };
+    </script>
+</body>
+</html>
