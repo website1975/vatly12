@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mô phỏng Thí nghiệm Vật lí 12 - Xác định nhiệt hóa hơi riêng của nước</title>
+    <title>Mô phỏng Thí nghiệm Vật lí 12 - Xác định nhiệt hóa hơi riêng của chất lỏng</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
     <style>
@@ -93,13 +93,24 @@
         <div class="order-3 md:order-2 w-full md:w-auto text-center">
             <div class="inline-block bg-slate-100 border border-slate-300/80 rounded-xl px-4 py-1.5 shadow-inner">
                 <h1 class="font-bold text-slate-900 text-sm sm:text-base md:text-lg tracking-wide uppercase">
-                    XÁC ĐỊNH NHIỆT HÓA HƠI RIÊNG CỦA NƯỚC
+                    XÁC ĐỊNH NHIỆT HÓA HƠI RIÊNG CỦA CHẤT LỎNG
                 </h1>
             </div>
         </div>
 
-        <!-- Bên phải: Các nút chức năng -->
+        <!-- Bên phải: Chọn nhanh chất lỏng & Các nút chức năng -->
         <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2">
+            <!-- Dropdown chọn nhanh chất lỏng trên thanh công cụ -->
+            <div class="flex items-center bg-blue-50 border border-blue-200 rounded-lg px-2 py-1 text-xs font-semibold text-blue-900">
+                <span class="mr-1 hidden sm:inline">🧪</span>
+                <select id="headerLiquidSelect" onchange="selectLiquid(this.value)" title="Chọn chất lỏng khảo sát"
+                    class="bg-transparent font-bold text-blue-900 focus:outline-none cursor-pointer">
+                    <option value="water">Nước (100°C)</option>
+                    <option value="ethanol">Cồn Etanol (78,3°C)</option>
+                    <option value="acetone">Axeton (56,2°C)</option>
+                </select>
+            </div>
+
             <!-- Chỉ báo tốc độ nhanh -->
             <button id="btnSpeedQuick" onclick="cycleSpeed()" title="Tốc độ mô phỏng"
                 class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 font-semibold text-xs sm:text-sm transition flex items-center gap-1">
@@ -167,8 +178,8 @@
                 class="step-tab flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition cursor-pointer">
                 <span id="stepBadge2" class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0">2</span>
                 <div class="min-w-0">
-                    <div class="text-xs font-bold truncate">Cân nước + Bình</div>
-                    <div id="stepSub2" class="text-[11px] truncate opacity-80">⇒ Tính m_nước</div>
+                    <div class="text-xs font-bold truncate">Chọn &amp; Cân chất lỏng</div>
+                    <div id="stepSub2" class="text-[11px] truncate opacity-80">⇒ Tính m_chất lỏng</div>
                 </div>
             </button>
 
@@ -220,7 +231,7 @@
                 <!-- Nút gợi ý ghi nhanh khi đạt điểm sôi ở Bước 4 -->
                 <button id="quickRecordPrompt" onclick="recordDataPoint()" class="hidden animate-bounce bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm px-3.5 py-1.5 rounded-full shadow-md items-center gap-1.5 transition">
                     <span>📌</span>
-                    <span id="quickRecordText">Nước đã sôi 100°C! Bấm ghi mốc m₁</span>
+                    <span id="quickRecordText">Đã đạt nhiệt độ sôi! Bấm ghi mốc m₁</span>
                 </button>
             </div>
 
@@ -252,8 +263,8 @@
                             </linearGradient>
                             <!-- Gradient nước bên trong bình -->
                             <linearGradient id="waterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.65"/>
-                                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.78"/>
+                                <stop id="liquidStopTop" offset="0%" stop-color="#7dd3fc" stop-opacity="0.65"/>
+                                <stop id="liquidStopBottom" offset="100%" stop-color="#0284c7" stop-opacity="0.78"/>
                             </linearGradient>
                             <!-- Hiệu ứng phát sáng dây điện trở khi đun -->
                             <filter id="heaterGlow" x="-30%" y="-30%" width="160%" height="160%">
@@ -271,20 +282,21 @@
 
                         <!-- ==================== CA ĐONG NƯỚC (HIỆN Ở BƯỚC 2 KHI ĐỔ NƯỚC VÀO BÌNH) ==================== -->
                         <g id="beakerPourGroup" class="hidden" transform="translate(228, 72)">
-                            <!-- Thân ca đong nghiêng rót nước -->
+                            <!-- Thân ca đong nghiêng rót chất lỏng -->
                             <g transform="rotate(-38)">
-                                <rect x="0" y="0" width="54" height="78" rx="6" fill="#f8fafc" fill-opacity="0.82" stroke="#64748b" stroke-width="1.8"/>
-                                <!-- Nước trong ca -->
-                                <rect x="3" y="26" width="48" height="49" rx="3" fill="#38bdf8" fill-opacity="0.65"/>
+                                <rect x="0" y="0" width="58" height="80" rx="6" fill="#f8fafc" fill-opacity="0.86" stroke="#64748b" stroke-width="1.8"/>
+                                <!-- Chất lỏng trong ca -->
+                                <rect id="beakerLiquidFill" x="3" y="26" width="52" height="51" rx="3" fill="#38bdf8" fill-opacity="0.65"/>
                                 <!-- Vạch chia ml -->
                                 <line x1="10" y1="20" x2="22" y2="20" stroke="#475569" stroke-width="1.2"/>
                                 <line x1="10" y1="36" x2="26" y2="36" stroke="#475569" stroke-width="1.2"/>
                                 <line x1="10" y1="52" x2="22" y2="52" stroke="#475569" stroke-width="1.2"/>
-                                <text x="30" y="39" font-size="8" font-weight="bold" fill="#1e293b">250ml</text>
+                                <text id="beakerLiquidLabel" x="30" y="34" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#0f172a">Nước cất</text>
+                                <text id="beakerVolLabel" x="30" y="45" text-anchor="middle" font-size="7" font-weight="600" fill="#334155">150 ml</text>
                             </g>
-                            <!-- Dòng nước chảy xuống bình nhiệt lượng kế -->
-                            <path d="M-2,48 Q-36,88 -56,165" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" class="pouring-water"/>
-                            <path d="M-2,48 Q-36,88 -56,165" fill="none" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round" class="pouring-water"/>
+                            <!-- Dòng chất lỏng chảy xuống bình nhiệt lượng kế -->
+                            <path id="pourStreamOuter" d="M-2,48 Q-36,88 -56,165" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" class="pouring-water"/>
+                            <path id="pourStreamInner" d="M-2,48 Q-36,88 -56,165" fill="none" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round" class="pouring-water"/>
                         </g>
 
                         <!-- ==================== THIẾT BỊ (5) CÂN ĐIỆN TỬ & (4) BÌNH NHIỆT LƯỢNG KẾ (BÊN TRÁI) ==================== -->
@@ -592,56 +604,95 @@
                     <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-0.5">Bước 1 / 4</div>
                     <h3 class="font-bold text-slate-900 text-base">Cân bình nhiệt lượng kế rỗng</h3>
                     <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                        Đặt bình nhiệt lượng kế khô, sạch (chưa có nước) lên đĩa cân điện tử ⑤ để xác định khối lượng vỏ bình <b>m<sub>bình</sub></b>.
+                        Đặt bình nhiệt lượng kế khô rỗng lên đĩa cân điện tử ⑤, đợi số chỉ ổn định và ghi nhận khối lượng vỏ bình <b>m<sub>bình</sub></b>.
                     </p>
                 </div>
 
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-slate-600">Đặt bình lên cân ⑤:</span>
+                        <span class="text-xs font-semibold text-slate-600">Vị trí bình rỗng:</span>
                         <button id="btnToggleEmptyVessel" onclick="toggleEmptyVesselOnScale()"
                             class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition">
                             ✓ Đang đặt trên cân
                         </button>
                     </div>
 
-                    <div class="flex items-center justify-between border-t border-slate-200 pt-2">
-                        <span class="text-xs text-slate-600">Số chỉ cân điện tử:</span>
+                    <div class="bg-white border border-slate-200 rounded-lg p-2.5 flex items-center justify-between">
+                        <span class="text-xs text-slate-500">Số chỉ cân điện tử:</span>
                         <span id="step1ScaleReadout" class="font-mono-lcd font-bold text-base text-slate-900">120.00 g</span>
                     </div>
 
-                    <button id="btnRecordEmptyMass" onclick="confirmEmptyMass()"
+                    <button id="btnConfirmEmptyMass" onclick="confirmEmptyMass()"
                         class="btn-push w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2">
-                        <span>📌</span>
+                        <span>✓</span>
                         <span>Ghi nhận m<sub>bình</sub> = <span id="step1BtnMass">120.00</span> g</span>
                     </button>
 
                     <div id="step1ResultCard" class="hidden bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-xs text-emerald-900">
-                        ✔ Đã ghi nhận khối lượng bình rỗng: <b class="font-mono-lcd">m<sub>bình</sub> = <span id="recordedEmptyMassVal">120.00</span> g</b>.
+                        Đã lưu khối lượng bình rỗng: <b>m<sub>bình</sub> = <span id="recordedEmptyMassVal">120.00</span> g</b>.
                     </div>
                 </div>
 
                 <button onclick="goToStep(2)"
                     class="btn-push w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2">
-                    <span>Tiếp theo: Bước 2 (Cân nước)</span>
+                    <span>Tiếp tục Bước 2: Cân chất lỏng</span>
                     <span>→</span>
                 </button>
             </div>
 
-            <!-- ========== PANEL BƯỚC 2: CÂN NƯỚC + BÌNH => TÍNH KHỐI LƯỢNG NƯỚC ========== -->
+            <!-- ========== PANEL BƯỚC 2: CÂN CHẤT LỎNG + BÌNH => TÍNH KHỐI LƯỢNG CHẤT LỎNG ========== -->
             <div id="stepPanel2" class="step-panel hidden space-y-3">
                 <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
                     <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-0.5">Bước 2 / 4</div>
-                    <h3 class="font-bold text-slate-900 text-base">Cân nước + Bình ⇒ Tính m<sub>nước</sub></h3>
+                    <h3 class="font-bold text-slate-900 text-base">Chọn chất lỏng &amp; Cân ⇒ Tính m<sub>chất lỏng</sub></h3>
                     <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                        Đổ một lượng nước sạch vào bình nhiệt lượng kế trên đĩa cân, sau đó trừ đi khối lượng bình rỗng để tìm <b>m<sub>nước</sub></b>.
+                        Chọn 1 trong 3 chất lỏng thí nghiệm, rót vào bình nhiệt lượng kế trên cân và trừ đi <b>m<sub>bình</sub></b>.
                     </p>
+                </div>
+
+                <!-- Bộ chọn 3 chất lỏng trực quan -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+                    <div class="text-xs font-bold text-slate-700">1. Chọn chất lỏng thí nghiệm:</div>
+                    <div class="grid grid-cols-3 gap-1.5" id="liquidSelectorCards">
+                        <button type="button" onclick="selectLiquid('water')" data-liq="water"
+                            class="liq-card p-2 rounded-lg border-2 border-blue-600 bg-blue-50 text-left transition">
+                            <div class="flex items-center gap-1 font-bold text-xs text-slate-900">
+                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+                                <span>Nước</span>
+                            </div>
+                            <div class="text-[10px] text-slate-600 font-mono-lcd mt-0.5">t<sub>sôi</sub>: 100°C</div>
+                            <div class="text-[10px] text-blue-700 font-mono-lcd">L: 2,26·10⁶</div>
+                        </button>
+
+                        <button type="button" onclick="selectLiquid('ethanol')" data-liq="ethanol"
+                            class="liq-card p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-left transition">
+                            <div class="flex items-center gap-1 font-bold text-xs text-slate-900">
+                                <span class="w-2.5 h-2.5 rounded-full bg-fuchsia-400 inline-block"></span>
+                                <span>Cồn</span>
+                            </div>
+                            <div class="text-[10px] text-slate-600 font-mono-lcd mt-0.5">t<sub>sôi</sub>: 78,3°C</div>
+                            <div class="text-[10px] text-fuchsia-700 font-mono-lcd">L: 0,85·10⁶</div>
+                        </button>
+
+                        <button type="button" onclick="selectLiquid('acetone')" data-liq="acetone"
+                            class="liq-card p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-left transition">
+                            <div class="flex items-center gap-1 font-bold text-xs text-slate-900">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                                <span>Axeton</span>
+                            </div>
+                            <div class="text-[10px] text-slate-600 font-mono-lcd mt-0.5">t<sub>sôi</sub>: 56,2°C</div>
+                            <div class="text-[10px] text-amber-700 font-mono-lcd">L: 0,52·10⁶</div>
+                        </button>
+                    </div>
+                    <div id="liquidSpecHint" class="text-[11px] text-slate-600 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                        <b>Nước tinh khiết (H₂O):</b> c = 4180 J/(kg·K), ρ = 1,00 g/ml.
+                    </div>
                 </div>
 
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
                     <div>
                         <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
-                            <span>Lượng nước dự định đổ vào:</span>
+                            <span>2. Lượng <span id="pourLiquidNameLabel" class="text-blue-700">Nước</span> rót vào:</span>
                             <span id="pourTargetLabel" class="font-mono-lcd text-blue-700 font-bold">150.00 g</span>
                         </div>
                         <input id="pourWaterSlider" type="range" min="100" max="250" step="10" value="150"
@@ -657,10 +708,10 @@
                     <button id="btnPourWater" onclick="pourWaterIntoCalorimeter()"
                         class="btn-push w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2">
                         <span>💧</span>
-                        <span id="btnPourWaterText">Đổ nước vào bình nhiệt lượng kế</span>
+                        <span id="btnPourWaterText">Rót chất lỏng vào bình nhiệt lượng kế</span>
                     </button>
 
-                    <!-- Bảng tính tự động m_nước = m_tổng - m_bình -->
+                    <!-- Bảng tính tự động m_chất lỏng = m_tổng - m_bình -->
                     <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-1.5 text-xs">
                         <div class="flex justify-between">
                             <span class="text-slate-500">Khối lượng bình rỗng (m<sub>bình</sub>):</span>
@@ -671,7 +722,7 @@
                             <span class="font-mono-lcd font-bold text-slate-900"><span id="calcTotalMass">120.00</span> g</span>
                         </div>
                         <div class="border-t border-slate-200 pt-1.5 flex justify-between items-center text-blue-800 font-bold">
-                            <span>m<sub>nước</sub> = m<sub>tổng</sub> − m<sub>bình</sub>:</span>
+                            <span>m<sub>chất lỏng</sub> = m<sub>tổng</sub> − m<sub>bình</sub>:</span>
                             <span class="font-mono-lcd text-sm bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                                 <span id="calcWaterMass">0.00</span> g
                             </span>
@@ -754,24 +805,45 @@
 
             <!-- ========== PANEL BƯỚC 4: CHẠY THÍ NGHIỆM & ĐO ĐẠC ========== -->
             <div id="stepPanel4" class="step-panel hidden space-y-2.5">
+                <!-- Thẻ hiển thị chất lỏng đang đo + Chuyển đổi nhanh -->
+                <div class="flex items-center justify-between bg-slate-100 border border-slate-200 rounded-xl px-3 py-2">
+                    <div class="flex items-center gap-2">
+                        <span id="step4LiquidDot" class="w-3 h-3 rounded-full bg-sky-500"></span>
+                        <div>
+                            <div id="step4LiquidTitle" class="text-xs font-bold text-slate-900">Nước tinh khiết (H₂O)</div>
+                            <div id="step4LiquidSub" class="text-[11px] text-slate-500 font-mono-lcd">t_sôi = 100.0°C | L_lt = 2,26·10⁶</div>
+                        </div>
+                    </div>
+                    <button onclick="goToStep(2)" class="text-[11px] font-semibold text-blue-600 hover:underline">
+                        Đổi chất
+                    </button>
+                </div>
+
                 <div class="space-y-2">
                     <!-- Nút 1: Bắt đầu đun / Tạm dừng đun -->
                     <button id="btnStartHeat" onclick="toggleHeating()"
-                        class="btn-push w-full py-3 px-4 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-base shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2.5">
+                        class="btn-push w-full py-2.5 px-4 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-sm sm:text-base shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2">
                         <span id="btnStartIcon">▶</span>
                         <span id="btnStartLabel">Bắt đầu đun</span>
+                    </button>
+
+                    <!-- Nút SÉT NHANH ĐẾN NHIỆT ĐỘ SÔI (ĐỂ ĐO NGAY KHI SÔI) -->
+                    <button id="btnJumpBoiling" onclick="jumpToBoilingPoint()"
+                        class="btn-push w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-orange-500/25 flex items-center justify-center gap-1.5 transition">
+                        <span>⚡</span>
+                        <span id="btnJumpBoilingLabel">Sét nhanh đến nhiệt độ sôi (100.0°C)</span>
                     </button>
 
                     <!-- Hàng 2 nút: Khuấy đều & Ghi số liệu -->
                     <div class="grid grid-cols-2 gap-2">
                         <button id="btnStir" onclick="triggerStir()"
-                            class="btn-push w-full py-2.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+                            class="btn-push w-full py-2 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
                             <span class="text-blue-600 text-base">⇄</span>
                             <span>Khuấy đều</span>
                         </button>
 
                         <button id="btnRecord" onclick="recordDataPoint()"
-                            class="btn-push w-full py-2.5 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+                            class="btn-push w-full py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
                             <span class="text-blue-600 text-base">✎</span>
                             <span>Ghi số liệu</span>
                         </button>
@@ -782,7 +854,7 @@
                 <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3 space-y-2 shadow-inner text-sm">
                     <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
                         <div>
-                            <div class="text-[11px] text-slate-500 font-medium">Khối lượng nước (m<sub>nước</sub>):</div>
+                            <div class="text-[11px] text-slate-500 font-medium">Khối lượng <span id="panelLiquidShortName">nước</span> (m):</div>
                             <div class="font-bold text-slate-900 text-base font-mono-lcd">
                                 m = <span id="panelMass">150.00</span> g
                             </div>
@@ -813,11 +885,11 @@
 
                         <div class="col-span-2 flex items-center justify-between border-t border-slate-200 pt-1.5">
                             <div>
-                                <span class="text-[11px] text-slate-500 block">Nhiệt độ nước:</span>
+                                <span class="text-[11px] text-slate-500 block">Nhiệt độ chất lỏng:</span>
                                 <span class="font-bold text-slate-900 text-base font-mono-lcd">t = <span id="panelTemp">25.0</span> °C</span>
                             </div>
                             <span id="boilingBadge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
-                                🔥 Đang sôi 100°C
+                                🔥 Đang sôi 100.0°C
                             </span>
                         </div>
                     </div>
@@ -825,11 +897,11 @@
                     <!-- Khối công thức & Kết quả tính Nhiệt hóa hơi riêng L -->
                     <div class="pt-1.5 border-t border-slate-200 bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-xs">
                         <div class="flex items-center justify-between">
-                            <span class="text-xs font-semibold text-slate-600">Nhiệt hóa hơi riêng:</span>
+                            <span class="text-xs font-semibold text-slate-600">Nhiệt hóa hơi riêng (L):</span>
                             <span class="font-bold text-blue-700 font-mono-lcd text-xs">L = P·Δτ / Δm</span>
                         </div>
                         <div id="resultLBox" class="mt-1 text-xs text-slate-600 leading-relaxed">
-                            Ghi ít nhất <b>2 mốc</b> khi nước sôi 100°C để tự động tính <b>L</b>.
+                            Ghi ít nhất <b>2 mốc</b> khi chất lỏng sôi để tự động tính <b>L</b>.
                         </div>
                     </div>
                 </div>
@@ -845,7 +917,7 @@
             <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-blue-600"></span>
                 <h2 class="font-bold text-slate-800 text-sm sm:text-base">
-                    Bảng số liệu &amp; Đồ thị thực nghiệm (t - τ và m - τ)
+                    Bảng số liệu &amp; Đồ thị thực nghiệm — <span id="dockLiquidBadge" class="text-blue-700">Nước tinh khiết (H₂O)</span>
                 </h2>
                 <span id="recordCountBadge" class="text-xs bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">0 điểm đo</span>
             </div>
@@ -873,7 +945,7 @@
                             <tr>
                                 <th class="py-2 px-2">Lần đo</th>
                                 <th class="py-2 px-2">Thời gian τ (s)</th>
-                                <th class="py-2 px-2">m<sub>nước</sub> (g)</th>
+                                <th class="py-2 px-2">m<sub>lỏng</sub> (g)</th>
                                 <th class="py-2 px-2">m<sub>cân</sub> (g)</th>
                                 <th class="py-2 px-2">Công suất P (W)</th>
                                 <th class="py-2 px-2">Nhiệt độ t (°C)</th>
@@ -920,6 +992,17 @@
             </div>
 
             <div class="space-y-3 text-sm">
+                <!-- Chọn chất lỏng trong cài đặt -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Chất lỏng thí nghiệm:</label>
+                    <select id="settingLiquidSelect" onchange="selectLiquid(this.value)"
+                        class="w-full p-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800">
+                        <option value="water">1. Nước tinh khiết (H₂O) — t_sôi = 100,0°C | L = 2,26×10⁶ J/kg</option>
+                        <option value="ethanol">2. Cồn Etanol (C₂H₅OH) — t_sôi = 78,3°C | L = 0,85×10⁶ J/kg</option>
+                        <option value="acetone">3. Axeton (CH₃COCH₃) — t_sôi = 56,2°C | L = 0,52×10⁶ J/kg</option>
+                    </select>
+                </div>
+
                 <!-- Tốc độ mô phỏng -->
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Tốc độ mô phỏng thời gian:</label>
@@ -936,34 +1019,34 @@
                     <label class="block font-semibold text-slate-700 mb-1">
                         Công suất bộ nguồn (P): <span id="settingPowerVal" class="text-blue-600 font-mono-lcd">18.5 W</span>
                     </label>
-                    <input id="settingPowerRange" type="range" min="15" max="30" step="0.5" value="18.5"
+                    <input id="settingPowerRange" type="range" min="10" max="50" step="0.5" value="18.5"
                         oninput="updatePowerFromSetting(this.value)" class="w-full accent-blue-600">
                     <div class="flex justify-between text-[11px] text-slate-400">
-                        <span>15.0 W (6V)</span>
-                        <span>18.5 W (9V)</span>
-                        <span>24.0 W (12V)</span>
-                        <span>30.0 W (15V)</span>
+                        <span>10.0 W</span>
+                        <span>18.5 W</span>
+                        <span>35.0 W</span>
+                        <span>50.0 W</span>
                     </div>
                 </div>
 
-                <!-- Khối lượng nước ban đầu -->
+                <!-- Khối lượng chất lỏng ban đầu -->
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">
-                        Khối lượng nước ban đầu (m₀): <span id="settingMassVal" class="text-blue-600 font-mono-lcd">250.00 g</span>
+                        Khối lượng chất lỏng ban đầu (m₀): <span id="settingMassVal" class="text-blue-600 font-mono-lcd">150.00 g</span>
                     </label>
-                    <input id="settingMassRange" type="range" min="100" max="350" step="10" value="250"
+                    <input id="settingMassRange" type="range" min="100" max="350" step="10" value="150"
                         oninput="updateInitialMass(this.value)" class="w-full accent-blue-600">
                     <p class="text-[11px] text-slate-500 mt-0.5">* Thay đổi m₀ sẽ đặt lại thí nghiệm từ đầu.</p>
                 </div>
 
-                <!-- Nhiệt độ nước ban đầu -->
+                <!-- Nhiệt độ phòng ban đầu -->
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">
                         Nhiệt độ phòng ban đầu (t₀): <span id="settingTempVal" class="text-blue-600 font-mono-lcd">25.0 °C</span>
                     </label>
-                    <input id="settingTempRange" type="range" min="20" max="95" step="5" value="25"
+                    <input id="settingTempRange" type="range" min="20" max="50" step="5" value="25"
                         oninput="updateInitialTemp(this.value)" class="w-full accent-blue-600">
-                    <p class="text-[11px] text-slate-500 mt-0.5">* Mẹo: Chọn 85°C - 95°C nếu muốn quan sát nhanh giai đoạn sôi hóa hơi.</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">* Mẹo: Ở Bước 4 có thể bấm <b>"⚡ Sét nhanh đến nhiệt độ sôi"</b> để đo ngay quá trình hóa hơi.</p>
                 </div>
             </div>
 
@@ -986,30 +1069,31 @@
             <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
                 <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
                     <h4 class="font-bold text-blue-900 mb-1">1. Mục đích thí nghiệm (SGK Vật lí 12 - Kết nối tri thức / Chân trời sáng tạo / Cánh diều)</h4>
-                    <p>Xác định nhiệt hóa hơi riêng <b>L</b> của nước ở nhiệt độ sôi (100 °C) bằng phương pháp đo công suất điện và độ giảm khối lượng nước hóa hơi.</p>
+                    <p>Xác định nhiệt hóa hơi riêng <b>L</b> của các chất lỏng (<b>Nước, Cồn Etanol, Axeton</b>) ở nhiệt độ sôi đặc trưng bằng phương pháp đo công suất điện và độ giảm khối lượng chất lỏng hóa hơi.</p>
                 </div>
 
                 <div>
-                    <h4 class="font-bold text-slate-900 mb-1">2. Cơ sở lí thuyết</h4>
+                    <h4 class="font-bold text-slate-900 mb-1">2. Cơ sở lí thuyết &amp; Bảng tham chiếu 3 chất lỏng</h4>
                     <ul class="list-disc pl-5 space-y-1">
-                        <li><b>Giai đoạn 1 (Gia nhiệt từ t₀ lên 100 °C):</b> Nhiệt lượng cung cấp làm nước nóng lên: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono-lcd">Q = P·Δτ = m·c·Δt</code>.</li>
-                        <li><b>Giai đoạn 2 (Nước sôi ổn định ở 100 °C):</b> Nhiệt độ không đổi, toàn bộ nhiệt lượng dùng để hóa hơi lượng nước khối lượng <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono-lcd">Δm = m₁ - m₂</code>:
+                        <li><b>Giai đoạn 1 (Gia nhiệt từ t₀ lên t<sub>sôi</sub>):</b> Nhiệt lượng cung cấp làm chất lỏng nóng lên: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono-lcd">Q = P·Δτ = m·c·Δt</code>.</li>
+                        <li><b>Giai đoạn 2 (Sôi ổn định ở t<sub>sôi</sub>):</b> Nhiệt độ không đổi, toàn bộ nhiệt lượng dùng để hóa hơi lượng chất lỏng <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono-lcd">Δm = m₁ - m₂</code>:
                             <div class="my-1.5 p-2 bg-slate-100 rounded-lg font-mono-lcd font-bold text-center text-blue-800">
                                 L = Q / Δm = (P · Δτ) / (m₁ - m₂)   (J/kg)
                             </div>
                         </li>
-                        <li>Giá trị lí thuyết của nhiệt hóa hơi riêng của nước ở 100 °C: <b>L ≈ 2,26 × 10⁶ J/kg</b>.</li>
+                        <li><b>Nước tinh khiết (H₂O):</b> t<sub>sôi</sub> = 100,0 °C | L<sub>lt</sub> = <b>2,26 × 10⁶ J/kg</b></li>
+                        <li><b>Cồn Etanol (C₂H₅OH):</b> t<sub>sôi</sub> = 78,3 °C | L<sub>lt</sub> = <b>0,85 × 10⁶ J/kg</b></li>
+                        <li><b>Axeton (CH₃COCH₃):</b> t<sub>sôi</sub> = 56,2 °C | L<sub>lt</sub> = <b>0,52 × 10⁶ J/kg</b></li>
                     </ul>
                 </div>
 
                 <div>
                     <h4 class="font-bold text-slate-900 mb-1">3. Các bước tiến hành trên mô phỏng</h4>
                     <ol class="list-decimal pl-5 space-y-1">
-                        <li>Nhấn <b>"▶ Bắt đầu đun"</b> để bật biến thế nguồn. Có thể chọn tốc độ <b>5x</b> hoặc <b>10x</b> ở góc trên bên phải để quan sát nhanh.</li>
-                        <li>Theo dõi nhiệt kế điện tử (3) tăng dần lên <b>100.0 °C</b>. Thỉnh thoảng nhấn <b>"⇄ Khuấy đều"</b> để nhiệt độ nước đồng đều.</li>
-                        <li>Khi nước bắt đầu sôi ổn định ở <b>100.0 °C</b>, nhấn <b>"✎ Ghi số liệu"</b> để lưu mốc thời gian <b>τ₁</b> và khối lượng <b>m₁</b>.</li>
-                        <li>Tiếp tục đun sôi thêm một khoảng thời gian (ví dụ 60s - 180s) để nước hóa hơi bớt, rồi nhấn <b>"✎ Ghi số liệu"</b> lần 2 để lưu <b>τ₂, m₂</b>.</li>
-                        <li>Hệ thống sẽ tự động tính giá trị <b>L</b> thực nghiệm và vẽ đồ thị <b>t - τ</b>, <b>m - τ</b> ở bảng phía dưới.</li>
+                        <li><b>Bước 1 &amp; 2:</b> Cân bình rỗng, chọn chất lỏng (Nước / Cồn / Axeton) và rót vào bình để xác định khối lượng chất lỏng.</li>
+                        <li><b>Bước 3:</b> Lắp mạch điện nối Biến thế nguồn ① → Oát kế ② → Bình nhiệt lượng kế ④ và cắm Nhiệt kế điện tử ③.</li>
+                        <li><b>Bước 4:</b> Nhấn <b>"▶ Bắt đầu đun"</b> hoặc bấm <b>"⚡ Sét nhanh đến nhiệt độ sôi"</b> để đưa chất lỏng lên ngay điểm sôi và chuẩn hóa mốc thời gian đo hóa hơi.</li>
+                        <li>Nhấn <b>"✎ Ghi số liệu"</b> tại các thời điểm sôi khác nhau (cách nhau 30s - 120s). Hệ thống sẽ tự động tính giá trị <b>L</b> và so sánh sai số với lý thuyết.</li>
                     </ol>
                 </div>
             </div>
@@ -1024,19 +1108,67 @@
 
     <!-- ==================== SCRIPT MÔ PHỎNG VẬT LÍ & ĐỒ HỌA ==================== -->
     <script>
-        // --- HẰNG SỐ VẬT LÍ CHUẨN ---
-        const SPECIFIC_HEAT_WATER = 4180; // J/(kg.K) - Nhiệt dung riêng của nước
-        const LATENT_HEAT_THEORY = 2.26e6; // J/kg - Nhiệt hóa hơi riêng lý thuyết ở 100°C
-        const BOILING_TEMP = 100.0; // °C
+        // --- DANH MỤC 3 CHẤT LỎNG THÍ NGHIỆM CHUẨN VẬT LÍ ---
+        const LIQUIDS = {
+            water: {
+                id: 'water',
+                name: 'Nước tinh khiết (H₂O)',
+                shortName: 'Nước',
+                beakerName: 'Nước cất',
+                boilingTemp: 100.0,       // °C
+                specificHeat: 4180,       // J/(kg.K)
+                latentHeat: 2.26e6,       // J/kg
+                latentHeatDisplay: '2,26 × 10⁶ J/kg',
+                latentHeatShort: '2,26·10⁶',
+                density: 1.00,            // g/ml
+                colorTop: '#7dd3fc',
+                colorBottom: '#0284c7',
+                surfaceColor: '#bae6fd',
+                dotClass: 'bg-sky-500'
+            },
+            ethanol: {
+                id: 'ethanol',
+                name: 'Cồn Etanol (C₂H₅OH)',
+                shortName: 'Cồn Etanol',
+                beakerName: 'Cồn Etanol',
+                boilingTemp: 78.3,        // °C
+                specificHeat: 2440,       // J/(kg.K)
+                latentHeat: 0.85e6,       // J/kg (8,5 x 10^5 J/kg)
+                latentHeatDisplay: '0,85 × 10⁶ J/kg',
+                latentHeatShort: '0,85·10⁶',
+                density: 0.79,            // g/ml
+                colorTop: '#f5d0fe',
+                colorBottom: '#c026d3',
+                surfaceColor: '#fae8ff',
+                dotClass: 'bg-fuchsia-500'
+            },
+            acetone: {
+                id: 'acetone',
+                name: 'Axeton (CH₃COCH₃)',
+                shortName: 'Axeton',
+                beakerName: 'Axeton',
+                boilingTemp: 56.2,        // °C
+                specificHeat: 2160,       // J/(kg.K)
+                latentHeat: 0.52e6,       // J/kg (5,2 x 10^5 J/kg)
+                latentHeatDisplay: '0,52 × 10⁶ J/kg',
+                latentHeatShort: '0,52·10⁶',
+                density: 0.78,            // g/ml
+                colorTop: '#fde68a',
+                colorBottom: '#d97706',
+                surfaceColor: '#fef3c7',
+                dotClass: 'bg-amber-500'
+            }
+        };
 
         // --- TRẠNG THÁI THÍ NGHIỆM (4 BƯỚC TUẦN TỰ) ---
         const state = {
-            currentStep: 1,           // 1: Cân bình, 2: Cân nước + Bình, 3: Lắp mạch, 4: Chạy
+            currentStep: 1,           // 1: Cân bình, 2: Cân chất lỏng + Bình, 3: Lắp mạch, 4: Chạy
+            liquidKey: 'water',       // 'water' | 'ethanol' | 'acetone'
             emptyVesselMass: 120.00,  // Khối lượng bình nhiệt lượng kế rỗng (g)
             vesselOnScale: true,      // Bình có đang đặt trên cân không
             emptyMassRecorded: false, // Đã bấm ghi nhận m_bình ở Bước 1 chưa
-            waterAdded: false,        // Đã đổ nước vào bình ở Bước 2 chưa
-            targetWaterMass: 150.00,  // Lượng nước chọn đổ ở Bước 2 (g)
+            waterAdded: false,        // Đã đổ chất lỏng vào bình ở Bước 2 chưa
+            targetWaterMass: 150.00,  // Lượng chất lỏng chọn đổ ở Bước 2 (g)
             scaleTared: false,        // Trạng thái nút TARE trên cân điện tử
 
             // Trạng thái lắp mạch ở Bước 3
@@ -1048,14 +1180,14 @@
 
             isRunning: false,
             simSpeed: 5,              // Tốc độ mô phỏng mặc định 5x
-            initialMass: 150.00,      // Khối lượng nước ban đầu m_nước (g)
-            currentMass: 150.00,      // Khối lượng nước hiện tại (g)
-            boilingStartMass: null,   // Khối lượng nước tại thời điểm bắt đầu sôi 100°C
+            initialMass: 150.00,      // Khối lượng chất lỏng ban đầu (g)
+            currentMass: 150.00,      // Khối lượng chất lỏng hiện tại (g)
+            boilingStartMass: null,   // Khối lượng chất lỏng tại thời điểm bắt đầu sôi
             initialTemp: 25.0,        // °C
             currentTemp: 25.0,        // °C
             power: 18.5,              // Watt (W)
             elapsedTime: 0.0,         // Giây (s)
-            actualL: LATENT_HEAT_THEORY * (1 + (Math.random() * 0.024 - 0.012)),
+            actualL: LIQUIDS.water.latentHeat * (1 + (Math.random() * 0.024 - 0.012)),
             stirTimer: 0,
             records: [],
             chartHistory: [{ tau: 0, temp: 25.0, mass: 150.00 }],
@@ -1063,6 +1195,10 @@
             promptedBoiling: false,
             dockExpanded: true
         };
+
+        function getCurrentLiquid() {
+            return LIQUIDS[state.liquidKey] || LIQUIDS.water;
+        }
 
         // --- HỆ THỐNG HẠT BỌT KHÍ & HƠI NƯỚC TRÊN CANVAS ---
         const bubbles = [];
@@ -1096,23 +1232,28 @@
         function updatePhysics(dtReal) {
             if (!state.isRunning || state.currentStep !== 4) return;
 
+            const liq = getCurrentLiquid();
+            const boilingTemp = liq.boilingTemp;
+            const specificHeat = liq.specificHeat;
+
             const dtSim = dtReal * state.simSpeed;
             state.elapsedTime += dtSim;
 
             // Năng lượng điện cung cấp trong khoảng dtSim (Joule)
             const dQ = state.power * dtSim;
 
-            if (state.currentTemp < BOILING_TEMP) {
-                // GIAI ĐOẠN 1: Gia nhiệt từ t0 lên 100°C (Q = m * c * Δt)
+            if (state.currentTemp < boilingTemp) {
+                // GIAI ĐOẠN 1: Gia nhiệt từ t0 lên t_sôi (Q = m * c * Δt)
                 const massKg = state.currentMass / 1000;
-                const dT = dQ / (massKg * SPECIFIC_HEAT_WATER);
+                const dT = dQ / (massKg * specificHeat);
                 state.currentTemp += dT;
 
-                // Bay hơi bề mặt không đáng kể trước khi sôi
-                state.currentMass = Math.max(10, state.currentMass - 0.00015 * dtSim);
+                // Bay hơi bề mặt rất nhỏ trước khi sôi (nhanh hơn một chút với chất dễ bay hơi)
+                const preBoilEvapRate = state.liquidKey === 'water' ? 0.00015 : 0.00045;
+                state.currentMass = Math.max(10, state.currentMass - preBoilEvapRate * dtSim);
 
-                if (state.currentTemp >= BOILING_TEMP) {
-                    state.currentTemp = BOILING_TEMP;
+                if (state.currentTemp >= boilingTemp) {
+                    state.currentTemp = boilingTemp;
                     state.boilingStartMass = state.currentMass;
                     if (!state.promptedBoiling) {
                         state.promptedBoiling = true;
@@ -1120,8 +1261,8 @@
                     }
                 }
             } else {
-                // GIAI ĐOẠN 2: Nước sôi ổn định ở 100°C, toàn bộ nhiệt lượng hóa hơi nước (Δm = Q / L)
-                state.currentTemp = BOILING_TEMP;
+                // GIAI ĐOẠN 2: Sôi ổn định ở t_sôi, toàn bộ nhiệt lượng hóa hơi chất lỏng (Δm = Q / L)
+                state.currentTemp = boilingTemp;
                 if (state.boilingStartMass === null) {
                     state.boilingStartMass = state.currentMass;
                 }
@@ -1132,7 +1273,7 @@
                 if (state.currentMass <= 15.0) {
                     state.isRunning = false;
                     updateControlButtons();
-                    setStatus("Cảnh báo: Nước trong bình đã cạn gần hết! Đã tự động ngắt nguồn.", "amber");
+                    setStatus(`Cảnh báo: ${liq.shortName} trong bình đã cạn gần hết! Đã tự động ngắt nguồn.`, "amber");
                 }
             }
 
@@ -1145,6 +1286,132 @@
                     mass: Number(state.currentMass.toFixed(3))
                 });
             }
+        }
+
+        // --- CHUYỂN ĐỔI CHẤT LỎNG THÍ NGHIỆM (NƯỚC / CỒN / AXETON) ---
+        function selectLiquid(key) {
+            if (!LIQUIDS[key]) return;
+            const prevKey = state.liquidKey;
+            state.liquidKey = key;
+            const liq = getCurrentLiquid();
+
+            // Tạo giá trị L thực nghiệm ngẫu nhiên nhẹ quanh giá trị lý thuyết của chất lỏng mới (±1.2%)
+            state.actualL = liq.latentHeat * (1 + (Math.random() * 0.024 - 0.012));
+
+            // Dừng đun nếu đang chạy và làm mới dữ liệu đo để tránh lẫn giữa các chất lỏng
+            if (state.isRunning) {
+                state.isRunning = false;
+                updateControlButtons();
+            }
+
+            if (prevKey !== key) {
+                state.currentTemp = state.initialTemp;
+                state.currentMass = state.initialMass;
+                state.boilingStartMass = null;
+                state.elapsedTime = 0;
+                state.records = [];
+                state.chartHistory = [{ tau: 0, temp: state.initialTemp, mass: state.initialMass }];
+                state.promptedBoiling = false;
+
+                const promptBtn = document.getElementById('quickRecordPrompt');
+                promptBtn.classList.add('hidden');
+                promptBtn.classList.remove('inline-flex');
+                document.getElementById('resultLBox').innerHTML = `Ghi ít nhất <b>2 mốc</b> khi <b>${liq.shortName}</b> sôi ở ${liq.boilingTemp.toFixed(1)}°C để tự động tính <b>L</b>.`;
+            }
+
+            // Đồng bộ dropdown & giao diện chất lỏng
+            document.getElementById('headerLiquidSelect').value = key;
+            document.getElementById('settingLiquidSelect').value = key;
+
+            applyLiquidVisuals();
+            renderDataTable();
+            updateStepUI();
+            updateUI();
+            renderRealtimeChart();
+
+            setStatus(`Đã chọn chất lỏng: <b>${liq.name}</b> (t<sub>sôi</sub> = ${liq.boilingTemp.toFixed(1)}°C, L<sub>lt</sub> = ${liq.latentHeatDisplay}).`, "blue");
+        }
+
+        function applyLiquidVisuals() {
+            const liq = getCurrentLiquid();
+
+            // 1. Màu chất lỏng trong bình nhiệt lượng kế SVG & ca đong
+            document.getElementById('liquidStopTop').setAttribute('stop-color', liq.colorTop);
+            document.getElementById('liquidStopBottom').setAttribute('stop-color', liq.colorBottom);
+            document.getElementById('waterSurface').setAttribute('fill', liq.surfaceColor);
+            document.getElementById('waterSurface').setAttribute('stroke', liq.colorBottom);
+
+            document.getElementById('beakerLiquidFill').setAttribute('fill', liq.colorTop);
+            document.getElementById('pourStreamOuter').setAttribute('stroke', liq.colorTop);
+            document.getElementById('pourStreamInner').setAttribute('stroke', liq.surfaceColor);
+            document.getElementById('beakerLiquidLabel').textContent = liq.beakerName;
+
+            // 2. Card chọn chất lỏng ở Bước 2
+            document.querySelectorAll('.liq-card').forEach(card => {
+                if (card.dataset.liq === liq.id) {
+                    card.className = "liq-card p-2 rounded-lg border-2 border-blue-600 bg-blue-50 text-left transition shadow-xs";
+                } else {
+                    card.className = "liq-card p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-left transition";
+                }
+            });
+
+            document.getElementById('liquidSpecHint').innerHTML =
+                `<b>${liq.name}:</b> t<sub>sôi</sub> = ${liq.boilingTemp.toFixed(1)}°C, c = ${liq.specificHeat} J/(kg·K), ρ = ${liq.density.toFixed(2)} g/ml.`;
+            document.getElementById('pourLiquidNameLabel').textContent = liq.shortName;
+
+            // 3. Thông tin trên Bước 4 & Dock bảng số liệu
+            document.getElementById('step4LiquidDot').className = `w-3 h-3 rounded-full ${liq.dotClass}`;
+            document.getElementById('step4LiquidTitle').textContent = liq.name;
+            document.getElementById('step4LiquidSub').textContent = `t_sôi = ${liq.boilingTemp.toFixed(1)}°C | L_lt = ${liq.latentHeatShort}`;
+            document.getElementById('btnJumpBoilingLabel').textContent = `Sét nhanh đến nhiệt độ sôi (${liq.boilingTemp.toFixed(1)}°C)`;
+            document.getElementById('panelLiquidShortName').textContent = liq.shortName.toLowerCase();
+            document.getElementById('dockLiquidBadge').textContent = liq.name;
+        }
+
+        // --- NÚT SÉT NHANH ĐẾN NHIỆT ĐỘ SÔI (ĐỂ ĐO NGAY KHI SÔI) ---
+        function jumpToBoilingPoint() {
+            if (state.currentStep !== 4) {
+                goToStep(4);
+            }
+
+            const liq = getCurrentLiquid();
+            const bTemp = liq.boilingTemp;
+
+            // Đưa nhiệt độ nhảy ngay lên đúng nhiệt độ sôi của chất lỏng hiện tại
+            state.currentTemp = bTemp;
+            state.boilingStartMass = state.currentMass;
+
+            // Chuẩn hóa mốc thời gian sôi τ = 0s (nếu chưa có bản ghi nào) để học sinh đo ngay quá trình hóa hơi đẳng nhiệt
+            if (state.records.length === 0) {
+                state.elapsedTime = 0;
+                state.chartHistory = [{
+                    tau: 0,
+                    temp: Number(bTemp.toFixed(2)),
+                    mass: Number(state.currentMass.toFixed(3))
+                }];
+            } else {
+                state.chartHistory.push({
+                    tau: Number(state.elapsedTime.toFixed(1)),
+                    temp: Number(bTemp.toFixed(2)),
+                    mass: Number(state.currentMass.toFixed(3))
+                });
+            }
+
+            // Tự động bật nguồn đun nếu đang tắt
+            if (!state.isRunning) {
+                state.isRunning = true;
+                updateControlButtons();
+            }
+
+            state.promptedBoiling = true;
+            const promptBtn = document.getElementById('quickRecordPrompt');
+            document.getElementById('quickRecordText').textContent = `${liq.shortName} đã sôi ${bTemp.toFixed(1)}°C! Bấm ghi mốc m₁`;
+            promptBtn.classList.remove('hidden');
+            promptBtn.classList.add('inline-flex');
+
+            updateUI();
+            renderRealtimeChart();
+            setStatus(`⚡ Đã đạt nhiệt độ sôi <b>${bTemp.toFixed(1)} °C</b> (${liq.shortName}) — Chất lỏng bắt đầu hóa hơi mạnh, sẵn sàng bấm <b>Ghi số liệu</b> đo L!`, "rose");
         }
 
         // --- TÍNH SỐ CHỈ HIỂN THỊ TRÊN CÂN ĐIỆN TỬ ---
@@ -1249,14 +1516,15 @@
             }
 
             // Bước 2
+            const liq = getCurrentLiquid();
             document.getElementById('calcEmptyMass').textContent = state.emptyVesselMass.toFixed(2);
             const currentWater = state.waterAdded ? state.currentMass : 0;
             const totalMass = state.emptyVesselMass + currentWater;
             document.getElementById('calcTotalMass').textContent = totalMass.toFixed(2);
             document.getElementById('calcWaterMass').textContent = currentWater.toFixed(2);
             document.getElementById('btnPourWaterText').textContent = state.waterAdded
-                ? `Đổ lại ${state.targetWaterMass.toFixed(0)} g nước vào bình`
-                : `Đổ ${state.targetWaterMass.toFixed(0)} g nước vào bình`;
+                ? `Rót lại ${state.targetWaterMass.toFixed(0)} g ${liq.shortName} vào bình`
+                : `Rót ${state.targetWaterMass.toFixed(0)} g ${liq.shortName} vào bình`;
 
             // Bước 3
             updateWireBadge('badgeWire1', 'btnWire1', state.circuit.sourceToWatt, "Đã nối", "Chưa nối");
@@ -1267,23 +1535,24 @@
             if (s === 1) {
                 setStatus("<b>Bước 1:</b> Đặt bình nhiệt lượng kế rỗng lên cân điện tử ⑤ và bấm <b>Ghi nhận m<sub>bình</sub></b>.", "blue");
             } else if (s === 2) {
-                setStatus("<b>Bước 2:</b> Chọn lượng nước và bấm <b>Đổ nước vào bình</b> để cân tổng khối lượng và tính <b>m<sub>nước</sub></b>.", "blue");
+                setStatus(`<b>Bước 2:</b> Chọn chất lỏng (Nước / Cồn / Axeton) và bấm <b>Rót chất lỏng vào bình</b> để tính <b>m<sub>chất lỏng</sub></b>.`, "blue");
             } else if (s === 3) {
                 setStatus("<b>Bước 3:</b> Nối dây mạch điện ① → ② → ④ và cắm Nhiệt kế điện tử ③ trước khi đun.", "blue");
             } else if (s === 4 && !state.isRunning) {
-                setStatus("<b>Bước 4:</b> Mạch đã sẵn sàng! Nhấn <b>▶ Bắt đầu đun</b> để cấp điện và theo dõi quá trình hóa hơi.", "emerald");
+                setStatus(`<b>Bước 4:</b> Mạch đã sẵn sàng! Nhấn <b>▶ Bắt đầu đun</b> hoặc <b>⚡ Sét nhanh đến ${liq.boilingTemp.toFixed(1)}°C</b> để đo L.`, "emerald");
             }
         }
 
-        function updateWireBadge(badgeId, btnId, active, textOn, textOff) {
+        function updateWireBadge(badgeId, btnId, isDone, doneText, pendingText) {
             const badge = document.getElementById(badgeId);
             const btn = document.getElementById(btnId);
-            if (active) {
-                badge.textContent = `✓ ${textOn}`;
-                badge.className = "px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800";
-                btn.className = "w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between transition bg-emerald-50/60 border-emerald-300";
+            if (!badge || !btn) return;
+            if (isDone) {
+                badge.textContent = doneText;
+                badge.className = "px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-700";
+                btn.className = "w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between transition bg-emerald-50/50 border-emerald-300";
             } else {
-                badge.textContent = textOff;
+                badge.textContent = pendingText;
                 badge.className = "px-2 py-0.5 rounded font-bold bg-slate-200 text-slate-600";
                 btn.className = "w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between transition bg-white hover:bg-slate-50 border-slate-300";
             }
@@ -1306,14 +1575,21 @@
             setStatus(`Đã ghi nhận khối lượng bình rỗng m<sub>bình</sub> = <b>${state.emptyVesselMass.toFixed(2)} g</b>. Mời chuyển sang <b>Bước 2</b>.`, "emerald");
         }
 
-        // --- THAO TÁC BƯỚC 2: ĐỔ NƯỚC & TÍNH KHỐI LƯỢNG NƯỚC ---
+        // --- THAO TÁC BƯỚC 2: ĐỔ CHẤT LỎNG & TÍNH KHỐI LƯỢNG ---
         function updatePourTarget(val) {
+            const liq = getCurrentLiquid();
             state.targetWaterMass = parseFloat(val);
-            document.getElementById('pourTargetLabel').textContent = `${state.targetWaterMass.toFixed(2)} g`;
-            document.getElementById('btnPourWaterText').textContent = `Đổ ${state.targetWaterMass.toFixed(0)} g nước vào bình`;
+            const volMl = Math.round(state.targetWaterMass / liq.density);
+            document.getElementById('pourTargetLabel').textContent = `${state.targetWaterMass.toFixed(2)} g (~${volMl} ml)`;
+            document.getElementById('beakerVolLabel').textContent = `${volMl} ml`;
+            document.getElementById('btnPourWaterText').textContent = `Rót ${state.targetWaterMass.toFixed(0)} g ${liq.shortName} vào bình`;
         }
 
         function pourWaterIntoCalorimeter() {
+            const liq = getCurrentLiquid();
+            const volMl = Math.round(state.targetWaterMass / liq.density);
+            document.getElementById('beakerVolLabel').textContent = `${volMl} ml`;
+
             state.vesselOnScale = true;
             state.emptyMassRecorded = true;
             state.waterAdded = true;
@@ -1325,7 +1601,7 @@
             state.records = [];
             state.chartHistory = [{ tau: 0, temp: state.initialTemp, mass: state.initialMass }];
 
-            // Hiệu ứng ca đong nghiêng rót nước & mở nắp bình trong 1.3 giây
+            // Hiệu ứng ca đong nghiêng rót chất lỏng & mở nắp bình trong 1.3 giây
             const beaker = document.getElementById('beakerPourGroup');
             const lid = document.getElementById('calorimeterLid');
             beaker.classList.remove('hidden');
@@ -1342,7 +1618,7 @@
             renderRealtimeChart();
 
             const total = state.emptyVesselMass + state.initialMass;
-            setStatus(`Đã đổ nước! Cân chỉ <b>${total.toFixed(2)} g</b> ⇒ Khối lượng nước <b>m<sub>nước</sub> = ${state.initialMass.toFixed(2)} g</b>.`, "emerald");
+            setStatus(`Đã rót <b>${liq.shortName}</b>! Cân chỉ <b>${total.toFixed(2)} g</b> ⇒ Khối lượng chất lỏng <b>m = ${state.initialMass.toFixed(2)} g</b>.`, "emerald");
         }
 
         // --- THAO TÁC BƯỚC 3: LẮP MẠCH ĐIỆN ---
@@ -1384,6 +1660,7 @@
 
         // --- CẬP NHẬT GIAO DIỆN SỐ & SVG ---
         function updateUI() {
+            const liq = getCurrentLiquid();
             const scaleGrams = getScaleDisplayedGrams();
             const waterMassStr = (state.waterAdded ? state.currentMass : 0).toFixed(2);
             const tempStr = state.currentTemp.toFixed(1);
@@ -1432,7 +1709,8 @@
 
             // Badge trạng thái sôi
             const boilingBadge = document.getElementById('boilingBadge');
-            if (state.currentTemp >= 99.9 && state.isRunning) {
+            if (state.currentTemp >= liq.boilingTemp - 0.1 && state.isRunning) {
+                boilingBadge.textContent = `🔥 Đang sôi ${liq.boilingTemp.toFixed(1)}°C`;
                 boilingBadge.classList.remove('hidden');
                 vesselEl.classList.add('boiling-shake');
             } else {
@@ -1481,23 +1759,28 @@
                 stirrer.setAttribute('transform', `translate(${offsetX.toFixed(1)}, 0)`);
                 stirWave.setAttribute('opacity', '0.85');
             } else {
-                stirrer.setAttribute('transform', 'translate(0, 0)');
+                stirrer.removeAttribute('transform');
                 stirWave.setAttribute('opacity', '0');
             }
         }
 
-        // --- VẼ BỌT KHÍ VÀ HƠI NƯỚC BỐC LÊN TRÊN CANVAS ---
+        // --- VẼ BỌT KHÍ VÀ HƠI BỐC LÊN TRÊN CANVAS ---
         function renderSteamAndBubbles() {
             const canvas = document.getElementById('steamCanvas');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            const heatFactor = (state.currentTemp - 25) / 75; // 0 -> 1
-            const isBoiling = state.currentTemp >= 99.5;
+            const liq = getCurrentLiquid();
+            const bTemp = liq.boilingTemp;
+            const startBubbleTemp = 25 + (bTemp - 25) * 0.35;
+            const startSteamTemp = 25 + (bTemp - 25) * 0.55;
 
-            // Vẽ bọt khí trong nước khi nhiệt độ > 45°C
-            if (state.currentTemp > 45 && (state.isRunning || isBoiling)) {
+            const heatFactor = Math.max(0, (state.currentTemp - 25) / Math.max(1, bTemp - 25)); // 0 -> 1
+            const isBoiling = state.currentTemp >= bTemp - 0.3;
+
+            // Vẽ bọt khí trong chất lỏng khi nhiệt độ tăng cao
+            if (state.currentTemp > startBubbleTemp && (state.isRunning || isBoiling)) {
                 const activeCount = Math.floor(bubbles.length * Math.min(1, heatFactor * 1.1));
                 for (let i = 0; i < activeCount; i++) {
                     const b = bubbles[i];
@@ -1516,9 +1799,9 @@
                 }
             }
 
-            // Vẽ làn hơi nước bốc lên từ mặt nước và lỗ thoát hơi trên nắp khi nhiệt độ > 65°C
-            if (state.currentTemp > 65) {
-                const steamIntensity = Math.min(1, (state.currentTemp - 65) / 35);
+            // Vẽ làn hơi bốc lên từ mặt thoáng và lỗ thoát hơi trên nắp
+            if (state.currentTemp > startSteamTemp) {
+                const steamIntensity = Math.min(1, (state.currentTemp - startSteamTemp) / Math.max(1, bTemp - startSteamTemp));
                 const count = Math.floor(steamParticles.length * steamIntensity);
 
                 for (let i = 0; i < count; i++) {
@@ -1566,6 +1849,9 @@
             const H = rect.height;
             ctx.clearRect(0, 0, W, H);
 
+            const liq = getCurrentLiquid();
+            const bTemp = liq.boilingTemp;
+
             const padL = 46, padR = 16, padT = 16, padB = 26;
             const plotW = Math.max(40, W - padL - padR);
             const plotH = Math.max(40, H - padT - padB);
@@ -1573,8 +1859,8 @@
             const maxTau = Math.max(120, Math.ceil(state.elapsedTime / 30) * 30);
             const isTempTab = state.activeChartTab === 'temp';
 
-            const minY = isTempTab ? 0 : Math.floor((state.initialMass - 15) / 5) * 5;
-            const maxY = isTempTab ? 110 : Math.ceil((state.initialMass + 2) / 5) * 5;
+            const minY = isTempTab ? 0 : Math.floor((state.initialMass - 20) / 5) * 5;
+            const maxY = isTempTab ? Math.ceil((bTemp + 12) / 10) * 10 : Math.ceil((state.initialMass + 2) / 5) * 5;
 
             // Lưới ngang & nhãn trục Y
             ctx.strokeStyle = '#e2e8f0';
@@ -1620,15 +1906,15 @@
             ctx.lineTo(padL + plotW, padT + plotH);
             ctx.stroke();
 
-            // Đường mốc 100°C nếu đang ở tab nhiệt độ
+            // Đường mốc nhiệt độ sôi t_sôi nếu đang ở tab nhiệt độ
             if (isTempTab) {
-                const y100 = padT + plotH - ((100 - minY) / (maxY - minY)) * plotH;
+                const yBoil = padT + plotH - ((bTemp - minY) / (maxY - minY)) * plotH;
                 ctx.save();
                 ctx.setLineDash([4, 4]);
                 ctx.strokeStyle = '#f43f5e';
                 ctx.beginPath();
-                ctx.moveTo(padL, y100);
-                ctx.lineTo(padL + plotW, y100);
+                ctx.moveTo(padL, yBoil);
+                ctx.lineTo(padL + plotW, yBoil);
                 ctx.stroke();
                 ctx.restore();
             }
@@ -1673,14 +1959,15 @@
                 goToStep(4);
             }
 
+            const liq = getCurrentLiquid();
             state.isRunning = !state.isRunning;
             updateControlButtons();
 
             if (state.isRunning) {
-                if (state.currentTemp < BOILING_TEMP) {
-                    setStatus(`Đang đun nóng nước (P = ${state.power.toFixed(1)} W)... Chờ nhiệt độ tăng lên 100.0 °C.`, "emerald");
+                if (state.currentTemp < liq.boilingTemp) {
+                    setStatus(`Đang đun nóng <b>${liq.shortName}</b> (P = ${state.power.toFixed(1)} W)... Chờ tăng lên ${liq.boilingTemp.toFixed(1)} °C hoặc bấm <b>⚡ Sét nhanh đến nhiệt độ sôi</b>.`, "emerald");
                 } else {
-                    setStatus(`Nước đang sôi ở 100.0 °C và hóa hơi! Hãy ghi nhận các mốc khối lượng m₁, m₂.`, "rose");
+                    setStatus(`<b>${liq.shortName}</b> đang sôi ở ${liq.boilingTemp.toFixed(1)} °C và hóa hơi! Hãy ghi nhận các mốc khối lượng m₁, m₂.`, "rose");
                 }
             } else {
                 setStatus("Đã tạm dừng cấp điện cho bình nhiệt lượng kế.", "amber");
@@ -1709,13 +1996,16 @@
         }
 
         function showBoilingPrompt() {
+            const liq = getCurrentLiquid();
             const promptBtn = document.getElementById('quickRecordPrompt');
+            document.getElementById('quickRecordText').textContent = `${liq.shortName} đã sôi ${liq.boilingTemp.toFixed(1)}°C! Bấm ghi mốc m₁`;
             promptBtn.classList.remove('hidden');
             promptBtn.classList.add('inline-flex');
-            setStatus("Nước đã đạt 100.0 °C (bắt đầu sôi)! Hãy nhấn 'Ghi số liệu' để lưu mốc m₁.", "rose");
+            setStatus(`${liq.shortName} đã đạt <b>${liq.boilingTemp.toFixed(1)} °C</b> (bắt đầu sôi)! Hãy nhấn 'Ghi số liệu' để lưu mốc m₁.`, "rose");
         }
 
         function recordDataPoint() {
+            const liq = getCurrentLiquid();
             const promptBtn = document.getElementById('quickRecordPrompt');
             promptBtn.classList.add('hidden');
             promptBtn.classList.remove('inline-flex');
@@ -1739,39 +2029,48 @@
             renderDataTable();
             calculateLatentHeat();
             updateStepUI();
-            setStatus(`Đã ghi số liệu lần ${rec.index}: τ = ${rec.tau}s, m_nước = ${rec.mass.toFixed(2)}g, t = ${rec.temp.toFixed(1)}°C.`, "blue");
+
+            if (rec.temp < liq.boilingTemp - 0.2) {
+                setStatus(`Đã ghi số liệu lần ${rec.index} (t = ${rec.temp.toFixed(1)}°C < ${liq.boilingTemp.toFixed(1)}°C). Lưu ý: Chỉ dùng các mốc đã sôi để tính L!`, "amber");
+            } else {
+                setStatus(`Đã ghi mốc sôi lần ${rec.index}: τ = ${rec.tau}s, m = ${rec.mass.toFixed(2)}g, t = ${rec.temp.toFixed(1)}°C.`, "blue");
+            }
         }
 
         function renderDataTable() {
+            const liq = getCurrentLiquid();
             const tbody = document.getElementById('dataTableBody');
             document.getElementById('recordCountBadge').textContent = `${state.records.length} điểm đo`;
 
             if (state.records.length === 0) {
                 tbody.innerHTML = `<tr class="text-slate-400 italic font-sans">
-                    <td colspan="6" class="py-6">Chưa có số liệu. Hoàn thành Bước 1-3 và nhấn <b>"✎ Ghi số liệu"</b> ở Bước 4.</td>
+                    <td colspan="6" class="py-6">Chưa có số liệu cho <b>${liq.name}</b>. Nhấn <b>"⚡ Sét nhanh đến nhiệt độ sôi"</b> và <b>"✎ Ghi số liệu"</b> ở Bước 4.</td>
                 </tr>`;
                 return;
             }
 
-            tbody.innerHTML = state.records.map((r) => `
-                <tr class="hover:bg-blue-50/60 transition ${r.temp >= 99.9 ? 'bg-rose-50/40' : ''}">
+            tbody.innerHTML = state.records.map((r) => {
+                const isBoil = r.temp >= liq.boilingTemp - 0.2;
+                return `
+                <tr class="hover:bg-blue-50/60 transition ${isBoil ? 'bg-rose-50/40' : ''}">
                     <td class="py-2 px-2 font-bold text-slate-700">${r.index}</td>
                     <td class="py-2 px-2 text-slate-800">${r.tau}</td>
                     <td class="py-2 px-2 font-semibold text-emerald-700">${r.mass.toFixed(2)}</td>
                     <td class="py-2 px-2 text-slate-600">${r.scaleMass.toFixed(2)}</td>
                     <td class="py-2 px-2 text-slate-700">${r.power.toFixed(1)}</td>
-                    <td class="py-2 px-2 font-semibold ${r.temp >= 99.9 ? 'text-rose-600' : 'text-blue-600'}">${r.temp.toFixed(1)}</td>
+                    <td class="py-2 px-2 font-semibold ${isBoil ? 'text-rose-600' : 'text-blue-600'}">${r.temp.toFixed(1)}</td>
                 </tr>
-            `).join('');
+            `}).join('');
         }
 
         // --- TỰ ĐỘNG TÍNH NHIỆT HÓA HƠI RIÊNG L TỪ CÁC MỐC SÔI ---
         function calculateLatentHeat() {
+            const liq = getCurrentLiquid();
             const box = document.getElementById('resultLBox');
-            const boilingRecords = state.records.filter(r => r.temp >= 99.8);
+            const boilingRecords = state.records.filter(r => r.temp >= liq.boilingTemp - 0.2);
 
             if (boilingRecords.length < 2) {
-                box.innerHTML = `Đã ghi <b>${boilingRecords.length}/2</b> mốc lúc nước sôi 100°C. Hãy tiếp tục đun sôi và ghi thêm mốc tiếp theo để tính <b>L</b>.`;
+                box.innerHTML = `Đã ghi <b>${boilingRecords.length}/2</b> mốc lúc <b>${liq.shortName}</b> sôi (${liq.boilingTemp.toFixed(1)}°C). Tiếp tục đun sôi và ghi mốc tiếp theo để tính <b>L</b>.`;
                 return;
             }
 
@@ -1781,7 +2080,7 @@
             const dmGram = first.mass - last.mass;
 
             if (dTau <= 0 || dmGram <= 0.02) {
-                box.innerHTML = `Khoảng thời gian đun sôi <b>Δτ</b> còn quá ngắn để nước hóa hơi đáng kể. Hãy đun thêm vài chục giây rồi ghi lại.`;
+                box.innerHTML = `Khoảng thời gian đun sôi <b>Δτ</b> còn quá ngắn để <b>${liq.shortName}</b> hóa hơi đáng kể. Hãy đun thêm vài chục giây rồi ghi lại.`;
                 return;
             }
 
@@ -1790,7 +2089,7 @@
             const dmKg = dmGram / 1000;
             const measuredL = (avgPower * dTau) / dmKg; // J/kg
             const measuredL_10_6 = (measuredL / 1e6).toFixed(2);
-            const errorPercent = Math.abs((measuredL - LATENT_HEAT_THEORY) / LATENT_HEAT_THEORY * 100).toFixed(1);
+            const errorPercent = Math.abs((measuredL - liq.latentHeat) / liq.latentHeat * 100).toFixed(1);
 
             box.innerHTML = `
                 <div class="space-y-1">
@@ -1801,7 +2100,7 @@
                         L<sub>đo</sub> ≈ ${measuredL_10_6} × 10⁶ J/kg
                     </div>
                     <div class="text-[11px] text-slate-500">
-                        Lý thuyết: 2,26 × 10⁶ J/kg (Sai số: <b>${errorPercent}%</b>)
+                        Lý thuyết (${liq.shortName}): <b>${liq.latentHeatDisplay}</b> (Sai số: <b>${errorPercent}%</b>)
                     </div>
                 </div>
             `;
@@ -1868,6 +2167,7 @@
         }
 
         function resetExperiment() {
+            const liq = getCurrentLiquid();
             state.isRunning = false;
             state.currentStep = 1;
             state.vesselOnScale = true;
@@ -1885,7 +2185,7 @@
             state.boilingStartMass = null;
             state.currentTemp = state.initialTemp;
             state.elapsedTime = 0;
-            state.actualL = LATENT_HEAT_THEORY * (1 + (Math.random() * 0.024 - 0.012));
+            state.actualL = liq.latentHeat * (1 + (Math.random() * 0.024 - 0.012));
             state.stirTimer = 0;
             state.records = [];
             state.chartHistory = [{ tau: 0, temp: state.initialTemp, mass: state.initialMass }];
@@ -1895,8 +2195,9 @@
             promptBtn.classList.add('hidden');
             promptBtn.classList.remove('inline-flex');
 
-            document.getElementById('resultLBox').innerHTML = `Ghi ít nhất <b>2 mốc</b> khi nước sôi 100°C để tự động tính <b>L</b>.`;
+            document.getElementById('resultLBox').innerHTML = `Ghi ít nhất <b>2 mốc</b> khi <b>${liq.shortName}</b> sôi ở ${liq.boilingTemp.toFixed(1)}°C để tự động tính <b>L</b>.`;
 
+            applyLiquidVisuals();
             updateControlButtons();
             renderDataTable();
             updateStepUI();
@@ -1906,10 +2207,11 @@
         }
 
         function clearRecords() {
+            const liq = getCurrentLiquid();
             state.records = [];
             renderDataTable();
             updateStepUI();
-            document.getElementById('resultLBox').innerHTML = `Ghi ít nhất <b>2 mốc</b> khi nước sôi 100°C để tự động tính <b>L</b>.`;
+            document.getElementById('resultLBox').innerHTML = `Ghi ít nhất <b>2 mốc</b> khi <b>${liq.shortName}</b> sôi ở ${liq.boilingTemp.toFixed(1)}°C để tự động tính <b>L</b>.`;
         }
 
         function exportCSV() {
@@ -1917,7 +2219,9 @@
                 setStatus("Chưa có số liệu để xuất tệp CSV!", "amber");
                 return;
             }
-            let csv = "\uFEFFLan do,Thoi gian tau (s),Khoi luong nuoc m (g),Khoi luong tren can (g),Cong suat P (W),Nhiet do t (C)\n";
+            const liq = getCurrentLiquid();
+            let csv = `\uFEFFChat long: ${liq.name} (t_soi = ${liq.boilingTemp} C, L_ly_thuyet = ${liq.latentHeat} J/kg)\n`;
+            csv += "Lan do,Thoi gian tau (s),Khoi luong chat long m (g),Khoi luong tren can (g),Cong suat P (W),Nhiet do t (C)\n";
             state.records.forEach(r => {
                 csv += `${r.index},${r.tau},${r.mass.toFixed(2)},${r.scaleMass.toFixed(2)},${r.power.toFixed(1)},${r.temp.toFixed(1)}\n`;
             });
@@ -1925,12 +2229,13 @@
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'thi-nghiem-nhiet-hoa-hoi-rieng-nuoc.csv';
+            a.download = `thi-nghiem-nhiet-hoa-hoi-rieng-${liq.id}.csv`;
             a.click();
             URL.revokeObjectURL(url);
         }
 
         function switchChartTab(tab) {
+            const liq = getCurrentLiquid();
             state.activeChartTab = tab;
             const tabTemp = document.getElementById('tabChartTemp');
             const tabMass = document.getElementById('tabChartMass');
@@ -1939,11 +2244,11 @@
             if (tab === 'temp') {
                 tabTemp.className = "px-3 py-1 rounded-md bg-white text-blue-700 shadow-xs transition";
                 tabMass.className = "px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition";
-                legend.textContent = "Nhiệt độ t (°C) tăng lên 100°C rồi nằm ngang";
+                legend.textContent = `Nhiệt độ t (°C) tăng lên ${liq.boilingTemp.toFixed(1)}°C rồi nằm ngang`;
             } else {
                 tabMass.className = "px-3 py-1 rounded-md bg-white text-emerald-700 shadow-xs transition";
                 tabTemp.className = "px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition";
-                legend.textContent = "Khối lượng m (g) giảm tuyến tính khi nước sôi hóa hơi";
+                legend.textContent = `Khối lượng ${liq.shortName} m (g) giảm tuyến tính khi sôi hóa hơi`;
             }
             renderRealtimeChart();
         }
@@ -2013,6 +2318,7 @@
         window.addEventListener('load', () => {
             initParticles();
             setSpeed(5);
+            applyLiquidVisuals();
             updateStepUI();
             updateUI();
             renderRealtimeChart();
