@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng Thí nghiệm Vật lí 12 - Xác định nhiệt hóa hơi riêng của nước</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e5e9f0;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-mono-lcd {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Hiệu ứng màn hình LCD chân thực */
+        .lcd-screen {
+            background: linear-gradient(180deg, #b8c7b0 0%, #c6d5be 100%);
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.28), 0 1px 0 rgba(255,255,255,0.6);
+            color: #1a2418;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.3);
+        }
+        /* Hiệu ứng bóng đổ thiết bị trên bàn lab */
+        .device-shadow {
+            filter: drop-shadow(0 12px 14px rgba(15, 23, 42, 0.16));
+        }
+        /* Custom scrollbar cho bảng số liệu */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Hiệu ứng rung nhẹ khi nước sôi mạnh */
+        @keyframes boilVibrate {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-0.4px, 0.3px); }
+            50% { transform: translate(0.4px, -0.3px); }
+            75% { transform: translate(-0.3px, -0.3px); }
+        }
+        .boiling-shake {
+            animation: boilVibrate 0.18s infinite;
+        }
+        /* Hiệu ứng nút bấm nổi 3D nhẹ */
+        .btn-push {
+            transition: all 0.12s ease;
+        }
+        .btn-push:active {
+            transform: translateY(1.5px);
+        }
+        /* Hiệu ứng dòng nước đổ vào bình */
+        @keyframes pourStream {
+            0% { stroke-dashoffset: 24; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .pouring-water {
+            stroke-dasharray: 8 4;
+            animation: pourStream 0.35s linear infinite;
+        }
+        /* Hiệu ứng vẽ dây dẫn khi lắp mạch */
+        .wire-transition {
+            transition: opacity 0.35s ease, stroke-dashoffset 0.6s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- ==================== 1. THANH TIÊU ĐỀ TRÊN CÙNG ==================== -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-300 shadow-sm px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30">
+        <!-- Bên trái -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                VL12
+            </div>
+            <span class="font-bold text-slate-800 text-sm sm:text-base tracking-tight">
+                MÔ PHỎNG THÍ NGHIỆM VẬT LÍ 12
+            </span>
+        </div>
+
+        <!-- Ở giữa: Tiêu đề chuẩn -->
+        <div class="order-3 md:order-2 w-full md:w-auto text-center">
+            <div class="inline-block bg-slate-100 border border-slate-300/80 rounded-xl px-4 py-1.5 shadow-inner">
+                <h1 class="font-bold text-slate-900 text-sm sm:text-base md:text-lg tracking-wide uppercase">
+                    XÁC ĐỊNH NHIỆT HÓA HƠI RIÊNG CỦA NƯỚC
+                </h1>
+            </div>
+        </div>
+
+        <!-- Bên phải: Các nút chức năng -->
+        <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2">
+            <!-- Chỉ báo tốc độ nhanh -->
+            <button id="btnSpeedQuick" onclick="cycleSpeed()" title="Tốc độ mô phỏng"
+                class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 font-semibold text-xs sm:text-sm transition flex items-center gap-1">
+                <span>⚡</span><span id="speedBadge">5x</span>
+            </button>
+
+            <!-- Cài đặt -->
+            <button onclick="toggleModal('settingsModal')" title="Cài đặt thông số"
+                class="p-2 rounded-lg hover:bg-slate-100 text-slate-700 border border-transparent hover:border-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </button>
+
+            <!-- Đặt lại (Reset) -->
+            <button onclick="resetExperiment()" title="Làm lại từ Bước 1"
+                class="p-2 rounded-lg hover:bg-slate-100 text-slate-700 border border-transparent hover:border-slate-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+            </button>
+
+            <!-- Tạm dừng (Pause) -->
+            <button onclick="toggleHeating()" title="Tạm dừng / Tiếp tục (Bước 4)"
+                class="p-2 rounded-lg hover:bg-slate-100 text-slate-700 border border-transparent hover:border-slate-200 transition">
+                <svg id="topPauseIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </button>
+
+            <!-- Hướng dẫn (Help) -->
+            <button onclick="toggleModal('helpModal')" title="Hướng dẫn thí nghiệm SGK Vật lí 12"
+                class="p-2 rounded-lg hover:bg-blue-50 text-blue-700 border border-transparent hover:border-blue-200 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </button>
+
+            <!-- Lá cờ Việt Nam -->
+            <div title="Chương trình Giáo dục Phổ thông 2018 - Việt Nam" class="w-7 h-5 rounded overflow-hidden shadow-sm border border-slate-300 flex-shrink-0">
+                <svg viewBox="0 0 30 20" class="w-full h-full">
+                    <rect width="30" height="20" fill="#da251d"/>
+                    <polygon points="15,4 16.76,9.41 22.45,9.41 17.85,12.76 19.61,18.17 15,14.82 10.39,18.17 12.15,12.76 7.55,9.41 13.24,9.41" fill="#ffff00"/>
+                </svg>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== THANH ĐIỀU HƯỚNG 4 BƯỚC THÍ NGHIỆM (STEPPER TƯƠNG TÁC) ==================== -->
+    <nav class="bg-slate-50 border-b border-slate-300 px-3 sm:px-6 py-2 z-20 shadow-xs">
+        <div class="max-w-6xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-2">
+            <!-- Bước 1 -->
+            <button id="stepTab1" onclick="goToStep(1)"
+                class="step-tab flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition cursor-pointer">
+                <span id="stepBadge1" class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0">1</span>
+                <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Cân bình rỗng</div>
+                    <div id="stepSub1" class="text-[11px] truncate opacity-80">Xác định m_bình</div>
+                </div>
+            </button>
+
+            <!-- Bước 2 -->
+            <button id="stepTab2" onclick="goToStep(2)"
+                class="step-tab flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition cursor-pointer">
+                <span id="stepBadge2" class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0">2</span>
+                <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Cân nước + Bình</div>
+                    <div id="stepSub2" class="text-[11px] truncate opacity-80">⇒ Tính m_nước</div>
+                </div>
+            </button>
+
+            <!-- Bước 3 -->
+            <button id="stepTab3" onclick="goToStep(3)"
+                class="step-tab flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition cursor-pointer">
+                <span id="stepBadge3" class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0">3</span>
+                <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Lắp mạch điện</div>
+                    <div id="stepSub3" class="text-[11px] truncate opacity-80">Nối nguồn &amp; cảm biến</div>
+                </div>
+            </button>
+
+            <!-- Bước 4 -->
+            <button id="stepTab4" onclick="goToStep(4)"
+                class="step-tab flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition cursor-pointer">
+                <span id="stepBadge4" class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0">4</span>
+                <div class="min-w-0">
+                    <div class="text-xs font-bold truncate">Chạy thí nghiệm</div>
+                    <div id="stepSub4" class="text-[11px] truncate opacity-80">Đun sôi &amp; đo L</div>
+                </div>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== 2. KHÔNG GIAN CHÍNH (BÀN LAB + PANEL PHẢI) ==================== -->
+    <main class="flex-1 relative flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- KHU VỰC BÀN THÍ NGHIỆM TRỰC QUAN -->
+        <div class="flex-1 relative flex flex-col justify-between min-h-[420px] sm:min-h-[480px] lg:min-h-[530px] bg-gradient-to-b from-[#cbd5e1] via-[#dfe6ee] to-[#f1f5f9] overflow-hidden">
+
+            <!-- Nền tủ phòng thí nghiệm mờ nhẹ phía sau -->
+            <div class="absolute inset-0 pointer-events-none opacity-45">
+                <div class="w-full h-3/5 bg-gradient-to-b from-slate-300/70 to-slate-200/40 border-b border-slate-300 flex justify-around items-end px-8 pb-4">
+                    <div class="w-48 h-32 bg-slate-100/70 rounded-t-lg border border-slate-300/60 shadow-inner hidden sm:block"></div>
+                    <div class="w-64 h-36 bg-slate-100/70 rounded-t-lg border border-slate-300/60 shadow-inner"></div>
+                    <div class="w-48 h-32 bg-slate-100/70 rounded-t-lg border border-slate-300/60 shadow-inner hidden md:block"></div>
+                </div>
+                <div class="w-full h-2/5 bg-gradient-to-b from-[#f8fafc] via-[#f1f5f9] to-[#e2e8f0] border-t-2 border-white shadow-inner"></div>
+            </div>
+
+            <!-- Thông báo gợi ý thông minh phía trên bàn thí nghiệm -->
+            <div class="relative z-10 px-4 pt-3 flex flex-wrap items-center justify-between gap-2">
+                <div id="statusBanner" class="inline-flex items-center gap-2 bg-white/95 backdrop-blur border border-slate-200/90 rounded-full px-3.5 py-1.5 shadow-sm text-xs sm:text-sm text-slate-700">
+                    <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    <span id="statusText"><b>Bước 1:</b> Đặt bình nhiệt lượng kế rỗng lên cân điện tử ⑤ và ghi lại khối lượng vỏ bình.</span>
+                </div>
+
+                <!-- Nút gợi ý ghi nhanh khi đạt điểm sôi ở Bước 4 -->
+                <button id="quickRecordPrompt" onclick="recordDataPoint()" class="hidden animate-bounce bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm px-3.5 py-1.5 rounded-full shadow-md items-center gap-1.5 transition">
+                    <span>📌</span>
+                    <span id="quickRecordText">Nước đã sôi 100°C! Bấm ghi mốc m₁</span>
+                </button>
+            </div>
+
+            <!-- SÂN KHẤU THIẾT BỊ THÍ NGHIỆM (SVG TƯƠNG TÁC + CANVAS HIỆU ỨNG HƠI NƯỚC/BỌT KHÍ) -->
+            <div class="relative z-10 flex-1 flex items-center justify-center px-2 sm:px-6 pb-3">
+                <div class="relative w-full max-w-[920px] aspect-[16/9] min-h-[300px] sm:min-h-[370px]">
+
+                    <!-- SVG Toàn cảnh 5 thiết bị chuẩn bố cục ảnh mẫu -->
+                    <svg id="labSceneSvg" viewBox="0 0 960 520" class="w-full h-full overflow-visible select-none">
+                        <defs>
+                            <!-- Gradient kim loại đĩa cân -->
+                            <linearGradient id="metalPan" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#94a3b8"/>
+                                <stop offset="30%" stop-color="#e2e8f0"/>
+                                <stop offset="70%" stop-color="#cbd5e1"/>
+                                <stop offset="100%" stop-color="#64748b"/>
+                            </linearGradient>
+                            <!-- Gradient thân vỏ biến thế & oát kế -->
+                            <linearGradient id="caseWhite" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="100%" stop-color="#e2e8f0"/>
+                            </linearGradient>
+                            <!-- Gradient bình nhiệt lượng kế màu vàng nhạt giống ảnh -->
+                            <linearGradient id="calorimeterYellow" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#d4c685"/>
+                                <stop offset="28%" stop-color="#efe3a5"/>
+                                <stop offset="75%" stop-color="#dfd08c"/>
+                                <stop offset="100%" stop-color="#b8a864"/>
+                            </linearGradient>
+                            <!-- Gradient nước bên trong bình -->
+                            <linearGradient id="waterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.65"/>
+                                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.78"/>
+                            </linearGradient>
+                            <!-- Hiệu ứng phát sáng dây điện trở khi đun -->
+                            <filter id="heaterGlow" x="-30%" y="-30%" width="160%" height="160%">
+                                <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                                <feMerge>
+                                    <feMergeNode in="blur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                            <!-- Bóng đổ mềm -->
+                            <filter id="softShadow" x="-10%" y="-10%" width="125%" height="125%">
+                                <feDropShadow dx="0" dy="10" stdDeviation="7" flood-color="#0f172a" flood-opacity="0.18"/>
+                            </filter>
+                        </defs>
+
+                        <!-- ==================== CA ĐONG NƯỚC (HIỆN Ở BƯỚC 2 KHI ĐỔ NƯỚC VÀO BÌNH) ==================== -->
+                        <g id="beakerPourGroup" class="hidden" transform="translate(228, 72)">
+                            <!-- Thân ca đong nghiêng rót nước -->
+                            <g transform="rotate(-38)">
+                                <rect x="0" y="0" width="54" height="78" rx="6" fill="#f8fafc" fill-opacity="0.82" stroke="#64748b" stroke-width="1.8"/>
+                                <!-- Nước trong ca -->
+                                <rect x="3" y="26" width="48" height="49" rx="3" fill="#38bdf8" fill-opacity="0.65"/>
+                                <!-- Vạch chia ml -->
+                                <line x1="10" y1="20" x2="22" y2="20" stroke="#475569" stroke-width="1.2"/>
+                                <line x1="10" y1="36" x2="26" y2="36" stroke="#475569" stroke-width="1.2"/>
+                                <line x1="10" y1="52" x2="22" y2="52" stroke="#475569" stroke-width="1.2"/>
+                                <text x="30" y="39" font-size="8" font-weight="bold" fill="#1e293b">250ml</text>
+                            </g>
+                            <!-- Dòng nước chảy xuống bình nhiệt lượng kế -->
+                            <path d="M-2,48 Q-36,88 -56,165" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" class="pouring-water"/>
+                            <path d="M-2,48 Q-36,88 -56,165" fill="none" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round" class="pouring-water"/>
+                        </g>
+
+                        <!-- ==================== THIẾT BỊ (5) CÂN ĐIỆN TỬ & (4) BÌNH NHIỆT LƯỢNG KẾ (BÊN TRÁI) ==================== -->
+                        <g id="scaleAndCalorimeterGroup" filter="url(#softShadow)">
+                            <!-- Chân đế cân điện tử -->
+                            <rect x="65" y="458" width="22" height="10" rx="3" fill="#1e293b"/>
+                            <rect x="223" y="458" width="22" height="10" rx="3" fill="#1e293b"/>
+
+                            <!-- Thân cân điện tử (5) -->
+                            <path d="M55,392 L255,392 L270,452 C271,457 267,461 262,461 L48,461 C43,461 39,457 40,452 Z" fill="url(#caseWhite)" stroke="#94a3b8" stroke-width="1.5"/>
+                            <path d="M62,382 L248,382 L255,392 L55,392 Z" fill="#cbd5e1"/>
+
+                            <!-- Khung màn hình LCD cân điện tử -->
+                            <rect x="85" y="405" width="140" height="44" rx="6" fill="#334155" stroke="#1e293b" stroke-width="1.5"/>
+                            <!-- Màn hình LCD hiển thị khối lượng -->
+                            <rect x="93" y="411" width="102" height="32" rx="3" fill="#c2d1ba"/>
+                            <text id="svgScaleDisplay" x="190" y="434" text-anchor="end" class="font-mono-lcd font-bold" font-size="20" fill="#142112">120.00</text>
+                            <text x="199" y="433" font-size="11" font-weight="bold" fill="#94a3b8">g</text>
+                            <!-- Chỉ báo TARE nhỏ trên màn hình cân -->
+                            <text id="svgScaleTareIndicator" x="97" y="420" font-size="6.5" font-weight="bold" fill="#142112" opacity="0">TARE</text>
+
+                            <!-- Nút ON & TARE tương tác trực tiếp trên mặt cân -->
+                            <g class="cursor-pointer" onclick="handleScaleOnClick()">
+                                <circle cx="70" cy="427" r="7.5" fill="#dc2626"/>
+                                <text x="70" y="429" text-anchor="middle" font-size="5" fill="white" font-weight="bold">ON</text>
+                            </g>
+                            <g class="cursor-pointer" onclick="toggleScaleTare()">
+                                <title>Bấm để Trừ bì (TARE) / Hiển thị tổng khối lượng</title>
+                                <circle cx="240" cy="427" r="7.5" fill="#2563eb"/>
+                                <text x="240" y="429" text-anchor="middle" font-size="5" fill="white" font-weight="bold">TARE</text>
+                            </g>
+
+                            <!-- Trụ đỡ đĩa cân -->
+                            <rect x="135" y="370" width="40" height="13" fill="#64748b"/>
+                            <!-- Đĩa cân kim loại -->
+                            <ellipse cx="155" cy="368" rx="86" ry="12" fill="url(#metalPan)" stroke="#64748b" stroke-width="1.2"/>
+                            <ellipse cx="155" cy="366" rx="82" ry="9.5" fill="#e2e8f0" opacity="0.6"/>
+
+                            <!-- ==================== (4) BÌNH NHIỆT LƯỢNG KẾ ĐẶT TRÊN ĐĨA CÂN ==================== -->
+                            <g id="calorimeterVessel" class="transition-opacity duration-300">
+                                <!-- Đáy vàng bình nhiệt lượng kế -->
+                                <path d="M92,350 C92,363 218,363 218,350 L218,360 C218,372 92,372 92,360 Z" fill="url(#calorimeterYellow)" stroke="#a39352" stroke-width="1.2"/>
+
+                                <!-- Thân vỏ kính cách nhiệt 2 lớp -->
+                                <rect x="92" y="218" width="126" height="138" rx="6" fill="#f8fafc" fill-opacity="0.52" stroke="#94a3b8" stroke-width="1.5"/>
+                                <!-- Thành bình dày cách nhiệt -->
+                                <rect x="98" y="222" width="114" height="130" rx="4" fill="#e0f2fe" fill-opacity="0.35" stroke="#cbd5e1" stroke-width="1"/>
+
+                                <!-- Khối nước bên trong bình (Ẩn ở Bước 1 khi cân bình rỗng, hiện từ Bước 2) -->
+                                <g id="waterGroup" opacity="0">
+                                    <rect id="waterRect" x="100" y="275" width="110" height="75" rx="3" fill="url(#waterGrad)"/>
+                                    <!-- Mặt thoáng nước (elip) -->
+                                    <ellipse id="waterSurface" cx="155" cy="275" rx="55" ry="5.5" fill="#bae6fd" fill-opacity="0.85" stroke="#38bdf8" stroke-width="1"/>
+                                    <!-- Sóng khuấy nước -->
+                                    <ellipse id="stirWave" cx="155" cy="275" rx="35" ry="3" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="6 4" opacity="0"/>
+                                </g>
+
+                                <!-- Hai thanh dẫn điện từ nắp xuống dây đun -->
+                                <line x1="138" y1="215" x2="138" y2="292" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+                                <line x1="172" y1="215" x2="172" y2="292" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+
+                                <!-- Que khuấy cơ học -->
+                                <g id="stirrerRod">
+                                    <line x1="120" y1="196" x2="120" y2="335" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+                                    <ellipse cx="120" cy="335" rx="12" ry="3" fill="none" stroke="#64748b" stroke-width="2.2"/>
+                                    <circle cx="120" cy="195" r="4.5" fill="#334155"/>
+                                </g>
+
+                                <!-- Dây điện trở đun nóng (Lò xo xoắn) -->
+                                <g id="heatingCoilGroup">
+                                    <path id="heatingCoil"
+                                        d="M138,292 C138,298 172,298 172,303 C172,308 138,308 138,313 C138,318 172,318 172,323 C172,328 138,328 138,333 C138,338 172,338 172,292"
+                                        fill="none" stroke="#64748b" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </g>
+
+                                <!-- Lớp Canvas vẽ bọt khí sôi & hơi nước bốc lên -->
+                                <foreignObject x="75" y="130" width="160" height="225" class="pointer-events-none">
+                                    <canvas id="steamCanvas" width="160" height="225" xmlns="http://www.w3.org/1999/xhtml"></canvas>
+                                </foreignObject>
+
+                                <!-- Nắp bình nhiệt lượng kế màu vàng nhạt (Mở nghiêng ở Bước 2 khi rót nước) -->
+                                <g id="calorimeterLid" class="transition-transform duration-300">
+                                    <ellipse cx="155" cy="218" rx="64" ry="9" fill="#c7b874" stroke="#9e8f4e" stroke-width="1.2"/>
+                                    <path d="M91,206 L219,206 L219,218 C219,224 91,224 91,218 Z" fill="url(#calorimeterYellow)" stroke="#9e8f4e" stroke-width="1.2"/>
+                                    <ellipse cx="155" cy="206" rx="64" ry="8.5" fill="#f3e8b0" stroke="#b5a560" stroke-width="1.2"/>
+                                    <!-- Lỗ thoát hơi nhỏ trên nắp -->
+                                    <ellipse cx="108" cy="206" rx="4" ry="1.8" fill="#786b35"/>
+
+                                    <!-- Hai chốt cắm điện trên nắp bình -->
+                                    <rect x="133" y="194" width="10" height="12" rx="2" fill="#dc2626"/>
+                                    <circle cx="138" cy="194" r="5" fill="#ef4444"/>
+                                    <rect x="167" y="194" width="10" height="12" rx="2" fill="#1e293b"/>
+                                    <circle cx="172" cy="194" r="5" fill="#334155"/>
+                                </g>
+
+                                <!-- ==================== (3) NHIỆT KẾ ĐIỆN TỬ (CẮM VÀO BÌNH Ở BƯỚC 3) ==================== -->
+                                <g id="thermometerGroup" class="transition-all duration-500 cursor-pointer" onclick="toggleThermometerInsert()">
+                                    <title>Nhiệt kế điện tử ③ (Bấm để cắm / rút nhiệt kế)</title>
+                                    <!-- Que đo kim loại cắm sâu vào nước -->
+                                    <line x1="192" y1="205" x2="192" y2="315" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+                                    <circle cx="192" cy="315" r="2.2" fill="#475569"/>
+                                    <!-- Gioăng cao su trên nắp -->
+                                    <ellipse cx="192" cy="205" rx="5.5" ry="2.5" fill="#1e293b"/>
+
+                                    <!-- Đầu hiển thị nhiệt kế điện tử nghiêng nhẹ giống ảnh -->
+                                    <g transform="translate(192, 202) rotate(11)">
+                                        <rect x="-14" y="-88" width="28" height="86" rx="12" fill="#1e293b" stroke="#0f172a" stroke-width="1.5"/>
+                                        <rect x="-11" y="-84" width="22" height="78" rx="9" fill="#334155"/>
+                                        <!-- Màn hình LCD nhiệt kế -->
+                                        <rect x="-8.5" y="-66" width="17" height="44" rx="3" fill="#c5d4bd"/>
+                                        <!-- Giá trị nhiệt độ xoay dọc đọc dễ dàng -->
+                                        <text id="svgTempDisplay" x="0" y="-44" text-anchor="middle" dominant-baseline="middle"
+                                            transform="rotate(-90, 0, -44)" class="font-mono-lcd font-bold" font-size="11.5" fill="#142112">25.0°C</text>
+                                        <!-- Nút ON/OFF nhỏ trên nhiệt kế -->
+                                        <circle cx="0" cy="-12" r="3.5" fill="#94a3b8"/>
+                                    </g>
+                                </g>
+                            </g>
+                        </g>
+
+                        <!-- ==================== THIẾT BỊ (1) BIẾN THẾ NGUỒN (Ở GIỮA) ==================== -->
+                        <g id="powerSupplyGroup" filter="url(#softShadow)">
+                            <!-- Tay xách phía trên -->
+                            <path d="M385,268 L385,254 C385,248 391,245 398,245 L492,245 C499,245 505,248 505,254 L505,268"
+                                fill="none" stroke="#334155" stroke-width="7" stroke-linecap="round"/>
+                            <path d="M398,245 L492,245" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+
+                            <!-- Chân đế cao su -->
+                            <rect x="335" y="438" width="24" height="10" rx="3" fill="#1e293b"/>
+                            <rect x="531" y="438" width="24" height="10" rx="3" fill="#1e293b"/>
+
+                            <!-- Vỏ hộp Biến thế nguồn -->
+                            <rect x="315" y="268" width="260" height="172" rx="10" fill="url(#caseWhite)" stroke="#94a3b8" stroke-width="1.8"/>
+                            <!-- Mặt trước -->
+                            <rect x="323" y="276" width="244" height="156" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+
+                            <!-- Nhãn hiệu & Thông số in trên mặt máy -->
+                            <g transform="translate(336, 290)">
+                                <polygon points="10,0 20,16 0,16" fill="none" stroke="#1e3a8a" stroke-width="1.8"/>
+                                <circle cx="10" cy="10" r="2.5" fill="#dc2626"/>
+                                <text x="26" y="10" font-size="8" font-weight="bold" fill="#1e3a8a">THIẾT BỊ GIÁO DỤC VL12</text>
+                                <text x="26" y="19" font-size="7" fill="#64748b">NGUỒN ĐIỆN MỘT CHIỀU - XOAY CHIỀU</text>
+                            </g>
+                            <text x="556" y="302" text-anchor="end" font-size="9.5" font-weight="800" fill="#b91c1c">AC-DC POWER SUPPLY</text>
+                            <line x1="334" y1="314" x2="556" y2="314" stroke="#cbd5e1" stroke-width="1"/>
+
+                            <!-- Cọc đấu dây DC & AC -->
+                            <text x="338" y="346" font-size="9" font-weight="bold" fill="#334155">DC</text>
+                            <text x="357" y="334" text-anchor="middle" font-size="10" font-weight="bold" fill="#dc2626">+</text>
+                            <text x="387" y="334" text-anchor="middle" font-size="10" font-weight="bold" fill="#2563eb">-</text>
+
+                            <!-- Cọc Đỏ (+) DC -->
+                            <circle cx="357" cy="348" r="10" fill="#dc2626" stroke="#991b1b" stroke-width="1.5"/>
+                            <circle cx="357" cy="348" r="4" fill="#450a0a"/>
+                            <!-- Cọc Xanh (-) DC -->
+                            <circle cx="387" cy="348" r="10" fill="#2563eb" stroke="#1e40af" stroke-width="1.5"/>
+                            <circle cx="387" cy="348" r="4" fill="#172554"/>
+
+                            <!-- Cọc AC bên dưới -->
+                            <text x="338" y="388" font-size="9" font-weight="bold" fill="#334155">AC</text>
+                            <circle cx="357" cy="385" r="9" fill="#1e293b"/>
+                            <circle cx="357" cy="385" r="3.5" fill="#0f172a"/>
+                            <circle cx="387" cy="385" r="9" fill="#1e293b"/>
+                            <circle cx="387" cy="385" r="3.5" fill="#0f172a"/>
+
+                            <!-- Công tắc ON / OFF tương tác -->
+                            <g class="cursor-pointer" onclick="toggleHeating()">
+                                <text x="424" y="346" text-anchor="end" font-size="8.5" font-weight="bold" fill="#334155">ON</text>
+                                <rect x="430" y="333" width="22" height="22" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+                                <circle id="psuOnLed" cx="441" cy="344" r="7.5" fill="#991b1b" stroke="#7f1d1d" stroke-width="1.2"/>
+
+                                <text x="424" y="384" text-anchor="end" font-size="8.5" font-weight="bold" fill="#334155">OFF</text>
+                                <rect x="430" y="371" width="22" height="22" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+                                <circle id="psuOffLed" cx="441" cy="382" r="7.5" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.2"/>
+                            </g>
+
+                            <!-- Núm xoay chỉnh điện áp / công suất -->
+                            <g id="voltageKnobGroup" class="cursor-pointer" onclick="cycleVoltage()" transform="translate(508, 368)">
+                                <title>Bấm để thay đổi mức điện áp / công suất đun</title>
+                                <text x="-34" y="16" font-size="8" font-weight="bold" fill="#475569">6V</text>
+                                <text x="-28" y="-18" font-size="8" font-weight="bold" fill="#475569">9V</text>
+                                <text x="0" y="-32" text-anchor="middle" font-size="8" font-weight="bold" fill="#dc2626">12V</text>
+                                <text x="28" y="-18" font-size="8" font-weight="bold" fill="#475569">15V</text>
+
+                                <circle cx="0" cy="0" r="24" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+                                <circle cx="0" cy="0" r="18" fill="#334155" stroke="#475569" stroke-width="1"/>
+                                <g id="knobPointer" transform="rotate(0)">
+                                    <line x1="0" y1="0" x2="0" y2="-18" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>
+                                </g>
+                                <text x="0" y="36" text-anchor="middle" font-size="8" font-weight="bold" fill="#334155">U (VOLT)</text>
+                            </g>
+                        </g>
+
+                        <!-- ==================== THIẾT BỊ (2) OÁT KẾ (WATT-KẾ) (BÊN PHẢI GIỮA) ==================== -->
+                        <g id="wattmeterGroup" filter="url(#softShadow)">
+                            <!-- Chân đế -->
+                            <rect x="625" y="438" width="18" height="9" rx="2.5" fill="#1e293b"/>
+                            <rect x="747" y="438" width="18" height="9" rx="2.5" fill="#1e293b"/>
+
+                            <!-- Thân Oát kế -->
+                            <rect x="610" y="292" width="170" height="148" rx="9" fill="url(#caseWhite)" stroke="#94a3b8" stroke-width="1.8"/>
+                            <rect x="617" y="299" width="156" height="134" rx="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+
+                            <!-- Tiêu đề Watt-Kế -->
+                            <text x="695" y="320" text-anchor="middle" font-size="13" font-weight="800" fill="#1e293b">Watt-Kế</text>
+
+                            <!-- Màn hình LCD của Oát kế -->
+                            <rect x="630" y="328" width="130" height="50" rx="5" fill="#64748b"/>
+                            <rect x="634" y="332" width="122" height="42" rx="3" fill="#c2d1ba"/>
+                            <text x="642" y="349" class="font-mono-lcd font-bold" font-size="13.5" fill="#142112">P:</text>
+                            <text id="svgWattPower" x="748" y="349" text-anchor="end" class="font-mono-lcd font-bold" font-size="13.5" fill="#142112">0.0 W</text>
+
+                            <text x="642" y="367" class="font-mono-lcd font-bold" font-size="13.5" fill="#142112">t:</text>
+                            <text id="svgWattTime" x="748" y="367" text-anchor="end" class="font-mono-lcd font-bold" font-size="13.5" fill="#142112">0 s</text>
+
+                            <!-- Nhãn cổng vào / ra -->
+                            <text x="655" y="393" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#475569">NGUỒN VÀO</text>
+                            <text x="735" y="393" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#475569">TẢI RA</text>
+
+                            <!-- 4 Chốt cắm trên Oát kế -->
+                            <circle cx="642" cy="408" r="8" fill="#dc2626" stroke="#991b1b" stroke-width="1.2"/>
+                            <circle cx="642" cy="408" r="3" fill="#450a0a"/>
+                            <circle cx="668" cy="408" r="8" fill="#2563eb" stroke="#1e40af" stroke-width="1.2"/>
+                            <circle cx="668" cy="408" r="3" fill="#172554"/>
+                            <circle cx="722" cy="408" r="8" fill="#dc2626" stroke="#991b1b" stroke-width="1.2"/>
+                            <circle cx="722" cy="408" r="3" fill="#450a0a"/>
+                            <circle cx="748" cy="408" r="8" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+                            <circle cx="748" cy="408" r="3" fill="#020617"/>
+                        </g>
+
+                        <!-- ==================== DÂY DẪN ĐIỆN UỐN CONG (ĐƯỢC NỐI Ở BƯỚC 3) ==================== -->
+                        <g fill="none" stroke-linecap="round">
+                            <!-- Nhóm 1: Dây nối Nguồn (1) -> Oát kế (2) -->
+                            <g id="wiresSourceToWatt" class="wire-transition" opacity="0">
+                                <path d="M357,348 C357,485 642,485 642,408" stroke="#991b1b" stroke-width="5.5" opacity="0.35"/>
+                                <path d="M357,348 C357,482 642,482 642,408" stroke="#ef4444" stroke-width="4"/>
+                                <path d="M387,348 C387,470 668,470 668,408" stroke="#1e3a8a" stroke-width="5.5" opacity="0.35"/>
+                                <path d="M387,348 C387,467 668,467 668,408" stroke="#3b82f6" stroke-width="4"/>
+                            </g>
+
+                            <!-- Nhóm 2: Dây nối Oát kế (2) -> Bình nhiệt lượng kế (4) -->
+                            <g id="wiresWattToCalorimeter" class="wire-transition" opacity="0">
+                                <path d="M722,408 C722,505 245,505 180,245 C165,185 138,172 138,194" stroke="#ef4444" stroke-width="3.8"/>
+                                <path d="M748,408 C748,515 260,515 192,248 C178,182 172,170 172,194" stroke="#1e293b" stroke-width="3.8"/>
+                            </g>
+                        </g>
+
+                        <!-- ==================== NHÃN CHÚ THÍCH ĐÁNH SỐ (1) - (5) ==================== -->
+                        <g transform="translate(445, 198)">
+                            <line x1="0" y1="22" x2="0" y2="47" stroke="#ffffff" stroke-width="2"/>
+                            <circle cx="0" cy="47" r="3.5" fill="#ffffff"/>
+                            <rect x="-74" y="-12" width="148" height="34" rx="8" fill="#ffffff" fill-opacity="0.95" stroke="#cbd5e1" stroke-width="1.2" filter="url(#softShadow)"/>
+                            <circle cx="-54" cy="5" r="10" fill="none" stroke="#334155" stroke-width="1.3"/>
+                            <text x="-54" y="9" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">1</text>
+                            <text x="10" y="9" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">Biến thế nguồn</text>
+                        </g>
+
+                        <g transform="translate(695, 226)">
+                            <line x1="0" y1="22" x2="0" y2="66" stroke="#ffffff" stroke-width="2"/>
+                            <circle cx="0" cy="66" r="3.5" fill="#ffffff"/>
+                            <rect x="-54" y="-12" width="108" height="34" rx="8" fill="#ffffff" fill-opacity="0.95" stroke="#cbd5e1" stroke-width="1.2" filter="url(#softShadow)"/>
+                            <circle cx="-34" cy="5" r="10" fill="none" stroke="#334155" stroke-width="1.3"/>
+                            <text x="-34" y="9" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">2</text>
+                            <text x="12" y="9" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">Oát kế</text>
+                        </g>
+
+                        <g transform="translate(278, 96)">
+                            <line x1="-22" y1="22" x2="-68" y2="56" stroke="#ffffff" stroke-width="2"/>
+                            <circle cx="-68" cy="56" r="3.5" fill="#ffffff"/>
+                            <rect x="-72" y="-12" width="154" height="34" rx="8" fill="#ffffff" fill-opacity="0.95" stroke="#cbd5e1" stroke-width="1.2" filter="url(#softShadow)"/>
+                            <circle cx="-52" cy="5" r="10" fill="none" stroke="#334155" stroke-width="1.3"/>
+                            <text x="-52" y="9" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">3</text>
+                            <text x="14" y="9" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">Nhiệt kế điện tử</text>
+                        </g>
+
+                        <g transform="translate(65, 165)">
+                            <line x1="25" y1="22" x2="48" y2="54" stroke="#ffffff" stroke-width="2"/>
+                            <circle cx="48" cy="54" r="3.5" fill="#ffffff"/>
+                            <rect x="-55" y="-12" width="166" height="34" rx="8" fill="#ffffff" fill-opacity="0.95" stroke="#cbd5e1" stroke-width="1.2" filter="url(#softShadow)"/>
+                            <circle cx="-35" cy="5" r="10" fill="none" stroke="#334155" stroke-width="1.3"/>
+                            <text x="-35" y="9" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">4</text>
+                            <text x="28" y="9" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">Bình nhiệt lượng kế</text>
+                        </g>
+
+                        <g transform="translate(55, 310)">
+                            <line x1="15" y1="22" x2="28" y2="75" stroke="#ffffff" stroke-width="2"/>
+                            <circle cx="28" cy="75" r="3.5" fill="#ffffff"/>
+                            <rect x="-45" y="-12" width="128" height="34" rx="8" fill="#ffffff" fill-opacity="0.95" stroke="#cbd5e1" stroke-width="1.2" filter="url(#softShadow)"/>
+                            <circle cx="-25" cy="5" r="10" fill="none" stroke="#334155" stroke-width="1.3"/>
+                            <text x="-25" y="9" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e293b">5</text>
+                            <text x="26" y="9" text-anchor="middle" font-size="12.5" font-weight="600" fill="#1e293b">Cân điện tử</text>
+                        </g>
+                    </svg>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 3. BẢNG ĐIỀU KHIỂN THÍ NGHIỆM THEO TỪNG BƯỚC (BÊN PHẢI) ==================== -->
+        <aside class="w-full lg:w-[325px] xl:w-[345px] bg-white/95 backdrop-blur-md border-t lg:border-t-0 lg:border-l border-slate-300 p-4 flex flex-col justify-between gap-3 shadow-lg z-20 overflow-y-auto">
+
+            <!-- ========== PANEL BƯỚC 1: CÂN BÌNH NHIỆT LƯỢNG KẾ RỖNG ========== -->
+            <div id="stepPanel1" class="step-panel space-y-3">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                    <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-0.5">Bước 1 / 4</div>
+                    <h3 class="font-bold text-slate-900 text-base">Cân bình nhiệt lượng kế rỗng</h3>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Đặt bình nhiệt lượng kế khô, sạch (chưa có nước) lên đĩa cân điện tử ⑤ để xác định khối lượng vỏ bình <b>m<sub>bình</sub></b>.
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-600">Đặt bình lên cân ⑤:</span>
+                        <button id="btnToggleEmptyVessel" onclick="toggleEmptyVesselOnScale()"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition">
+                            ✓ Đang đặt trên cân
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between border-t border-slate-200 pt-2">
+                        <span class="text-xs text-slate-600">Số chỉ cân điện tử:</span>
+                        <span id="step1ScaleReadout" class="font-mono-lcd font-bold text-base text-slate-900">120.00 g</span>
+                    </div>
+
+                    <button id="btnRecordEmptyMass" onclick="confirmEmptyMass()"
+                        class="btn-push w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2">
+                        <span>📌</span>
+                        <span>Ghi nhận m<sub>bình</sub> = <span id="step1BtnMass">120.00</span> g</span>
+                    </button>
+
+                    <div id="step1ResultCard" class="hidden bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-xs text-emerald-900">
+                        ✔ Đã ghi nhận khối lượng bình rỗng: <b class="font-mono-lcd">m<sub>bình</sub> = <span id="recordedEmptyMassVal">120.00</span> g</b>.
+                    </div>
+                </div>
+
+                <button onclick="goToStep(2)"
+                    class="btn-push w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-2">
+                    <span>Tiếp theo: Bước 2 (Cân nước)</span>
+                    <span>→</span>
+                </button>
+            </div>
+
+            <!-- ========== PANEL BƯỚC 2: CÂN NƯỚC + BÌNH => TÍNH KHỐI LƯỢNG NƯỚC ========== -->
+            <div id="stepPanel2" class="step-panel hidden space-y-3">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                    <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-0.5">Bước 2 / 4</div>
+                    <h3 class="font-bold text-slate-900 text-base">Cân nước + Bình ⇒ Tính m<sub>nước</sub></h3>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Đổ một lượng nước sạch vào bình nhiệt lượng kế trên đĩa cân, sau đó trừ đi khối lượng bình rỗng để tìm <b>m<sub>nước</sub></b>.
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                            <span>Lượng nước dự định đổ vào:</span>
+                            <span id="pourTargetLabel" class="font-mono-lcd text-blue-700 font-bold">150.00 g</span>
+                        </div>
+                        <input id="pourWaterSlider" type="range" min="100" max="250" step="10" value="150"
+                            oninput="updatePourTarget(this.value)" class="w-full accent-blue-600">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>100 g</span>
+                            <span>150 g</span>
+                            <span>200 g</span>
+                            <span>250 g</span>
+                        </div>
+                    </div>
+
+                    <button id="btnPourWater" onclick="pourWaterIntoCalorimeter()"
+                        class="btn-push w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2">
+                        <span>💧</span>
+                        <span id="btnPourWaterText">Đổ nước vào bình nhiệt lượng kế</span>
+                    </button>
+
+                    <!-- Bảng tính tự động m_nước = m_tổng - m_bình -->
+                    <div class="bg-white border border-slate-200 rounded-lg p-2.5 space-y-1.5 text-xs">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Khối lượng bình rỗng (m<sub>bình</sub>):</span>
+                            <span class="font-mono-lcd font-semibold text-slate-800"><span id="calcEmptyMass">120.00</span> g</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Tổng khối lượng (m<sub>tổng</sub>):</span>
+                            <span class="font-mono-lcd font-bold text-slate-900"><span id="calcTotalMass">120.00</span> g</span>
+                        </div>
+                        <div class="border-t border-slate-200 pt-1.5 flex justify-between items-center text-blue-800 font-bold">
+                            <span>m<sub>nước</sub> = m<sub>tổng</sub> − m<sub>bình</sub>:</span>
+                            <span class="font-mono-lcd text-sm bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                                <span id="calcWaterMass">0.00</span> g
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="goToStep(1)"
+                        class="btn-push py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs">
+                        ← Bước 1
+                    </button>
+                    <button onclick="goToStep(3)"
+                        class="btn-push py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">
+                        Bước 3: Lắp mạch →
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== PANEL BƯỚC 3: LẮP MẠCH ĐIỆN & CẢM BIẾN ========== -->
+            <div id="stepPanel3" class="step-panel hidden space-y-3">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                    <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-0.5">Bước 3 / 4</div>
+                    <h3 class="font-bold text-slate-900 text-base">Lắp mạch điện &amp; Bố trí thiết bị</h3>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Kết nối dây dẫn từ Biến thế nguồn ① qua Oát kế ② tới bình nhiệt lượng kế ④ và cắm Nhiệt kế điện tử ③.
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                    <!-- Mục 1: Nối Nguồn -> Oát kế -->
+                    <button id="btnWire1" onclick="toggleCircuitPart('sourceToWatt')"
+                        class="w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between transition bg-white hover:bg-slate-50 border-slate-300">
+                        <div>
+                            <div class="font-bold text-slate-800">1. Nối Biến thế nguồn ① → Oát kế ②</div>
+                            <div class="text-[11px] text-slate-500">Cặp dây đỏ (+) và xanh (-) vào cổng NGUỒN</div>
+                        </div>
+                        <span id="badgeWire1" class="px-2 py-0.5 rounded font-bold bg-slate-200 text-slate-600">Chưa nối</span>
+                    </button>
+
+                    <!-- Mục 2: Nối Oát kế -> Bình nhiệt lượng kế -->
+                    <button id="btnWire2" onclick="toggleCircuitPart('wattToCalorimeter')"
+                        class="w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between transition bg-white hover:bg-slate-50 border-slate-300">
+                        <div>
+                            <div class="font-bold text-slate-800">2. Nối Oát kế ② → Bình nhiệt lượng kế ④</div>
+                            <div class="text-[11px] text-slate-500">Cấp điện cho dây điện trở đun trong bình</div>
+                        </div>
+                        <span id="badgeWire2" class="px-2 py-0.5 rounded font-bold bg-slate-200 text-slate-600">Chưa nối</span>
+                    </button>
+
+                    <!-- Mục 3: Cắm Nhiệt kế điện tử -->
+                    <button id="btnWire3" onclick="toggleCircuitPart('thermometer')"
+                        class="w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between transition bg-white hover:bg-slate-50 border-slate-300">
+                        <div>
+                            <div class="font-bold text-slate-800">3. Cắm Nhiệt kế điện tử ③ vào nắp bình</div>
+                            <div class="text-[11px] text-slate-500">Đầu dò ngập trong nước, không chạm dây đun</div>
+                        </div>
+                        <span id="badgeWire3" class="px-2 py-0.5 rounded font-bold bg-slate-200 text-slate-600">Chưa cắm</span>
+                    </button>
+
+                    <!-- Nút lắp nhanh toàn bộ mạch -->
+                    <button id="btnAssembleAll" onclick="assembleCompleteCircuit()"
+                        class="btn-push w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 mt-1">
+                        <span>🔌</span>
+                        <span>Lắp hoàn chỉnh toàn bộ mạch điện</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="goToStep(2)"
+                        class="btn-push py-2.5 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-xs">
+                        ← Bước 2
+                    </button>
+                    <button onclick="goToStep(4)"
+                        class="btn-push py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
+                        Bước 4: Chạy TN →
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========== PANEL BƯỚC 4: CHẠY THÍ NGHIỆM & ĐO ĐẠC ========== -->
+            <div id="stepPanel4" class="step-panel hidden space-y-2.5">
+                <div class="space-y-2">
+                    <!-- Nút 1: Bắt đầu đun / Tạm dừng đun -->
+                    <button id="btnStartHeat" onclick="toggleHeating()"
+                        class="btn-push w-full py-3 px-4 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-base shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2.5">
+                        <span id="btnStartIcon">▶</span>
+                        <span id="btnStartLabel">Bắt đầu đun</span>
+                    </button>
+
+                    <!-- Hàng 2 nút: Khuấy đều & Ghi số liệu -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btnStir" onclick="triggerStir()"
+                            class="btn-push w-full py-2.5 px-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+                            <span class="text-blue-600 text-base">⇄</span>
+                            <span>Khuấy đều</span>
+                        </button>
+
+                        <button id="btnRecord" onclick="recordDataPoint()"
+                            class="btn-push w-full py-2.5 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-300 text-blue-900 font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+                            <span class="text-blue-600 text-base">✎</span>
+                            <span>Ghi số liệu</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bảng thông số thời gian thực -->
+                <div class="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3 space-y-2 shadow-inner text-sm">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                        <div>
+                            <div class="text-[11px] text-slate-500 font-medium">Khối lượng nước (m<sub>nước</sub>):</div>
+                            <div class="font-bold text-slate-900 text-base font-mono-lcd">
+                                m = <span id="panelMass">150.00</span> g
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[11px] text-slate-500">Đã hóa hơi (Δm):</div>
+                            <div class="font-semibold text-rose-600 font-mono-lcd text-xs">
+                                <span id="panelDeltaMass">0.00</span> g
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/80">
+                        <span>Trên cân ⑤ (<span id="scaleModeText">Tổng m<sub>bình</sub>+m</span>):</span>
+                        <span class="font-mono-lcd font-bold text-slate-800"><span id="panelScaleRaw">270.00</span> g</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-0.5">
+                        <div>
+                            <span class="text-[11px] text-slate-500 block">Công suất đun:</span>
+                            <span class="font-bold text-slate-900 text-sm font-mono-lcd">P = <span id="panelPower">18.5</span> W</span>
+                        </div>
+
+                        <div>
+                            <span class="text-[11px] text-slate-500 block">Thời gian đun:</span>
+                            <span class="font-bold text-slate-900 text-sm font-mono-lcd">τ = <span id="panelTime">0</span> s</span>
+                        </div>
+
+                        <div class="col-span-2 flex items-center justify-between border-t border-slate-200 pt-1.5">
+                            <div>
+                                <span class="text-[11px] text-slate-500 block">Nhiệt độ nước:</span>
+                                <span class="font-bold text-slate-900 text-base font-mono-lcd">t = <span id="panelTemp">25.0</span> °C</span>
+                            </div>
+                            <span id="boilingBadge" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200">
+                                🔥 Đang sôi 100°C
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Khối công thức & Kết quả tính Nhiệt hóa hơi riêng L -->
+                    <div class="pt-1.5 border-t border-slate-200 bg-white rounded-xl p-2.5 border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-600">Nhiệt hóa hơi riêng:</span>
+                            <span class="font-bold text-blue-700 font-mono-lcd text-xs">L = P·Δτ / Δm</span>
+                        </div>
+                        <div id="resultLBox" class="mt-1 text-xs text-slate-600 leading-relaxed">
+                            Ghi ít nhất <b>2 mốc</b> khi nước sôi 100°C để tự động tính <b>L</b>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- ==================== 4. BẢNG SỐ LIỆU & ĐỒ THỊ THỜI GIAN THỰC PHÍA DƯỚI ==================== -->
+    <section id="bottomDock" class="bg-white border-t border-slate-300 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] z-20 transition-all">
+        <!-- Thanh tiêu đề dock dưới -->
+        <div class="px-4 py-2 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                <h2 class="font-bold text-slate-800 text-sm sm:text-base">
+                    Bảng số liệu &amp; Đồ thị thực nghiệm (t - τ và m - τ)
+                </h2>
+                <span id="recordCountBadge" class="text-xs bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded-full">0 điểm đo</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="exportCSV()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 transition">
+                    ⬇ Xuất CSV
+                </button>
+                <button onclick="clearRecords()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 border border-slate-300 hover:border-rose-300 text-rose-600 transition">
+                    🗑 Xóa bảng
+                </button>
+                <button onclick="toggleBottomDock()" id="btnToggleDock" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
+                    Thu gọn ▼
+                </button>
+            </div>
+        </div>
+
+        <!-- Nội dung dock dưới -->
+        <div id="bottomDockContent" class="p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 max-h-[340px] overflow-y-auto">
+            <!-- BÊN TRÁI: BẢNG SỐ LIỆU -->
+            <div class="lg:col-span-6 flex flex-col border border-slate-200 rounded-xl overflow-hidden bg-white">
+                <div class="overflow-x-auto max-h-[240px]">
+                    <table class="w-full text-xs sm:text-sm text-center border-collapse">
+                        <thead class="bg-slate-100 text-slate-700 font-semibold sticky top-0 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2 px-2">Lần đo</th>
+                                <th class="py-2 px-2">Thời gian τ (s)</th>
+                                <th class="py-2 px-2">m<sub>nước</sub> (g)</th>
+                                <th class="py-2 px-2">m<sub>cân</sub> (g)</th>
+                                <th class="py-2 px-2">Công suất P (W)</th>
+                                <th class="py-2 px-2">Nhiệt độ t (°C)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataTableBody" class="divide-y divide-slate-100 font-mono-lcd">
+                            <tr class="text-slate-400 italic font-sans">
+                                <td colspan="6" class="py-6">Chưa có số liệu. Hoàn thành Bước 1-3 và nhấn <b>"✎ Ghi số liệu"</b> ở Bước 4.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BÊN PHẢI: ĐỒ THỊ THỜI GIAN THỰC -->
+            <div class="lg:col-span-6 flex flex-col border border-slate-200 rounded-xl p-3 bg-slate-50/60">
+                <div class="flex items-center justify-between mb-2 gap-2">
+                    <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-xs font-semibold">
+                        <button id="tabChartTemp" onclick="switchChartTab('temp')"
+                            class="px-3 py-1 rounded-md bg-white text-blue-700 shadow-xs transition">
+                            Đồ thị t - τ (°C)
+                        </button>
+                        <button id="tabChartMass" onclick="switchChartTab('mass')"
+                            class="px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">
+                            Đồ thị m - τ (g)
+                        </button>
+                    </div>
+                    <span id="chartLegendText" class="text-[11px] text-slate-500">Nhiệt độ nước theo thời gian</span>
+                </div>
+
+                <div class="relative flex-1 min-h-[175px] w-full bg-white rounded-lg border border-slate-200 p-1">
+                    <canvas id="realtimeChartCanvas" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MODAL CÀI ĐẶT THÍ NGHIỆM ==================== -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-slate-800">⚙ Cài đặt thông số thí nghiệm</h3>
+                <button onclick="toggleModal('settingsModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+
+            <div class="space-y-3 text-sm">
+                <!-- Tốc độ mô phỏng -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tốc độ mô phỏng thời gian:</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="setSpeed(1)" class="speed-opt py-1.5 rounded-lg border font-semibold" data-speed="1">1x</button>
+                        <button onclick="setSpeed(2)" class="speed-opt py-1.5 rounded-lg border font-semibold" data-speed="2">2x</button>
+                        <button onclick="setSpeed(5)" class="speed-opt py-1.5 rounded-lg border font-semibold" data-speed="5">5x</button>
+                        <button onclick="setSpeed(10)" class="speed-opt py-1.5 rounded-lg border font-semibold" data-speed="10">10x</button>
+                    </div>
+                </div>
+
+                <!-- Công suất nguồn -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">
+                        Công suất bộ nguồn (P): <span id="settingPowerVal" class="text-blue-600 font-mono-lcd">18.5 W</span>
+                    </label>
+                    <input id="settingPowerRange" type="range" min="15" max="30" step="0.5" value="18.5"
+                        oninput="updatePowerFromSetting(this.value)" class="w-full accent-blue-600">
+                    <div class="flex justify-between text-[11px] text-slate-400">
+                        <span>15.0 W (6V)</span>
+                        <span>18.5 W (9V)</span>
+                        <span>24.0 W (12V)</span>
+                        <span>30.0 W (15V)</span>
+                    </div>
+                </div>
+
+                <!-- Khối lượng nước ban đầu -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">
+                        Khối lượng nước ban đầu (m₀): <span id="settingMassVal" class="text-blue-600 font-mono-lcd">250.00 g</span>
+                    </label>
+                    <input id="settingMassRange" type="range" min="100" max="350" step="10" value="250"
+                        oninput="updateInitialMass(this.value)" class="w-full accent-blue-600">
+                    <p class="text-[11px] text-slate-500 mt-0.5">* Thay đổi m₀ sẽ đặt lại thí nghiệm từ đầu.</p>
+                </div>
+
+                <!-- Nhiệt độ nước ban đầu -->
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">
+                        Nhiệt độ phòng ban đầu (t₀): <span id="settingTempVal" class="text-blue-600 font-mono-lcd">25.0 °C</span>
+                    </label>
+                    <input id="settingTempRange" type="range" min="20" max="95" step="5" value="25"
+                        oninput="updateInitialTemp(this.value)" class="w-full accent-blue-600">
+                    <p class="text-[11px] text-slate-500 mt-0.5">* Mẹo: Chọn 85°C - 95°C nếu muốn quan sát nhanh giai đoạn sôi hóa hơi.</p>
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+                <button onclick="toggleModal('settingsModal')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">
+                    Xong
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL HƯỚNG DẪN THÍ NGHIỆM SGK VẬT LÍ 12 ==================== -->
+    <div id="helpModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[88vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-blue-800">📘 Hướng dẫn Thí nghiệm Thực hành Vật lí 12</h3>
+                <button onclick="toggleModal('helpModal')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+
+            <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3">
+                    <h4 class="font-bold text-blue-900 mb-1">1. Mục đích thí nghiệm (SGK Vật lí 12 - Kết nối tri thức / Chân trời sáng tạo / Cánh diều)</h4>
+                    <p>Xác định nhiệt hóa hơi riêng <b>L</b> của nước ở nhiệt độ sôi (100 °C) bằng phương pháp đo công suất điện và độ giảm khối lượng nước hóa hơi.</p>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-slate-900 mb-1">2. Cơ sở lí thuyết</h4>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><b>Giai đoạn 1 (Gia nhiệt từ t₀ lên 100 °C):</b> Nhiệt lượng cung cấp làm nước nóng lên: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono-lcd">Q = P·Δτ = m·c·Δt</code>.</li>
+                        <li><b>Giai đoạn 2 (Nước sôi ổn định ở 100 °C):</b> Nhiệt độ không đổi, toàn bộ nhiệt lượng dùng để hóa hơi lượng nước khối lượng <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono-lcd">Δm = m₁ - m₂</code>:
+                            <div class="my-1.5 p-2 bg-slate-100 rounded-lg font-mono-lcd font-bold text-center text-blue-800">
+                                L = Q / Δm = (P · Δτ) / (m₁ - m₂)   (J/kg)
+                            </div>
+                        </li>
+                        <li>Giá trị lí thuyết của nhiệt hóa hơi riêng của nước ở 100 °C: <b>L ≈ 2,26 × 10⁶ J/kg</b>.</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-slate-900 mb-1">3. Các bước tiến hành trên mô phỏng</h4>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>Nhấn <b>"▶ Bắt đầu đun"</b> để bật biến thế nguồn. Có thể chọn tốc độ <b>5x</b> hoặc <b>10x</b> ở góc trên bên phải để quan sát nhanh.</li>
+                        <li>Theo dõi nhiệt kế điện tử (3) tăng dần lên <b>100.0 °C</b>. Thỉnh thoảng nhấn <b>"⇄ Khuấy đều"</b> để nhiệt độ nước đồng đều.</li>
+                        <li>Khi nước bắt đầu sôi ổn định ở <b>100.0 °C</b>, nhấn <b>"✎ Ghi số liệu"</b> để lưu mốc thời gian <b>τ₁</b> và khối lượng <b>m₁</b>.</li>
+                        <li>Tiếp tục đun sôi thêm một khoảng thời gian (ví dụ 60s - 180s) để nước hóa hơi bớt, rồi nhấn <b>"✎ Ghi số liệu"</b> lần 2 để lưu <b>τ₂, m₂</b>.</li>
+                        <li>Hệ thống sẽ tự động tính giá trị <b>L</b> thực nghiệm và vẽ đồ thị <b>t - τ</b>, <b>m - τ</b> ở bảng phía dưới.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+                <button onclick="toggleModal('helpModal')" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">
+                    Đã hiểu, bắt đầu thí nghiệm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SCRIPT MÔ PHỎNG VẬT LÍ & ĐỒ HỌA ==================== -->
+    <script>
+        // --- HẰNG SỐ VẬT LÍ CHUẨN ---
+        const SPECIFIC_HEAT_WATER = 4180; // J/(kg.K) - Nhiệt dung riêng của nước
+        const LATENT_HEAT_THEORY = 2.26e6; // J/kg - Nhiệt hóa hơi riêng lý thuyết ở 100°C
+        const BOILING_TEMP = 100.0; // °C
+
+        // --- TRẠNG THÁI THÍ NGHIỆM (4 BƯỚC TUẦN TỰ) ---
+        const state = {
+            currentStep: 1,           // 1: Cân bình, 2: Cân nước + Bình, 3: Lắp mạch, 4: Chạy
+            emptyVesselMass: 120.00,  // Khối lượng bình nhiệt lượng kế rỗng (g)
+            vesselOnScale: true,      // Bình có đang đặt trên cân không
+            emptyMassRecorded: false, // Đã bấm ghi nhận m_bình ở Bước 1 chưa
+            waterAdded: false,        // Đã đổ nước vào bình ở Bước 2 chưa
+            targetWaterMass: 150.00,  // Lượng nước chọn đổ ở Bước 2 (g)
+            scaleTared: false,        // Trạng thái nút TARE trên cân điện tử
+
+            // Trạng thái lắp mạch ở Bước 3
+            circuit: {
+                sourceToWatt: false,
+                wattToCalorimeter: false,
+                thermometer: false
+            },
+
+            isRunning: false,
+            simSpeed: 5,              // Tốc độ mô phỏng mặc định 5x
+            initialMass: 150.00,      // Khối lượng nước ban đầu m_nước (g)
+            currentMass: 150.00,      // Khối lượng nước hiện tại (g)
+            boilingStartMass: null,   // Khối lượng nước tại thời điểm bắt đầu sôi 100°C
+            initialTemp: 25.0,        // °C
+            currentTemp: 25.0,        // °C
+            power: 18.5,              // Watt (W)
+            elapsedTime: 0.0,         // Giây (s)
+            actualL: LATENT_HEAT_THEORY * (1 + (Math.random() * 0.024 - 0.012)),
+            stirTimer: 0,
+            records: [],
+            chartHistory: [{ tau: 0, temp: 25.0, mass: 150.00 }],
+            activeChartTab: 'temp',
+            promptedBoiling: false,
+            dockExpanded: true
+        };
+
+        // --- HỆ THỐNG HẠT BỌT KHÍ & HƠI NƯỚC TRÊN CANVAS ---
+        const bubbles = [];
+        const steamParticles = [];
+
+        function initParticles() {
+            bubbles.length = 0;
+            steamParticles.length = 0;
+            for (let i = 0; i < 45; i++) {
+                bubbles.push({
+                    x: 35 + Math.random() * 90,
+                    y: 145 + Math.random() * 70,
+                    r: 1 + Math.random() * 2.5,
+                    vy: 0.4 + Math.random() * 1.1,
+                    alpha: Math.random()
+                });
+            }
+            for (let i = 0; i < 32; i++) {
+                steamParticles.push({
+                    x: 45 + Math.random() * 70,
+                    y: 70 + Math.random() * 55,
+                    r: 6 + Math.random() * 12,
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: -0.5 - Math.random() * 0.8,
+                    alpha: Math.random() * 0.5
+                });
+            }
+        }
+
+        // --- CẬP NHẬT VẬT LÍ THEO BƯỚC THỜI GIAN dt (giây thực) ---
+        function updatePhysics(dtReal) {
+            if (!state.isRunning || state.currentStep !== 4) return;
+
+            const dtSim = dtReal * state.simSpeed;
+            state.elapsedTime += dtSim;
+
+            // Năng lượng điện cung cấp trong khoảng dtSim (Joule)
+            const dQ = state.power * dtSim;
+
+            if (state.currentTemp < BOILING_TEMP) {
+                // GIAI ĐOẠN 1: Gia nhiệt từ t0 lên 100°C (Q = m * c * Δt)
+                const massKg = state.currentMass / 1000;
+                const dT = dQ / (massKg * SPECIFIC_HEAT_WATER);
+                state.currentTemp += dT;
+
+                // Bay hơi bề mặt không đáng kể trước khi sôi
+                state.currentMass = Math.max(10, state.currentMass - 0.00015 * dtSim);
+
+                if (state.currentTemp >= BOILING_TEMP) {
+                    state.currentTemp = BOILING_TEMP;
+                    state.boilingStartMass = state.currentMass;
+                    if (!state.promptedBoiling) {
+                        state.promptedBoiling = true;
+                        showBoilingPrompt();
+                    }
+                }
+            } else {
+                // GIAI ĐOẠN 2: Nước sôi ổn định ở 100°C, toàn bộ nhiệt lượng hóa hơi nước (Δm = Q / L)
+                state.currentTemp = BOILING_TEMP;
+                if (state.boilingStartMass === null) {
+                    state.boilingStartMass = state.currentMass;
+                }
+                const dmKg = dQ / state.actualL;
+                const dmGram = dmKg * 1000;
+                state.currentMass = Math.max(5.0, state.currentMass - dmGram);
+
+                if (state.currentMass <= 15.0) {
+                    state.isRunning = false;
+                    updateControlButtons();
+                    setStatus("Cảnh báo: Nước trong bình đã cạn gần hết! Đã tự động ngắt nguồn.", "amber");
+                }
+            }
+
+            // Lưu mẫu lịch sử đồ thị mỗi 2 giây mô phỏng
+            const lastSample = state.chartHistory[state.chartHistory.length - 1];
+            if (state.elapsedTime - lastSample.tau >= 2) {
+                state.chartHistory.push({
+                    tau: Number(state.elapsedTime.toFixed(1)),
+                    temp: Number(state.currentTemp.toFixed(2)),
+                    mass: Number(state.currentMass.toFixed(3))
+                });
+            }
+        }
+
+        // --- TÍNH SỐ CHỈ HIỂN THỊ TRÊN CÂN ĐIỆN TỬ ---
+        function getScaleDisplayedGrams() {
+            if (!state.vesselOnScale) return 0.0;
+            const waterM = state.waterAdded ? state.currentMass : 0.0;
+            const totalM = state.emptyVesselMass + waterM;
+            if (state.scaleTared) {
+                return waterM;
+            }
+            return totalM;
+        }
+
+        // --- ĐIỀU HƯỚNG & ĐỒNG BỘ 4 BƯỚC THÍ NGHIỆM ---
+        function goToStep(stepNum) {
+            // Nếu đang ở Bước 4 chạy dở mà quay lại bước trước thì tạm dừng đun an toàn
+            if (state.isRunning && stepNum !== 4) {
+                state.isRunning = false;
+                updateControlButtons();
+            }
+
+            // Nếu người dùng nhảy thẳng sang Bước 3 hoặc 4 mà chưa đổ nước, tự động chuẩn bị nước để mô phỏng mượt
+            if (stepNum >= 3 && !state.waterAdded) {
+                state.vesselOnScale = true;
+                state.emptyMassRecorded = true;
+                state.waterAdded = true;
+                state.initialMass = state.targetWaterMass;
+                state.currentMass = state.targetWaterMass;
+                state.chartHistory = [{ tau: 0, temp: state.initialTemp, mass: state.initialMass }];
+            }
+
+            // Nếu người dùng nhảy thẳng sang Bước 4 mà chưa lắp mạch xong, tự động hoàn tất lắp mạch
+            if (stepNum === 4 && !isCircuitComplete()) {
+                state.circuit.sourceToWatt = true;
+                state.circuit.wattToCalorimeter = true;
+                state.circuit.thermometer = true;
+            }
+
+            state.currentStep = stepNum;
+            updateStepUI();
+            updateUI();
+            renderRealtimeChart();
+        }
+
+        function isCircuitComplete() {
+            return state.circuit.sourceToWatt && state.circuit.wattToCalorimeter && state.circuit.thermometer;
+        }
+
+        function updateStepUI() {
+            const s = state.currentStep;
+
+            // 1. Cập nhật 4 tab trên thanh Stepper
+            for (let i = 1; i <= 4; i++) {
+                const tab = document.getElementById(`stepTab${i}`);
+                const badge = document.getElementById(`stepBadge${i}`);
+                const panel = document.getElementById(`stepPanel${i}`);
+
+                const isDone = (i === 1 && state.emptyMassRecorded) ||
+                               (i === 2 && state.waterAdded) ||
+                               (i === 3 && isCircuitComplete()) ||
+                               (i === 4 && state.records.length >= 2);
+
+                if (i === s) {
+                    tab.className = "step-tab flex items-center gap-2.5 px-3 py-2 rounded-xl border-2 border-blue-600 bg-blue-50/90 text-blue-950 text-left shadow-xs transition cursor-pointer";
+                    badge.className = "w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 bg-blue-600 text-white";
+                    badge.textContent = i;
+                } else if (isDone) {
+                    tab.className = "step-tab flex items-center gap-2.5 px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50/70 text-emerald-900 text-left hover:bg-emerald-50 transition cursor-pointer";
+                    badge.className = "w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 bg-emerald-600 text-white";
+                    badge.textContent = "✓";
+                } else {
+                    tab.className = "step-tab flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-left hover:bg-slate-50 transition cursor-pointer";
+                    badge.className = "w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 bg-slate-200 text-slate-700";
+                    badge.textContent = i;
+                }
+
+                if (i === s) {
+                    panel.classList.remove('hidden');
+                } else {
+                    panel.classList.add('hidden');
+                }
+            }
+
+            // 2. Cập nhật chi tiết từng panel bước
+            // Bước 1
+            const scaleValStep1 = getScaleDisplayedGrams().toFixed(2);
+            document.getElementById('step1ScaleReadout').textContent = `${scaleValStep1} g`;
+            document.getElementById('step1BtnMass').textContent = state.emptyVesselMass.toFixed(2);
+            const btnToggleVessel = document.getElementById('btnToggleEmptyVessel');
+            if (state.vesselOnScale) {
+                btnToggleVessel.textContent = "✓ Đang đặt trên cân";
+                btnToggleVessel.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 transition";
+            } else {
+                btnToggleVessel.textContent = "+ Đặt bình lên cân";
+                btnToggleVessel.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 transition";
+            }
+            if (state.emptyMassRecorded) {
+                document.getElementById('step1ResultCard').classList.remove('hidden');
+                document.getElementById('recordedEmptyMassVal').textContent = state.emptyVesselMass.toFixed(2);
+            } else {
+                document.getElementById('step1ResultCard').classList.add('hidden');
+            }
+
+            // Bước 2
+            document.getElementById('calcEmptyMass').textContent = state.emptyVesselMass.toFixed(2);
+            const currentWater = state.waterAdded ? state.currentMass : 0;
+            const totalMass = state.emptyVesselMass + currentWater;
+            document.getElementById('calcTotalMass').textContent = totalMass.toFixed(2);
+            document.getElementById('calcWaterMass').textContent = currentWater.toFixed(2);
+            document.getElementById('btnPourWaterText').textContent = state.waterAdded
+                ? `Đổ lại ${state.targetWaterMass.toFixed(0)} g nước vào bình`
+                : `Đổ ${state.targetWaterMass.toFixed(0)} g nước vào bình`;
+
+            // Bước 3
+            updateWireBadge('badgeWire1', 'btnWire1', state.circuit.sourceToWatt, "Đã nối", "Chưa nối");
+            updateWireBadge('badgeWire2', 'btnWire2', state.circuit.wattToCalorimeter, "Đã nối", "Chưa nối");
+            updateWireBadge('badgeWire3', 'btnWire3', state.circuit.thermometer, "Đã cắm", "Chưa cắm");
+
+            // Thông báo hướng dẫn theo bước
+            if (s === 1) {
+                setStatus("<b>Bước 1:</b> Đặt bình nhiệt lượng kế rỗng lên cân điện tử ⑤ và bấm <b>Ghi nhận m<sub>bình</sub></b>.", "blue");
+            } else if (s === 2) {
+                setStatus("<b>Bước 2:</b> Chọn lượng nước và bấm <b>Đổ nước vào bình</b> để cân tổng khối lượng và tính <b>m<sub>nước</sub></b>.", "blue");
+            } else if (s === 3) {
+                setStatus("<b>Bước 3:</b> Nối dây mạch điện ① → ② → ④ và cắm Nhiệt kế điện tử ③ trước khi đun.", "blue");
+            } else if (s === 4 && !state.isRunning) {
+                setStatus("<b>Bước 4:</b> Mạch đã sẵn sàng! Nhấn <b>▶ Bắt đầu đun</b> để cấp điện và theo dõi quá trình hóa hơi.", "emerald");
+            }
+        }
+
+        function updateWireBadge(badgeId, btnId, active, textOn, textOff) {
+            const badge = document.getElementById(badgeId);
+            const btn = document.getElementById(btnId);
+            if (active) {
+                badge.textContent = `✓ ${textOn}`;
+                badge.className = "px-2 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800";
+                btn.className = "w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between transition bg-emerald-50/60 border-emerald-300";
+            } else {
+                badge.textContent = textOff;
+                badge.className = "px-2 py-0.5 rounded font-bold bg-slate-200 text-slate-600";
+                btn.className = "w-full p-2.5 rounded-lg border text-left text-xs flex items-center justify-between transition bg-white hover:bg-slate-50 border-slate-300";
+            }
+        }
+
+        // --- THAO TÁC BƯỚC 1: CÂN BÌNH RỖNG ---
+        function toggleEmptyVesselOnScale() {
+            state.vesselOnScale = !state.vesselOnScale;
+            updateStepUI();
+            updateUI();
+        }
+
+        function confirmEmptyMass() {
+            if (!state.vesselOnScale) {
+                state.vesselOnScale = true;
+            }
+            state.emptyMassRecorded = true;
+            updateStepUI();
+            updateUI();
+            setStatus(`Đã ghi nhận khối lượng bình rỗng m<sub>bình</sub> = <b>${state.emptyVesselMass.toFixed(2)} g</b>. Mời chuyển sang <b>Bước 2</b>.`, "emerald");
+        }
+
+        // --- THAO TÁC BƯỚC 2: ĐỔ NƯỚC & TÍNH KHỐI LƯỢNG NƯỚC ---
+        function updatePourTarget(val) {
+            state.targetWaterMass = parseFloat(val);
+            document.getElementById('pourTargetLabel').textContent = `${state.targetWaterMass.toFixed(2)} g`;
+            document.getElementById('btnPourWaterText').textContent = `Đổ ${state.targetWaterMass.toFixed(0)} g nước vào bình`;
+        }
+
+        function pourWaterIntoCalorimeter() {
+            state.vesselOnScale = true;
+            state.emptyMassRecorded = true;
+            state.waterAdded = true;
+            state.initialMass = state.targetWaterMass;
+            state.currentMass = state.targetWaterMass;
+            state.boilingStartMass = null;
+            state.elapsedTime = 0;
+            state.currentTemp = state.initialTemp;
+            state.records = [];
+            state.chartHistory = [{ tau: 0, temp: state.initialTemp, mass: state.initialMass }];
+
+            // Hiệu ứng ca đong nghiêng rót nước & mở nắp bình trong 1.3 giây
+            const beaker = document.getElementById('beakerPourGroup');
+            const lid = document.getElementById('calorimeterLid');
+            beaker.classList.remove('hidden');
+            lid.setAttribute('transform', 'translate(-22, -26) rotate(-22, 155, 210)');
+
+            setTimeout(() => {
+                beaker.classList.add('hidden');
+                lid.removeAttribute('transform');
+            }, 1300);
+
+            renderDataTable();
+            updateStepUI();
+            updateUI();
+            renderRealtimeChart();
+
+            const total = state.emptyVesselMass + state.initialMass;
+            setStatus(`Đã đổ nước! Cân chỉ <b>${total.toFixed(2)} g</b> ⇒ Khối lượng nước <b>m<sub>nước</sub> = ${state.initialMass.toFixed(2)} g</b>.`, "emerald");
+        }
+
+        // --- THAO TÁC BƯỚC 3: LẮP MẠCH ĐIỆN ---
+        function toggleCircuitPart(part) {
+            state.circuit[part] = !state.circuit[part];
+            updateStepUI();
+            updateUI();
+            if (isCircuitComplete()) {
+                setStatus("Mạch điện và nhiệt kế đã lắp hoàn chỉnh! Bấm <b>Bước 4: Chạy TN →</b> để bắt đầu đun.", "emerald");
+            }
+        }
+
+        function assembleCompleteCircuit() {
+            state.circuit.sourceToWatt = true;
+            state.circuit.wattToCalorimeter = true;
+            state.circuit.thermometer = true;
+            updateStepUI();
+            updateUI();
+            setStatus("Đã lắp hoàn chỉnh toàn bộ mạch điện! Sẵn sàng chuyển sang <b>Bước 4</b>.", "emerald");
+        }
+
+        function toggleThermometerInsert() {
+            if (state.currentStep === 3) {
+                toggleCircuitPart('thermometer');
+            }
+        }
+
+        function toggleScaleTare() {
+            state.scaleTared = !state.scaleTared;
+            updateUI();
+            setStatus(state.scaleTared
+                ? "Đã bấm <b>TARE</b> (trừ bì vỏ bình): Cân điện tử hiển thị trực tiếp khối lượng nước."
+                : "Đã tắt TARE: Cân điện tử hiển thị tổng khối lượng (Bình + Nước).", "blue");
+        }
+
+        function handleScaleOnClick() {
+            setStatus("Cân điện tử ⑤ đang bật và hoạt động ổn định (độ chia nhỏ nhất 0,01 g).", "blue");
+        }
+
+        // --- CẬP NHẬT GIAO DIỆN SỐ & SVG ---
+        function updateUI() {
+            const scaleGrams = getScaleDisplayedGrams();
+            const waterMassStr = (state.waterAdded ? state.currentMass : 0).toFixed(2);
+            const tempStr = state.currentTemp.toFixed(1);
+            const timeInt = Math.floor(state.elapsedTime);
+            const powerStr = (state.isRunning || state.currentStep === 4) ? state.power.toFixed(1) : "0.0";
+
+            // 1. Màn hình LCD thiết bị trong SVG
+            document.getElementById('svgScaleDisplay').textContent = scaleGrams.toFixed(2);
+            document.getElementById('svgScaleTareIndicator').setAttribute('opacity', state.scaleTared ? '1' : '0');
+            document.getElementById('svgTempDisplay').textContent = state.circuit.thermometer ? `${tempStr}°C` : `---`;
+            document.getElementById('svgWattPower').textContent = `${powerStr} W`;
+            document.getElementById('svgWattTime').textContent = `${timeInt} s`;
+
+            // 2. Hiển thị / Ẩn bình trên cân, nước trong bình, dây dẫn và nhiệt kế theo 4 bước
+            const vesselEl = document.getElementById('calorimeterVessel');
+            vesselEl.style.opacity = state.vesselOnScale ? "1" : "0.18";
+
+            const waterGroup = document.getElementById('waterGroup');
+            waterGroup.setAttribute('opacity', state.waterAdded ? '1' : '0');
+
+            document.getElementById('wiresSourceToWatt').setAttribute('opacity', state.circuit.sourceToWatt ? '1' : '0');
+            document.getElementById('wiresWattToCalorimeter').setAttribute('opacity', state.circuit.wattToCalorimeter ? '1' : '0');
+
+            const thermoGroup = document.getElementById('thermometerGroup');
+            if (state.circuit.thermometer) {
+                thermoGroup.setAttribute('transform', 'translate(0, 0)');
+                thermoGroup.style.opacity = '1';
+            } else {
+                // Khi chưa cắm ở Bước 1-2-3, nhiệt kế đặt chờ nhô lên phía trên nắp bình
+                thermoGroup.setAttribute('transform', 'translate(38, -72) rotate(18, 192, 202)');
+                thermoGroup.style.opacity = '0.55';
+            }
+
+            // 3. Bảng thông số bên phải (Bước 4)
+            document.getElementById('panelMass').textContent = waterMassStr;
+            document.getElementById('panelScaleRaw').textContent = scaleGrams.toFixed(2);
+            document.getElementById('scaleModeText').innerHTML = state.scaleTared ? "Đã trừ bì TARE" : "Tổng m<sub>bình</sub>+m";
+
+            const evaporated = state.boilingStartMass !== null
+                ? Math.max(0, state.boilingStartMass - state.currentMass)
+                : Math.max(0, state.initialMass - state.currentMass);
+            document.getElementById('panelDeltaMass').textContent = evaporated.toFixed(2);
+            document.getElementById('panelPower').textContent = state.power.toFixed(1);
+            document.getElementById('panelTime').textContent = timeInt;
+            document.getElementById('panelTemp').textContent = tempStr;
+
+            // Badge trạng thái sôi
+            const boilingBadge = document.getElementById('boilingBadge');
+            if (state.currentTemp >= 99.9 && state.isRunning) {
+                boilingBadge.classList.remove('hidden');
+                vesselEl.classList.add('boiling-shake');
+            } else {
+                boilingBadge.classList.add('hidden');
+                vesselEl.classList.remove('boiling-shake');
+            }
+
+            // 4. Hiệu ứng đèn LED nguồn & Dây đun nóng đỏ
+            const psuOnLed = document.getElementById('psuOnLed');
+            const psuOffLed = document.getElementById('psuOffLed');
+            const coil = document.getElementById('heatingCoil');
+
+            if (state.isRunning) {
+                psuOnLed.setAttribute('fill', '#ef4444');
+                psuOnLed.setAttribute('filter', 'url(#heaterGlow)');
+                psuOffLed.setAttribute('fill', '#1e3a8a');
+
+                coil.setAttribute('stroke', '#f97316');
+                coil.setAttribute('filter', 'url(#heaterGlow)');
+            } else {
+                psuOnLed.setAttribute('fill', '#7f1d1d');
+                psuOnLed.removeAttribute('filter');
+                psuOffLed.setAttribute('fill', '#3b82f6');
+
+                coil.setAttribute('stroke', '#64748b');
+                coil.removeAttribute('filter');
+            }
+
+            // 5. Mực nước trong bình giảm trực quan theo khối lượng
+            const ratio = Math.max(0.25, Math.min(1, state.currentMass / 260));
+            const maxWaterH = 92;
+            const newH = maxWaterH * ratio;
+            const bottomY = 350;
+            const newY = bottomY - newH;
+
+            document.getElementById('waterRect').setAttribute('y', newY.toFixed(1));
+            document.getElementById('waterRect').setAttribute('height', newH.toFixed(1));
+            document.getElementById('waterSurface').setAttribute('cy', newY.toFixed(1));
+            document.getElementById('stirWave').setAttribute('cy', newY.toFixed(1));
+
+            // 6. Hiệu ứng que khuấy khi đang khuấy
+            const stirrer = document.getElementById('stirrerRod');
+            const stirWave = document.getElementById('stirWave');
+            if (state.stirTimer > 0) {
+                const offsetX = Math.sin(Date.now() * 0.025) * 7;
+                stirrer.setAttribute('transform', `translate(${offsetX.toFixed(1)}, 0)`);
+                stirWave.setAttribute('opacity', '0.85');
+            } else {
+                stirrer.setAttribute('transform', 'translate(0, 0)');
+                stirWave.setAttribute('opacity', '0');
+            }
+        }
+
+        // --- VẼ BỌT KHÍ VÀ HƠI NƯỚC BỐC LÊN TRÊN CANVAS ---
+        function renderSteamAndBubbles() {
+            const canvas = document.getElementById('steamCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const heatFactor = (state.currentTemp - 25) / 75; // 0 -> 1
+            const isBoiling = state.currentTemp >= 99.5;
+
+            // Vẽ bọt khí trong nước khi nhiệt độ > 45°C
+            if (state.currentTemp > 45 && (state.isRunning || isBoiling)) {
+                const activeCount = Math.floor(bubbles.length * Math.min(1, heatFactor * 1.1));
+                for (let i = 0; i < activeCount; i++) {
+                    const b = bubbles[i];
+                    b.y -= b.vy * (isBoiling ? 1.9 : 0.7);
+                    b.x += Math.sin(b.y * 0.12) * 0.35;
+
+                    if (b.y < 135) {
+                        b.y = 212;
+                        b.x = 40 + Math.random() * 80;
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, isBoiling ? b.r * 1.25 : b.r * 0.8, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${isBoiling ? 0.72 : 0.45})`;
+                    ctx.fill();
+                }
+            }
+
+            // Vẽ làn hơi nước bốc lên từ mặt nước và lỗ thoát hơi trên nắp khi nhiệt độ > 65°C
+            if (state.currentTemp > 65) {
+                const steamIntensity = Math.min(1, (state.currentTemp - 65) / 35);
+                const count = Math.floor(steamParticles.length * steamIntensity);
+
+                for (let i = 0; i < count; i++) {
+                    const p = steamParticles[i];
+                    p.y += p.vy * (isBoiling ? 1.4 : 0.6);
+                    p.x += p.vx + Math.sin(p.y * 0.06) * 0.25;
+                    p.r += 0.06;
+
+                    if (p.y < 8) {
+                        p.y = 75 + Math.random() * 15;
+                        p.x = 32 + Math.random() * 85;
+                        p.r = 5 + Math.random() * 7;
+                    }
+
+                    const grad = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r);
+                    const alpha = (isBoiling ? 0.36 : 0.16) * (p.y / 85);
+                    grad.addColorStop(0, `rgba(255, 255, 255, ${Math.max(0, alpha)})`);
+                    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // --- VẼ ĐỒ THỊ THỜI GIAN THỰC (t - τ VÀ m - τ) ---
+        function renderRealtimeChart() {
+            const canvas = document.getElementById('realtimeChartCanvas');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+
+            if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+                canvas.width = Math.floor(rect.width * dpr);
+                canvas.height = Math.floor(rect.height * dpr);
+            }
+
+            const ctx = canvas.getContext('2d');
+            ctx.save();
+            ctx.scale(dpr, dpr);
+
+            const W = rect.width;
+            const H = rect.height;
+            ctx.clearRect(0, 0, W, H);
+
+            const padL = 46, padR = 16, padT = 16, padB = 26;
+            const plotW = Math.max(40, W - padL - padR);
+            const plotH = Math.max(40, H - padT - padB);
+
+            const maxTau = Math.max(120, Math.ceil(state.elapsedTime / 30) * 30);
+            const isTempTab = state.activeChartTab === 'temp';
+
+            const minY = isTempTab ? 0 : Math.floor((state.initialMass - 15) / 5) * 5;
+            const maxY = isTempTab ? 110 : Math.ceil((state.initialMass + 2) / 5) * 5;
+
+            // Lưới ngang & nhãn trục Y
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#64748b';
+            ctx.font = '10px JetBrains Mono, monospace';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+
+            const ySteps = 5;
+            for (let i = 0; i <= ySteps; i++) {
+                const val = minY + (maxY - minY) * (i / ySteps);
+                const py = padT + plotH - (i / ySteps) * plotH;
+                ctx.beginPath();
+                ctx.moveTo(padL, py);
+                ctx.lineTo(padL + plotW, py);
+                ctx.stroke();
+
+                ctx.fillText(isTempTab ? `${Math.round(val)}°` : `${val.toFixed(1)}`, padL - 6, py);
+            }
+
+            // Lưới dọc & nhãn trục X (thời gian τ)
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            const xSteps = 6;
+            for (let i = 0; i <= xSteps; i++) {
+                const tauVal = (maxTau / xSteps) * i;
+                const px = padL + (i / xSteps) * plotW;
+                ctx.beginPath();
+                ctx.moveTo(px, padT);
+                ctx.lineTo(px, padT + plotH);
+                ctx.stroke();
+
+                ctx.fillText(`${Math.round(tauVal)}s`, px, padT + plotH + 5);
+            }
+
+            // Trục tọa độ chính
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(padL, padT);
+            ctx.lineTo(padL, padT + plotH);
+            ctx.lineTo(padL + plotW, padT + plotH);
+            ctx.stroke();
+
+            // Đường mốc 100°C nếu đang ở tab nhiệt độ
+            if (isTempTab) {
+                const y100 = padT + plotH - ((100 - minY) / (maxY - minY)) * plotH;
+                ctx.save();
+                ctx.setLineDash([4, 4]);
+                ctx.strokeStyle = '#f43f5e';
+                ctx.beginPath();
+                ctx.moveTo(padL, y100);
+                ctx.lineTo(padL + plotW, y100);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Vẽ đường dữ liệu liên tục
+            if (state.chartHistory.length > 0) {
+                ctx.strokeStyle = isTempTab ? '#2563eb' : '#059669';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+
+                state.chartHistory.forEach((pt, idx) => {
+                    const px = padL + (pt.tau / maxTau) * plotW;
+                    const yVal = isTempTab ? pt.temp : pt.mass;
+                    const py = padT + plotH - ((yVal - minY) / (maxY - minY)) * plotH;
+                    if (idx === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                });
+                ctx.stroke();
+            }
+
+            // Vẽ các điểm mốc đã bấm "Ghi số liệu"
+            state.records.forEach((rec) => {
+                const px = padL + (rec.tau / maxTau) * plotW;
+                const yVal = isTempTab ? rec.temp : rec.mass;
+                const py = padT + plotH - ((yVal - minY) / (maxY - minY)) * plotH;
+
+                ctx.fillStyle = '#f59e0b';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            ctx.restore();
+        }
+
+        // --- CÁC HÀM ĐIỀU KHIỂN TƯƠNG TÁC ---
+        function toggleHeating() {
+            if (state.currentStep !== 4) {
+                goToStep(4);
+            }
+
+            state.isRunning = !state.isRunning;
+            updateControlButtons();
+
+            if (state.isRunning) {
+                if (state.currentTemp < BOILING_TEMP) {
+                    setStatus(`Đang đun nóng nước (P = ${state.power.toFixed(1)} W)... Chờ nhiệt độ tăng lên 100.0 °C.`, "emerald");
+                } else {
+                    setStatus(`Nước đang sôi ở 100.0 °C và hóa hơi! Hãy ghi nhận các mốc khối lượng m₁, m₂.`, "rose");
+                }
+            } else {
+                setStatus("Đã tạm dừng cấp điện cho bình nhiệt lượng kế.", "amber");
+            }
+        }
+
+        function updateControlButtons() {
+            const btn = document.getElementById('btnStartHeat');
+            const icon = document.getElementById('btnStartIcon');
+            const label = document.getElementById('btnStartLabel');
+
+            if (state.isRunning) {
+                btn.className = "btn-push w-full py-3 px-4 rounded-xl bg-gradient-to-b from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-base shadow-md shadow-amber-600/20 flex items-center justify-center gap-2.5";
+                icon.textContent = "⏸";
+                label.textContent = "Tạm dừng đun";
+            } else {
+                btn.className = "btn-push w-full py-3 px-4 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-base shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2.5";
+                icon.textContent = "▶";
+                label.textContent = "Bắt đầu đun";
+            }
+        }
+
+        function triggerStir() {
+            state.stirTimer = 1.8; // Khuấy trong 1.8 giây
+            setStatus("Đang khuấy đều nước trong bình nhiệt lượng kế để nhiệt độ phân bố đồng nhất.", "blue");
+        }
+
+        function showBoilingPrompt() {
+            const promptBtn = document.getElementById('quickRecordPrompt');
+            promptBtn.classList.remove('hidden');
+            promptBtn.classList.add('inline-flex');
+            setStatus("Nước đã đạt 100.0 °C (bắt đầu sôi)! Hãy nhấn 'Ghi số liệu' để lưu mốc m₁.", "rose");
+        }
+
+        function recordDataPoint() {
+            const promptBtn = document.getElementById('quickRecordPrompt');
+            promptBtn.classList.add('hidden');
+            promptBtn.classList.remove('inline-flex');
+
+            const rec = {
+                index: state.records.length + 1,
+                tau: Math.round(state.elapsedTime),
+                mass: Number(state.currentMass.toFixed(2)),
+                scaleMass: Number(getScaleDisplayedGrams().toFixed(2)),
+                power: Number(state.power.toFixed(1)),
+                temp: Number(state.currentTemp.toFixed(1))
+            };
+
+            const last = state.records[state.records.length - 1];
+            if (last && last.tau === rec.tau && last.mass === rec.mass) {
+                setStatus("Số liệu tại thời điểm này vừa được ghi rồi!", "amber");
+                return;
+            }
+
+            state.records.push(rec);
+            renderDataTable();
+            calculateLatentHeat();
+            updateStepUI();
+            setStatus(`Đã ghi số liệu lần ${rec.index}: τ = ${rec.tau}s, m_nước = ${rec.mass.toFixed(2)}g, t = ${rec.temp.toFixed(1)}°C.`, "blue");
+        }
+
+        function renderDataTable() {
+            const tbody = document.getElementById('dataTableBody');
+            document.getElementById('recordCountBadge').textContent = `${state.records.length} điểm đo`;
+
+            if (state.records.length === 0) {
+                tbody.innerHTML = `<tr class="text-slate-400 italic font-sans">
+                    <td colspan="6" class="py-6">Chưa có số liệu. Hoàn thành Bước 1-3 và nhấn <b>"✎ Ghi số liệu"</b> ở Bước 4.</td>
+                </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = state.records.map((r) => `
+                <tr class="hover:bg-blue-50/60 transition ${r.temp >= 99.9 ? 'bg-rose-50/40' : ''}">
+                    <td class="py-2 px-2 font-bold text-slate-700">${r.index}</td>
+                    <td class="py-2 px-2 text-slate-800">${r.tau}</td>
+                    <td class="py-2 px-2 font-semibold text-emerald-700">${r.mass.toFixed(2)}</td>
+                    <td class="py-2 px-2 text-slate-600">${r.scaleMass.toFixed(2)}</td>
+                    <td class="py-2 px-2 text-slate-700">${r.power.toFixed(1)}</td>
+                    <td class="py-2 px-2 font-semibold ${r.temp >= 99.9 ? 'text-rose-600' : 'text-blue-600'}">${r.temp.toFixed(1)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // --- TỰ ĐỘNG TÍNH NHIỆT HÓA HƠI RIÊNG L TỪ CÁC MỐC SÔI ---
+        function calculateLatentHeat() {
+            const box = document.getElementById('resultLBox');
+            const boilingRecords = state.records.filter(r => r.temp >= 99.8);
+
+            if (boilingRecords.length < 2) {
+                box.innerHTML = `Đã ghi <b>${boilingRecords.length}/2</b> mốc lúc nước sôi 100°C. Hãy tiếp tục đun sôi và ghi thêm mốc tiếp theo để tính <b>L</b>.`;
+                return;
+            }
+
+            const first = boilingRecords[0];
+            const last = boilingRecords[boilingRecords.length - 1];
+            const dTau = last.tau - first.tau;
+            const dmGram = first.mass - last.mass;
+
+            if (dTau <= 0 || dmGram <= 0.02) {
+                box.innerHTML = `Khoảng thời gian đun sôi <b>Δτ</b> còn quá ngắn để nước hóa hơi đáng kể. Hãy đun thêm vài chục giây rồi ghi lại.`;
+                return;
+            }
+
+            // Tính công suất trung bình giữa các mốc sôi
+            const avgPower = boilingRecords.reduce((acc, item) => acc + item.power, 0) / boilingRecords.length;
+            const dmKg = dmGram / 1000;
+            const measuredL = (avgPower * dTau) / dmKg; // J/kg
+            const measuredL_10_6 = (measuredL / 1e6).toFixed(2);
+            const errorPercent = Math.abs((measuredL - LATENT_HEAT_THEORY) / LATENT_HEAT_THEORY * 100).toFixed(1);
+
+            box.innerHTML = `
+                <div class="space-y-1">
+                    <div class="text-slate-700">
+                        Δτ = <b>${dTau} s</b>; Δm = <b>${dmGram.toFixed(2)} g</b>
+                    </div>
+                    <div class="text-emerald-700 font-bold text-sm font-mono-lcd">
+                        L<sub>đo</sub> ≈ ${measuredL_10_6} × 10⁶ J/kg
+                    </div>
+                    <div class="text-[11px] text-slate-500">
+                        Lý thuyết: 2,26 × 10⁶ J/kg (Sai số: <b>${errorPercent}%</b>)
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- ĐIỀU CHỈNH TỐC ĐỘ, ĐIỆN ÁP/CÔNG SUẤT, ĐẶT LẠI ---
+        function cycleSpeed() {
+            const speeds = [1, 2, 5, 10];
+            const nextIdx = (speeds.indexOf(state.simSpeed) + 1) % speeds.length;
+            setSpeed(speeds[nextIdx]);
+        }
+
+        function setSpeed(val) {
+            state.simSpeed = val;
+            document.getElementById('speedBadge').textContent = `${val}x`;
+            document.querySelectorAll('.speed-opt').forEach(btn => {
+                if (Number(btn.dataset.speed) === val) {
+                    btn.className = "speed-opt py-1.5 rounded-lg border border-blue-600 bg-blue-50 text-blue-700 font-bold";
+                } else {
+                    btn.className = "speed-opt py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold hover:bg-slate-50";
+                }
+            });
+        }
+
+        function cycleVoltage() {
+            const presets = [
+                { p: 15.0, angle: -42 },
+                { p: 18.5, angle: 0 },
+                { p: 24.0, angle: 42 },
+                { p: 30.0, angle: 82 }
+            ];
+            let idx = presets.findIndex(item => Math.abs(item.p - state.power) < 0.6);
+            idx = (idx + 1) % presets.length;
+            setPower(presets[idx].p, presets[idx].angle);
+        }
+
+        function updatePowerFromSetting(val) {
+            const p = parseFloat(val);
+            const angle = ((p - 18.5) / 11.5) * 80;
+            setPower(p, angle);
+        }
+
+        function setPower(p, angle) {
+            state.power = p;
+            document.getElementById('settingPowerVal').textContent = `${p.toFixed(1)} W`;
+            document.getElementById('settingPowerRange').value = p;
+            document.getElementById('knobPointer').setAttribute('transform', `rotate(${angle})`);
+            updateUI();
+        }
+
+        function updateInitialMass(val) {
+            state.targetWaterMass = parseFloat(val);
+            state.initialMass = state.targetWaterMass;
+            document.getElementById('settingMassVal').textContent = `${state.initialMass.toFixed(2)} g`;
+            document.getElementById('pourWaterSlider').value = state.initialMass;
+            document.getElementById('pourTargetLabel').textContent = `${state.initialMass.toFixed(2)} g`;
+            resetExperiment();
+        }
+
+        function updateInitialTemp(val) {
+            state.initialTemp = parseFloat(val);
+            document.getElementById('settingTempVal').textContent = `${state.initialTemp.toFixed(1)} °C`;
+            resetExperiment();
+        }
+
+        function resetExperiment() {
+            state.isRunning = false;
+            state.currentStep = 1;
+            state.vesselOnScale = true;
+            state.emptyMassRecorded = false;
+            state.waterAdded = false;
+            state.scaleTared = false;
+            state.circuit = {
+                sourceToWatt: false,
+                wattToCalorimeter: false,
+                thermometer: false
+            };
+
+            state.initialMass = state.targetWaterMass;
+            state.currentMass = state.initialMass;
+            state.boilingStartMass = null;
+            state.currentTemp = state.initialTemp;
+            state.elapsedTime = 0;
+            state.actualL = LATENT_HEAT_THEORY * (1 + (Math.random() * 0.024 - 0.012));
+            state.stirTimer = 0;
+            state.records = [];
+            state.chartHistory = [{ tau: 0, temp: state.initialTemp, mass: state.initialMass }];
+            state.promptedBoiling = false;
+
+            const promptBtn = document.getElementById('quickRecordPrompt');
+            promptBtn.classList.add('hidden');
+            promptBtn.classList.remove('inline-flex');
+
+            document.getElementById('resultLBox').innerHTML = `Ghi ít nhất <b>2 mốc</b> khi nước sôi 100°C để tự động tính <b>L</b>.`;
+
+            updateControlButtons();
+            renderDataTable();
+            updateStepUI();
+            updateUI();
+            renderRealtimeChart();
+            setStatus("<b>Bước 1:</b> Đặt bình nhiệt lượng kế rỗng lên cân điện tử ⑤ và bấm <b>Ghi nhận m<sub>bình</sub></b>.", "blue");
+        }
+
+        function clearRecords() {
+            state.records = [];
+            renderDataTable();
+            updateStepUI();
+            document.getElementById('resultLBox').innerHTML = `Ghi ít nhất <b>2 mốc</b> khi nước sôi 100°C để tự động tính <b>L</b>.`;
+        }
+
+        function exportCSV() {
+            if (state.records.length === 0) {
+                setStatus("Chưa có số liệu để xuất tệp CSV!", "amber");
+                return;
+            }
+            let csv = "\uFEFFLan do,Thoi gian tau (s),Khoi luong nuoc m (g),Khoi luong tren can (g),Cong suat P (W),Nhiet do t (C)\n";
+            state.records.forEach(r => {
+                csv += `${r.index},${r.tau},${r.mass.toFixed(2)},${r.scaleMass.toFixed(2)},${r.power.toFixed(1)},${r.temp.toFixed(1)}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'thi-nghiem-nhiet-hoa-hoi-rieng-nuoc.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function switchChartTab(tab) {
+            state.activeChartTab = tab;
+            const tabTemp = document.getElementById('tabChartTemp');
+            const tabMass = document.getElementById('tabChartMass');
+            const legend = document.getElementById('chartLegendText');
+
+            if (tab === 'temp') {
+                tabTemp.className = "px-3 py-1 rounded-md bg-white text-blue-700 shadow-xs transition";
+                tabMass.className = "px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition";
+                legend.textContent = "Nhiệt độ t (°C) tăng lên 100°C rồi nằm ngang";
+            } else {
+                tabMass.className = "px-3 py-1 rounded-md bg-white text-emerald-700 shadow-xs transition";
+                tabTemp.className = "px-3 py-1 rounded-md text-slate-600 hover:text-slate-900 transition";
+                legend.textContent = "Khối lượng m (g) giảm tuyến tính khi nước sôi hóa hơi";
+            }
+            renderRealtimeChart();
+        }
+
+        function toggleBottomDock() {
+            state.dockExpanded = !state.dockExpanded;
+            const content = document.getElementById('bottomDockContent');
+            const btn = document.getElementById('btnToggleDock');
+            if (state.dockExpanded) {
+                content.classList.remove('hidden');
+                btn.textContent = "Thu gọn ▼";
+                setTimeout(renderRealtimeChart, 50);
+            } else {
+                content.classList.add('hidden');
+                btn.textContent = "Mở rộng ▲";
+            }
+        }
+
+        function toggleModal(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+            } else {
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            }
+        }
+
+        function setStatus(htmlText, color) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            const colorMap = {
+                slate: 'bg-slate-400',
+                emerald: 'bg-emerald-500 animate-pulse',
+                rose: 'bg-rose-500 animate-ping',
+                amber: 'bg-amber-500',
+                blue: 'bg-blue-500'
+            };
+            dot.className = `w-2.5 h-2.5 rounded-full ${colorMap[color] || 'bg-slate-400'}`;
+            text.innerHTML = htmlText;
+        }
+
+        // --- VÒNG LẶP ANIMATION CHÍNH ---
+        let lastFrameTime = performance.now();
+
+        function mainLoop(now) {
+            const dtReal = Math.min(0.1, (now - lastFrameTime) / 1000);
+            lastFrameTime = now;
+
+            if (state.stirTimer > 0) {
+                state.stirTimer = Math.max(0, state.stirTimer - dtReal);
+            }
+
+            updatePhysics(dtReal);
+            updateUI();
+            renderSteamAndBubbles();
+
+            if (state.dockExpanded) {
+                renderRealtimeChart();
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        // --- KHỞI TẠO KHI TẢI TRANG ---
+        window.addEventListener('load', () => {
+            initParticles();
+            setSpeed(5);
+            updateStepUI();
+            updateUI();
+            renderRealtimeChart();
+            requestAnimationFrame(mainLoop);
+        });
+
+        window.addEventListener('resize', () => {
+            if (state.dockExpanded) renderRealtimeChart();
+        });
+    </script>
+</body>
+</html>
