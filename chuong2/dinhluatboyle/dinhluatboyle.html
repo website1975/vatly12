@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quá Trình Nén Pít-tông & Thay Đổi Áp Suất (P)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f5f8;
+            color: #1e293b;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+        }
+        /* Custom range slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #2563eb;
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: linear-gradient(90deg, #94a3b8 0%, #3b82f6 100%);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-3 sm:p-6 flex flex-col items-center">
+
+    <!-- Header giống hệt poster khoa học -->
+    <header class="text-center max-w-4xl w-full mb-5">
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900 uppercase">
+            QUÁ TRÌNH NÉN PÍT-TÔNG & THAY ĐỔI ÁP SUẤT (P)
+        </h1>
+        <div class="inline-block mt-2 px-5 py-1.5 bg-slate-200/80 text-slate-700 font-semibold text-sm sm:text-base rounded-full border border-slate-300/60">
+            Thực nghiệm Khảo sát Định luật Khí lí tưởng
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        
+        <!-- CỘT TRÁI: BỘ THÍ NGHIỆM NÉN PÍT-TÔNG TRỰC QUAN (5 cột) -->
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 card-shadow p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span>
+                    Mô hình Thực nghiệm Trực tiếp
+                </span>
+                <span id="modeBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-300">
+                    Đẳng nhiệt (T = const)
+                </span>
+            </div>
+
+            <!-- Canvas vẽ bộ giá đỡ, xilanh, áp kế, pít-tông di chuyển & phân tử khí -->
+            <div class="relative w-full flex-grow flex items-center justify-center my-1">
+                <canvas id="apparatusCanvas" class="w-full max-w-[380px] h-[435px] rounded-xl"></canvas>
+            </div>
+
+            <!-- Bảng điều khiển Thể tích V & Chế độ nén -->
+            <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 mt-2 space-y-3">
+                <!-- Chọn chế độ Nén chậm / Nén nhanh -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btnSlow" onclick="setMode('slow')" class="py-2 px-2 rounded-lg text-xs font-bold bg-[#34699a] text-white shadow-sm transition flex items-center justify-center gap-1.5">
+                        <span>🐢 Nén chậm (Đẳng nhiệt)</span>
+                    </button>
+                    <button id="btnFast" onclick="setMode('fast')" class="py-2 px-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-red-50 transition flex items-center justify-center gap-1.5">
+                        <span>⚡ Nén nhanh (Đoạn nhiệt)</span>
+                    </button>
+                </div>
+
+                <!-- Thanh trượt điều chỉnh thể tích V -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="volSlider" class="text-sm font-bold text-slate-700">
+                            Đẩy pít-tông giảm Thể tích (V):
+                        </label>
+                        <div class="text-right">
+                            <span id="volValue" class="text-base font-extrabold text-blue-600">9.0 L</span>
+                            <span id="tempDisplay" class="text-xs font-semibold text-slate-500 ml-1">(300 K)</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Thanh trượt: kéo sang phải -> V giảm từ 9.0 xuống 4.5 (tương ứng P tăng từ 1.0 lên 2.0) -->
+                    <input type="range" id="volSlider" min="4.5" max="9.0" value="9.0" step="0.1" style="direction: rtl;" class="w-full my-1.5">
+                    
+                    <div class="flex justify-between text-[11px] font-semibold text-slate-500">
+                        <span>Ban đầu: V = 9.0 L</span>
+                        <span>Nén mạnh: V = 4.5 L</span>
+                    </div>
+                </div>
+
+                <!-- Nút hành động tự động nén -->
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="animateCompression()" class="py-2 px-3 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition flex items-center justify-center gap-1">
+                        ▶️ Chạy mô phỏng nén
+                    </button>
+                    <button onclick="resetExperiment()" class="py-2 px-3 rounded-lg text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300 active:scale-95 transition flex items-center justify-center gap-1">
+                        🔄 Đặt lại ban đầu
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CỘT PHẢI: HAI THẺ SO SÁNH & ĐỒ THỊ P-V GIỐNG HÌNH MẪU (7 cột) -->
+        <section class="lg:col-span-7 flex flex-col gap-4 justify-between">
+            
+            <!-- THẺ 1: NÉN CHẬM (Đẳng nhiệt - Isothermal) -->
+            <div id="cardSlow" onclick="setMode('slow')" class="cursor-pointer bg-white rounded-2xl border-2 border-[#34699a] ring-4 ring-blue-400/20 card-shadow overflow-hidden transition-all duration-300">
+                <div class="bg-[#34699a] text-white text-center py-2 px-4 font-bold text-sm sm:text-base tracking-wide uppercase flex items-center justify-center gap-2">
+                    <span>NÉN CHẬM (Đẳng nhiệt - Isothermal)</span>
+                </div>
+                <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                    <div class="sm:col-span-8 space-y-2 text-xs sm:text-sm text-slate-700">
+                        <div class="flex items-start gap-2">
+                            <span class="text-blue-600 font-bold">✋</span>
+                            <p><strong>Nén rất chậm &rarr; Nhiệt độ T = const (không đổi):</strong> Hệ kịp trao đổi nhiệt với môi trường bên ngoài.</p>
+                        </div>
+                        <div class="flex items-start gap-2">
+                            <span class="text-blue-600 font-bold">❄️</span>
+                            <p><strong>Tỏa nhiệt ra môi trường:</strong> Công nén chuyển hóa thành nhiệt lượng thoát ra ngoài thành xilanh.</p>
+                        </div>
+                        <div class="bg-blue-50/80 border border-blue-200/80 rounded-lg p-2.5 text-blue-950 text-xs leading-relaxed">
+                            <strong>V giảm &rarr; P tăng theo định luật Boyle (P &sim; 1/V).</strong> Khi nén đến V = 6.0 L, áp suất đạt <strong>1.5 &times; 10⁵ Pa</strong>.
+                        </div>
+                    </div>
+                    <!-- Mini Đồng hồ & Công thức -->
+                    <div class="sm:col-span-4 flex flex-col items-center justify-center bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+                        <div class="text-[11px] font-bold text-blue-700 mb-0.5">Tại V = 6.0 L (Nén chậm)</div>
+                        <div class="text-lg font-extrabold text-slate-800">1.5 &times; 10⁵ Pa</div>
+                        <div class="text-[11px] font-semibold text-blue-600 mt-0.5">T = 300 K (Không đổi)</div>
+                        <div class="mt-2 px-3 py-1 bg-emerald-100 text-emerald-900 font-extrabold text-xs rounded-md border border-emerald-300">
+                            P &middot; V = const
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- THẺ 2: NÉN NHANH (Đoạn nhiệt - Adiabatic / Đa biến) -->
+            <div id="cardFast" onclick="setMode('fast')" class="cursor-pointer bg-white rounded-2xl border-2 border-red-300 opacity-85 hover:opacity-100 card-shadow overflow-hidden transition-all duration-300">
+                <div class="bg-[#c94a38] text-white text-center py-2 px-4 font-bold text-sm sm:text-base tracking-wide uppercase flex items-center justify-center gap-2">
+                    <span>NÉN NHANH (Đoạn nhiệt - Adiabatic / Đa biến)</span>
+                </div>
+                <div class="p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                    <div class="sm:col-span-8 space-y-2 text-xs sm:text-sm text-slate-700">
+                        <div class="flex items-start gap-2">
+                            <span class="text-red-600 font-bold">⚡</span>
+                            <p><strong>Nén nhanh &rarr; Không kịp tỏa nhiệt (Q &approx; 0):</strong> Toàn bộ công nén làm tăng nội năng khí, khiến <strong>nhiệt độ T tăng nhanh (T &uarr;)</strong>.</p>
+                        </div>
+                        <div class="bg-red-50/90 border border-red-200 rounded-lg p-2.5 text-red-950 text-xs leading-relaxed">
+                            Do <strong>T tăng</strong> &rarr; các phân tử khí chuyển động hỗn loạn hơn, va chạm mạnh hơn vào thành bình &rarr; <strong>Áp suất P tăng mạnh hơn so với nén chậm!</strong>
+                        </div>
+                        <div class="flex items-center gap-2 pt-0.5">
+                            <span class="font-extrabold text-slate-900 text-sm bg-slate-100 px-2.5 py-1 rounded border border-slate-300">
+                                P = <span class="underline">nRT</span> / V
+                            </span>
+                            <span class="text-xs text-slate-600 font-medium">(Khi V giảm &amp; T tăng &rArr; P tăng vượt trội)</span>
+                        </div>
+                    </div>
+                    <!-- Mini Đồng hồ & Công thức -->
+                    <div class="sm:col-span-4 flex flex-col items-center justify-center bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+                        <div class="text-[11px] font-bold text-red-700 mb-0.5">Tại V = 6.0 L (Nén nhanh)</div>
+                        <div class="text-lg font-extrabold text-red-600">2.0 &times; 10⁵ Pa</div>
+                        <div class="text-[11px] font-semibold text-red-600 mt-0.5">P tăng mạnh hơn (P &uarr;&uarr;)</div>
+                        <div class="mt-2 px-3 py-1 bg-red-100 text-red-900 font-extrabold text-xs rounded-md border border-red-300">
+                            P &middot; Vᵞ = const
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ĐỒ THỊ P - V & KẾT LUẬN (Giống hệt góc dưới hình mẫu) -->
+            <div class="bg-white rounded-2xl border border-slate-200 card-shadow p-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                <div class="sm:col-span-5 flex flex-col items-center">
+                    <canvas id="graphCanvas" class="w-full max-w-[230px] h-[160px]"></canvas>
+                    <div class="flex items-center gap-3 text-[10px] font-bold mt-1">
+                        <span class="flex items-center gap-1 text-emerald-700">
+                            <span class="w-3 h-0.5 bg-emerald-600 inline-block"></span> Đẳng nhiệt
+                        </span>
+                        <span class="flex items-center gap-1 text-red-700">
+                            <span class="w-3 h-0.5 bg-red-600 inline-block"></span> Đoạn nhiệt
+                        </span>
+                    </div>
+                </div>
+                <div class="sm:col-span-7 bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <span class="text-xs font-bold uppercase text-slate-500">Áp kế đo được:</span>
+                        <span id="livePressureBadge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800">
+                            P = 1.00 &times; 10⁵ Pa
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+                        <strong class="text-slate-900">KẾT LUẬN:</strong> Nén nhanh làm <strong>T tăng</strong>, khiến áp suất <strong>P tăng nhanh và cao hơn rõ rệt</strong> so với nén chậm (đẳng nhiệt) ở cùng một thể tích V.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        // --- CẤU HÌNH TRẠNG THÁI VẬT LÝ ---
+        // Trạng thái đầu (V0 = 9.0 L, P0 = 1.0 x 10^5 Pa, T0 = 300 K)
+        // Khi nén đến V = 6.0 L:
+        // - Nén chậm (Đẳng nhiệt): P = P0 * (V0 / V) = 1.0 * (9.0 / 6.0) = 1.50 x 10^5 Pa
+        // - Nén nhanh (Đa biến/Đoạn nhiệt với gamma ≈ 1.71): P = 1.0 * (9.0 / 6.0)^1.71 ≈ 2.00 x 10^5 Pa (khớp chính xác số trên đồng hồ hình mẫu!)
+        const state = {
+            mode: 'slow',      // 'slow' (Đẳng nhiệt) hoặc 'fast' (Đoạn nhiệt)
+            V0: 9.0,
+            P0: 1.0,
+            T0: 300,
+            V: 9.0,
+            isAnimating: false,
+            get P() {
+                const ratio = this.V0 / this.V;
+                if (this.mode === 'slow') {
+                    return this.P0 * ratio;
+                } else {
+                    // Chỉ số đa biến gamma = 1.7095 để tại V=6.0L thì P = 2.00 x 10^5 Pa giống hệt ảnh
+                    return this.P0 * Math.pow(ratio, 1.7095);
+                }
+            },
+            get T() {
+                if (this.mode === 'slow') {
+                    return this.T0;
+                } else {
+                    // T = T0 * (V0 / V)^(gamma - 1)
+                    return Math.round(this.T0 * Math.pow(this.V0 / this.V, 0.7095));
+                }
+            }
+        };
+
+        // --- HỆ THỐNG PHÂN TỬ KHÍ TRONG XILANH ---
+        const particles = [];
+        const NUM_PARTICLES = 30;
+        const cylX = 152;
+        const cylW = 56;
+        const cylTopY = 208; // Đỉnh vùng khí (cố định gần đầu xilanh nối với áp kế)
+
+        // Tính tọa độ Y của mặt pít-tông dựa trên thể tích V (thang chia từ 0 ở đáy y=336 lên 10 ở y=208)
+        function getPistonY(vol) {
+            // V = 9.0 -> y = 323 (gần đáy dưới, thể tích khí chiếm từ 208 đến 323)
+            // V = 4.5 -> y = 265 (đẩy lên cao, thu hẹp thể tích khí)
+            const topY = 208;
+            const bottomY = 336;
+            const height = (vol / 10) * (bottomY - topY);
+            return topY + height;
+        }
+
+        for (let i = 0; i < NUM_PARTICLES; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const initialBottom = getPistonY(state.V);
+            particles.push({
+                x: cylX + 6 + Math.random() * (cylW - 12),
+                y: cylTopY + 6 + Math.random() * (initialBottom - cylTopY - 12),
+                vx: Math.cos(angle),
+                vy: Math.sin(angle),
+                radius: 3.1
+            });
+        }
+
+        // --- LẤY THAM CHIẾU DOM ---
+        const apparatusCanvas = document.getElementById('apparatusCanvas');
+        const ctx = apparatusCanvas.getContext('2d');
+        const graphCanvas = document.getElementById('graphCanvas');
+        const gCtx = graphCanvas.getContext('2d');
+
+        const volSlider = document.getElementById('volSlider');
+        const volValue = document.getElementById('volValue');
+        const tempDisplay = document.getElementById('tempDisplay');
+        const livePressureBadge = document.getElementById('livePressureBadge');
+        const modeBadge = document.getElementById('modeBadge');
+        const btnSlow = document.getElementById('btnSlow');
+        const btnFast = document.getElementById('btnFast');
+        const cardSlow = document.getElementById('cardSlow');
+        const cardFast = document.getElementById('cardFast');
+
+        function setupCanvas(canvas, logicalWidth, logicalHeight) {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = logicalWidth * dpr;
+            canvas.height = logicalHeight * dpr;
+            const context = canvas.getContext('2d');
+            context.scale(dpr, dpr);
+            return context;
+        }
+
+        setupCanvas(apparatusCanvas, 380, 435);
+        setupCanvas(graphCanvas, 230, 160);
+
+        // Chuyển chế độ Nén chậm / Nén nhanh
+        function setMode(newMode) {
+            state.mode = newMode;
+            updateUI();
+        }
+
+        function updateUI() {
+            const V = state.V.toFixed(1);
+            const P = state.P.toFixed(2);
+            const T = state.T;
+
+            volValue.textContent = `${V} L`;
+            tempDisplay.textContent = `(${T} K)`;
+            livePressureBadge.innerHTML = `P = ${P} &times; 10⁵ Pa`;
+
+            if (state.mode === 'slow') {
+                modeBadge.textContent = 'Đẳng nhiệt (T = const)';
+                modeBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-md bg-blue-100 text-blue-800 border border-blue-300';
+                volValue.className = 'text-base font-extrabold text-blue-600';
+                livePressureBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800';
+
+                btnSlow.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-[#34699a] text-white shadow-sm transition flex items-center justify-center gap-1.5';
+                btnFast.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-red-50 transition flex items-center justify-center gap-1.5';
+
+                cardSlow.classList.add('border-[#34699a]', 'ring-4', 'ring-blue-400/20', 'opacity-100');
+                cardSlow.classList.remove('border-blue-300', 'opacity-85');
+                cardFast.classList.remove('border-[#c94a38]', 'ring-4', 'ring-red-400/20', 'opacity-100');
+                cardFast.classList.add('border-red-300', 'opacity-85');
+            } else {
+                modeBadge.textContent = 'Đoạn nhiệt (T tăng nhanh)';
+                modeBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-md bg-red-100 text-red-800 border border-red-300';
+                volValue.className = 'text-base font-extrabold text-red-600';
+                livePressureBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-red-100 text-red-800';
+
+                btnFast.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-[#c94a38] text-white shadow-sm transition flex items-center justify-center gap-1.5';
+                btnSlow.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-blue-50 transition flex items-center justify-center gap-1.5';
+
+                cardFast.classList.add('border-[#c94a38]', 'ring-4', 'ring-red-400/20', 'opacity-100');
+                cardFast.classList.remove('border-red-300', 'opacity-85');
+                cardSlow.classList.remove('border-[#34699a]', 'ring-4', 'ring-blue-400/20', 'opacity-100');
+                cardSlow.classList.add('border-blue-300', 'opacity-85');
+            }
+        }
+
+        volSlider.addEventListener('input', (e) => {
+            state.isAnimating = false;
+            state.V = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        // Chạy hiệu ứng nén pít-tông tự động từ 9.0 L -> 6.0 L (đúng mốc giữa của hình mẫu!)
+        let animTimer = null;
+        function animateCompression() {
+            if (animTimer) cancelAnimationFrame(animTimer);
+            state.V = 9.0;
+            volSlider.value = 9.0;
+            state.isAnimating = true;
+
+            const targetV = 6.0;
+            const step = state.mode === 'slow' ? 0.025 : 0.12; // Nén chậm đi từ từ, nén nhanh đẩy vút lên!
+
+            function stepAnim() {
+                if (!state.isAnimating) return;
+                if (state.V > targetV) {
+                    state.V = Math.max(targetV, state.V - step);
+                    volSlider.value = state.V.toFixed(1);
+                    updateUI();
+                    animTimer = requestAnimationFrame(stepAnim);
+                } else {
+                    state.isAnimating = false;
+                }
+            }
+            animTimer = requestAnimationFrame(stepAnim);
+        }
+
+        function resetExperiment() {
+            state.isAnimating = false;
+            if (animTimer) cancelAnimationFrame(animTimer);
+            state.V = 9.0;
+            volSlider.value = 9.0;
+            updateUI();
+        }
+
+        // --- VẼ BỘ THÍ NGHIỆM GIỐNG HỆT HÌNH MINH HỌA ---
+        function drawApparatus(time) {
+            ctx.clearRect(0, 0, 380, 435);
+
+            const pistonY = getPistonY(state.V);
+            const isCompressed = state.V < 8.8;
+
+            // 1. Chân đế chữ V màu xám thép & Trục đứng inox
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+            ctx.beginPath();
+            ctx.ellipse(115, 398, 72, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Chân đế trái
+            ctx.fillStyle = '#64748b';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(86, 368);
+            ctx.lineTo(42, 389);
+            ctx.lineTo(48, 397);
+            ctx.lineTo(96, 381);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Chân đế phải + nút xanh lá
+            ctx.beginPath();
+            ctx.moveTo(100, 371);
+            ctx.lineTo(148, 395);
+            ctx.lineTo(156, 389);
+            ctx.lineTo(108, 365);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Núm xanh lá ở chân đế
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(145, 380, 11, 10);
+            ctx.strokeRect(145, 380, 11, 10);
+
+            // Khớp nối chân đế
+            ctx.fillStyle = '#475569';
+            ctx.beginPath();
+            ctx.roundRect(86, 357, 22, 24, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            // Trục đứng kim loại
+            const rodGrad = ctx.createLinearGradient(92, 0, 102, 0);
+            rodGrad.addColorStop(0, '#94a3b8');
+            rodGrad.addColorStop(0.5, '#f1f5f9');
+            rodGrad.addColorStop(1, '#64748b');
+            ctx.fillStyle = rodGrad;
+            ctx.fillRect(92, 42, 9, 316);
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(92, 42, 9, 316);
+            ctx.restore();
+
+            // 2. Kẹp giữ màu cam (Orange Clamp) giống hệt hình mẫu
+            ctx.save();
+            ctx.fillStyle = '#ea580c';
+            ctx.strokeStyle = '#9a3412';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(86, 176, 128, 16, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.roundRect(145, 170, 70, 26, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // Hai núm vặn đen bên trái
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.roundRect(74, 166, 12, 12, 2);
+            ctx.roundRect(74, 188, 12, 12, 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 3. Bảng chia độ thể tích (10 xuống 0) hai bên xilanh
+            ctx.save();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(128, 198, 22, 142);
+            ctx.strokeRect(128, 198, 22, 142);
+            ctx.fillRect(210, 198, 22, 142);
+            ctx.strokeRect(210, 198, 22, 142);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 10px Inter';
+            ctx.textAlign = 'center';
+            const marks = [10, 8, 6, 4, 2, 0];
+            marks.forEach((m, idx) => {
+                const yPos = 208 + idx * 25.5;
+                ctx.fillText(m, 137, yPos + 3);
+                ctx.fillText(m, 223, yPos + 3);
+                ctx.beginPath();
+                ctx.moveTo(145, yPos); ctx.lineTo(150, yPos);
+                ctx.moveTo(210, yPos); ctx.lineTo(215, yPos);
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 4. Khối khí bên trong xilanh (từ đỉnh y=204 xuống mặt pít-tông pistonY)
+            ctx.save();
+            const compressionRatio = (9.0 - state.V) / 4.5; // 0 -> 1
+            if (state.mode === 'slow') {
+                // Đẳng nhiệt: Giữ tông xanh dương mát (chỉ đậm hơn chút do mật độ phân tử tăng)
+                const alpha = 0.28 + compressionRatio * 0.25;
+                ctx.fillStyle = `rgba(59, 130, 246, ${alpha})`;
+            } else {
+                // Đoạn nhiệt: Chuyển sang cam đỏ rực do nhiệt độ T tăng mạnh!
+                const r = Math.round(96 + compressionRatio * 143);
+                const g = Math.round(165 - compressionRatio * 105);
+                const b = Math.round(250 - compressionRatio * 190);
+                const alpha = 0.30 + compressionRatio * 0.42;
+                ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            }
+            ctx.fillRect(151, 204, 58, pistonY - 204);
+
+            // Hiệu ứng tỏa nhiệt ra môi trường (Nén chậm) hoặc phát sáng nóng (Nén nhanh)
+            if (isCompressed) {
+                if (state.mode === 'slow') {
+                    // Mũi tên xanh tỏa nhiệt Q ra hai bên thành xilanh giống hình mẫu
+                    drawHeatOutArrows(145, 215, (204 + pistonY) / 2);
+                } else {
+                    // Hào quang đỏ cảnh báo nhiệt độ tăng cao
+                    ctx.shadowColor = 'rgba(239, 68, 68, 0.7)';
+                    ctx.shadowBlur = 16;
+                    ctx.strokeStyle = 'rgba(239, 68, 68, 0.6)';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(150, 204, 60, pistonY - 204);
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            // Vẽ các phân tử khí chuyển động
+            const speedMultiplier = Math.sqrt(state.T / 300) * 2.3;
+            particles.forEach(p => {
+                p.x += p.vx * speedMultiplier;
+                p.y += p.vy * speedMultiplier;
+
+                // Giữ hạt luôn nằm trong khoảng từ cylTopY đến pistonY
+                if (p.x - p.radius < cylX) {
+                    p.x = cylX + p.radius;
+                    p.vx *= -1;
+                } else if (p.x + p.radius > cylX + cylW) {
+                    p.x = cylX + cylW - p.radius;
+                    p.vx *= -1;
+                }
+                if (p.y - p.radius < cylTopY) {
+                    p.y = cylTopY + p.radius;
+                    p.vy *= -1;
+                } else if (p.y + p.radius > pistonY - 2) {
+                    p.y = pistonY - 2 - p.radius;
+                    p.vy *= -1;
+                }
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = (state.mode === 'fast' && state.T > 340) ? '#991b1b' : '#1d4ed8';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(p.x - 1, p.y - 1, 1, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+            });
+
+            // Thân ống thủy tinh xilanh
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(150, 148);
+            ctx.lineTo(150, 342);
+            ctx.moveTo(210, 148);
+            ctx.lineTo(210, 342);
+            ctx.stroke();
+
+            // Nắp đậy kín đỉnh xilanh (tại vạch 10, y=200..204) để giữ khí không thoát ra ngoài
+            ctx.fillStyle = '#94a3b8';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(148, 198, 64, 6);
+            ctx.strokeRect(148, 198, 64, 6);
+
+            // Vành gờ trên miệng ống xilanh
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(144, 144, 72, 6);
+            ctx.strokeRect(144, 144, 72, 6);
+
+            // Trục ống dẫn khí nối kín từ nắp xilanh (y=198) xuyên lên khớp đồng của áp kế (y=134)
+            const tubeGrad = ctx.createLinearGradient(174, 0, 186, 0);
+            tubeGrad.addColorStop(0, '#94a3b8');
+            tubeGrad.addColorStop(0.5, '#f8fafc');
+            tubeGrad.addColorStop(1, '#64748b');
+            ctx.fillStyle = tubeGrad;
+            ctx.fillRect(174, 134, 12, 64);
+            ctx.strokeRect(174, 134, 12, 64);
+
+            // Khớp nối đồng & trục ty nối trực tiếp vào đáy đồng hồ áp kế (y=112..134)
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(175, 110, 10, 10);
+            ctx.strokeRect(175, 110, 10, 10);
+
+            ctx.fillStyle = '#d97706';
+            ctx.strokeStyle = '#78350f';
+            ctx.beginPath();
+            ctx.roundRect(166, 118, 28, 16, 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Vẽ lại kẹp cam phần vòng ôm phía trước để tạo cảm giác ôm lấy trục ống dẫn khí
+            ctx.fillStyle = '#ea580c';
+            ctx.strokeStyle = '#9a3412';
+            ctx.beginPath();
+            ctx.roundRect(145, 170, 70, 24, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            // 5. Đầu pít-tông cao su & Cán pít-tông đẩy từ dưới lên (giống hình mẫu!)
+            // Đầu cao su pít-tông
+            ctx.fillStyle = '#475569';
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(151, pistonY, 58, 12);
+            ctx.strokeRect(151, pistonY, 58, 12);
+
+            // Cán pít-tông kéo dài xuống dưới
+            const rodBottomY = pistonY + 75;
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(175, pistonY + 12, 10, 63);
+            ctx.strokeRect(175, pistonY + 12, 10, 63);
+
+            // Đĩa tay đẩy dưới đáy cán pít-tông
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.roundRect(162, rodBottomY, 36, 7, 3);
+            ctx.fill();
+            ctx.stroke();
+
+            // Mũi tên xanh "Lực nén (F) đẩy lên" giống hình mẫu
+            const arrowTop = rodBottomY + 10;
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath();
+            ctx.moveTo(180, arrowTop);
+            ctx.lineTo(173, arrowTop + 10);
+            ctx.lineTo(177, arrowTop + 10);
+            ctx.lineTo(177, arrowTop + 24);
+            ctx.lineTo(183, arrowTop + 24);
+            ctx.lineTo(183, arrowTop + 10);
+            ctx.lineTo(187, arrowTop + 10);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.font = 'bold 10px Inter';
+            ctx.fillStyle = '#1e293b';
+            ctx.textAlign = 'center';
+            ctx.fillText('Lực nén (F) đẩy lên', 180, arrowTop + 36);
+            ctx.restore();
+
+            // 6. Đồng hồ Áp kế ở đỉnh xilanh (0 -> 2.0 x 10^5 Pa)
+            drawPressureGauge(180, 66, 46, state.P);
+
+            // 7. Nhãn chú thích "Giảm Thể tích V" bên phải xilanh giống hình mẫu
+            ctx.save();
+            ctx.font = 'bold 11px Inter';
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Thể tích V = ${state.V.toFixed(1)} L`, 240, pistonY + 4);
+            ctx.font = '10px Inter';
+            ctx.fillStyle = '#475569';
+            ctx.fillText(isCompressed ? '(Đang nén giảm V)' : '(Trạng thái ban đầu)', 240, pistonY + 17);
+
+            // Mũi tên chỉ vào mặt pít-tông
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(236, pistonY + 2);
+            ctx.lineTo(205, pistonY + 2);
+            ctx.lineTo(210, pistonY - 2);
+            ctx.moveTo(205, pistonY + 2);
+            ctx.lineTo(210, pistonY + 6);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Vẽ các mũi tên tỏa nhiệt ra ngoài khi nén chậm
+        function drawHeatOutArrows(leftX, rightX, midY) {
+            ctx.save();
+            ctx.fillStyle = '#38bdf8';
+            // Mũi tên trái
+            ctx.beginPath();
+            ctx.moveTo(leftX - 24, midY);
+            ctx.lineTo(leftX - 15, midY - 6);
+            ctx.lineTo(leftX - 15, midY - 2);
+            ctx.lineTo(leftX - 5, midY - 2);
+            ctx.lineTo(leftX - 5, midY + 2);
+            ctx.lineTo(leftX - 15, midY + 2);
+            ctx.lineTo(leftX - 15, midY + 6);
+            ctx.closePath();
+            ctx.fill();
+
+            // Mũi tên phải
+            ctx.beginPath();
+            ctx.moveTo(rightX + 24, midY);
+            ctx.lineTo(rightX + 15, midY - 6);
+            ctx.lineTo(rightX + 15, midY - 2);
+            ctx.lineTo(rightX + 5, midY - 2);
+            ctx.lineTo(rightX + 5, midY + 2);
+            ctx.lineTo(rightX + 15, midY + 2);
+            ctx.lineTo(rightX + 15, midY + 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Vẽ đồng hồ áp kế cơ học (0 -> 2.0 x 10^5 Pa)
+        function drawPressureGauge(cx, cy, r, pressure) {
+            ctx.save();
+            // Vỏ ngoài đồng hồ
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fill();
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Mặt trắng đồng hồ
+            ctx.beginPath();
+            ctx.arc(cx, cy, r - 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Vùng đỏ từ 1.5 đến 2.0
+            const startAngle = (135 * Math.PI) / 180;
+            const endAngle = (405 * Math.PI) / 180;
+            const redStart = startAngle + (1.5 / 2.0) * (endAngle - startAngle);
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, r - 10, redStart, endAngle);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Vạch chia & Số
+            const labels = ['0', '0.5', '1.0', '1.5', '2.0'];
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 9px Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let i = 0; i <= 20; i++) {
+                const frac = i / 20;
+                const ang = startAngle + frac * (endAngle - startAngle);
+                const isMajor = i % 5 === 0;
+                const innerR = isMajor ? r - 14 : r - 11;
+                const outerR = r - 7;
+
+                ctx.beginPath();
+                ctx.moveTo(cx + Math.cos(ang) * innerR, cy + Math.sin(ang) * innerR);
+                ctx.lineTo(cx + Math.cos(ang) * outerR, cy + Math.sin(ang) * outerR);
+                ctx.strokeStyle = i >= 15 ? '#dc2626' : '#334155';
+                ctx.lineWidth = isMajor ? 1.8 : 1;
+                ctx.stroke();
+
+                if (isMajor) {
+                    const textR = r - 21;
+                    const lx = cx + Math.cos(ang) * textR;
+                    const ly = cy + Math.sin(ang) * textR;
+                    ctx.fillText(labels[i / 5], lx, ly);
+                }
+            }
+
+            // Hiển thị giá trị số bên dưới mặt đồng hồ (đặt thấp xuống để không đè lên số 0 và 2.0)
+            ctx.font = 'bold 7.2px Inter';
+            ctx.fillStyle = '#475569';
+            ctx.fillText(`${pressure.toFixed(1)}×10⁵ Pa`, cx, cy + 27);
+
+            // Kim đồng hồ
+            const clampedP = Math.min(Math.max(pressure, 0), 2.2);
+            const needleAngle = startAngle + (clampedP / 2.0) * (endAngle - startAngle);
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(needleAngle);
+
+            ctx.beginPath();
+            ctx.moveTo(-8, 0);
+            ctx.lineTo(r - 12, 0);
+            ctx.strokeStyle = state.mode === 'fast' && pressure > 1.2 ? '#dc2626' : '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+            ctx.restore();
+
+            ctx.restore();
+        }
+
+        // --- VẼ ĐỒ THỊ (P, V) HAI ĐƯỜNG CONG GIỐNG HỆT HÌNH MẪU ---
+        function drawGraph() {
+            gCtx.clearRect(0, 0, 230, 160);
+
+            const ox = 36;  // Gốc tọa độ O
+            const oy = 135;
+            const maxX = 210;
+            const maxY = 16;
+
+            // Trục tọa độ P và V
+            gCtx.strokeStyle = '#334155';
+            gCtx.lineWidth = 1.8;
+            gCtx.beginPath();
+            gCtx.moveTo(ox, oy + 4);
+            gCtx.lineTo(ox, maxY);
+            gCtx.lineTo(ox - 4, maxY + 6);
+            gCtx.moveTo(ox, maxY);
+            gCtx.lineTo(ox + 4, maxY + 6);
+
+            gCtx.moveTo(ox - 4, oy);
+            gCtx.lineTo(maxX, oy);
+            gCtx.lineTo(maxX - 6, oy - 4);
+            gCtx.moveTo(maxX, oy);
+            gCtx.lineTo(maxX - 6, oy + 4);
+            gCtx.stroke();
+
+            // Nhãn trục P, V
+            gCtx.fillStyle = '#0f172a';
+            gCtx.font = 'bold 11px Inter';
+            gCtx.fillText('P', ox - 15, maxY + 6);
+            gCtx.fillText('V', maxX - 10, oy + 16);
+
+            const scaleX = (maxX - ox - 16) / 10.5; // V từ 0 đến 10.5 L
+            const scaleY = (oy - maxY - 12) / 2.6;  // P từ 0 đến 2.6 x 10^5 Pa
+
+            // 1. Vẽ đường cong ĐẲNG NHIỆT (Màu xanh lá: P = 9 / V)
+            gCtx.strokeStyle = '#15803d';
+            gCtx.lineWidth = 2.2;
+            gCtx.beginPath();
+            for (let v = 3.8; v <= 10.0; v += 0.2) {
+                const p = 9.0 / v;
+                const px = ox + v * scaleX;
+                const py = oy - p * scaleY;
+                if (v === 3.8) gCtx.moveTo(px, py);
+                else gCtx.lineTo(px, py);
+            }
+            gCtx.stroke();
+
+            // 2. Vẽ đường cong ĐOẠN NHIỆT (Màu đỏ dốc hơn: P = (9 / V)^1.71)
+            gCtx.strokeStyle = '#b91c1c';
+            gCtx.lineWidth = 2.2;
+            gCtx.beginPath();
+            for (let v = 5.2; v <= 10.0; v += 0.2) {
+                const p = Math.pow(9.0 / v, 1.7095);
+                const px = ox + v * scaleX;
+                const py = oy - p * scaleY;
+                if (v === 5.2) gCtx.moveTo(px, py);
+                else gCtx.lineTo(px, py);
+            }
+            gCtx.stroke();
+
+            // Giao điểm ban đầu (V0 = 9.0, P0 = 1.0)
+            const startX = ox + state.V0 * scaleX;
+            const startY = oy - state.P0 * scaleY;
+            gCtx.beginPath();
+            gCtx.arc(startX, startY, 3.5, 0, Math.PI * 2);
+            gCtx.fillStyle = '#475569';
+            gCtx.fill();
+
+            // Điểm trạng thái hiện tại (V, P)
+            const curX = ox + state.V * scaleX;
+            const curY = oy - state.P * scaleY;
+
+            // Đường gióng nét đứt xuống trục P và trục V giống hình mẫu
+            gCtx.save();
+            gCtx.setLineDash([3, 3]);
+            gCtx.strokeStyle = '#64748b';
+            gCtx.lineWidth = 1;
+            gCtx.beginPath();
+            gCtx.moveTo(ox, curY);
+            gCtx.lineTo(curX, curY);
+            gCtx.lineTo(curX, oy);
+            gCtx.stroke();
+            gCtx.restore();
+
+            // Giá trị gióng trên 2 trục
+            gCtx.fillStyle = '#334155';
+            gCtx.font = 'bold 9px Inter';
+            gCtx.textAlign = 'right';
+            gCtx.fillText(state.P.toFixed(1), ox - 4, curY + 3);
+            gCtx.textAlign = 'center';
+            gCtx.fillText(state.V.toFixed(1), curX, oy + 12);
+
+            // Chấm tròn nổi bật tại vị trí đang xét
+            gCtx.beginPath();
+            gCtx.arc(curX, curY, 5, 0, Math.PI * 2);
+            gCtx.fillStyle = state.mode === 'slow' ? '#16a34a' : '#dc2626';
+            gCtx.fill();
+            gCtx.strokeStyle = '#ffffff';
+            gCtx.lineWidth = 1.5;
+            gCtx.stroke();
+        }
+
+        // --- VÒNG LẶP ANIMATION ---
+        function animate(time) {
+            drawApparatus(time);
+            drawGraph();
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = function() {
+            updateUI();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
