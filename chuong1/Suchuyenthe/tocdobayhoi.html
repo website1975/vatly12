@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Vật Lý: Quá Trình Bay Hơi</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tải Font Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Tải Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 20% 20%, #16293a 0%, #0d1824 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Hiệu ứng kính mờ cho các thẻ panel */
+        .glass-panel {
+            background: rgba(24, 42, 58, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(100, 149, 187, 0.22);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .sub-card {
+            background: rgba(16, 29, 41, 0.72);
+            border: 1px solid rgba(94, 142, 182, 0.2);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Tùy chỉnh thanh trượt (Range Slider) */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: #23384b;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid var(--thumb-color, #38bdf8);
+            box-shadow: 0 0 10px var(--thumb-color, rgba(56, 189, 248, 0.8));
+            -webkit-appearance: none;
+            margin-top: -7.5px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Thanh trượt riêng biệt theo màu sắc */
+        .slider-wind { --thumb-color: #38bdf8; }
+        .slider-pressure { --thumb-color: #34d399; }
+        .slider-area { --thumb-color: #60a5fa; }
+        .slider-temp { --thumb-color: #fb923c; }
+
+        /* Hiệu ứng phát sáng nhẹ */
+        .glow-cyan { text-shadow: 0 0 15px rgba(56, 189, 248, 0.45); }
+        .glow-emerald { box-shadow: 0 4px 18px rgba(16, 185, 129, 0.35); }
+    </style>
+</head>
+<body class="p-3 sm:p-5 flex flex-col justify-between selection:bg-sky-500 selection:text-white">
+
+    <!-- HEADER BAR -->
+    <header class="glass-panel rounded-2xl px-4 py-3 sm:px-6 sm:py-3.5 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+            <!-- Icon nguyên tử -->
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/30 border border-sky-300/30">
+                <i data-lucide="atom" class="w-6 h-6 text-white animate-spin" style="animation-duration: 14s;"></i>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-xl font-extrabold tracking-wide text-white uppercase">
+                    MÔ PHỎNG VẬT LÝ: QUÁ TRÌNH BAY HƠI
+                </h1>
+                <p class="text-xs text-sky-300/80 hidden sm:block">Khảo sát tốc độ bay hơi của chất lỏng phụ thuộc vào các điều kiện môi trường</p>
+            </div>
+        </div>
+
+        <!-- Các nút điều khiển chính -->
+        <div class="flex items-center gap-2.5 ml-auto">
+            <button id="btn-sound" title="Bật/Tắt âm thanh mô phỏng" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-600/50 text-slate-300 transition active:scale-95">
+                <i data-lucide="volume-2" id="icon-sound" class="w-5 h-5"></i>
+            </button>
+            <button id="btn-preset" title="Cài đặt mặc định ban đầu" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/90 border border-slate-600/50 text-slate-200 font-medium text-sm transition active:scale-95">
+                <i data-lucide="rotate-ccw" class="w-4 h-4 text-sky-400"></i>
+                <span>Đặt lại</span>
+            </button>
+            <button id="btn-toggle" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-semibold text-sm glow-emerald transition active:scale-95">
+                <i data-lucide="pause" id="icon-toggle" class="w-4 h-4 fill-current"></i>
+                <span id="text-toggle">Tạm dừng</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT GRID -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-grow mb-4">
+        
+        <!-- CỘT TRÁI: MÔ HÌNH BAY HƠI THỰC NGHIỆM (7 cột trên màn lớn) -->
+        <section class="lg:col-span-7 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+            <div class="flex items-center justify-between mb-2 z-10">
+                <h2 class="text-sm sm:text-base font-bold tracking-wider text-slate-100 uppercase flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                    MÔ HÌNH BAY HƠI THỰC NGHIỆM
+                </h2>
+                <span id="status-badge" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
+                    Đang mô phỏng
+                </span>
+            </div>
+
+            <!-- Khung chứa Canvas mô phỏng vật lý 2D sắc nét -->
+            <div class="relative w-full flex-grow min-h-[340px] sm:min-h-[390px] rounded-xl overflow-hidden flex items-center justify-center" id="canvas-wrapper">
+                <canvas id="simCanvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <!-- Bảng hiển thị Tốc độ bay hơi & Đồ thị thời gian thực ở đáy khung trái -->
+            <div class="sub-card rounded-xl p-3 sm:px-5 sm:py-3.5 mt-2 flex flex-col sm:flex-row items-center justify-between gap-4 z-10">
+                <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                    <div>
+                        <div class="text-xs font-semibold tracking-wider text-slate-400 uppercase">TỐC ĐỘ BAY HƠI:</div>
+                        <div class="flex items-baseline gap-1.5 mt-0.5">
+                            <span id="evap-rate-val" class="text-2xl sm:text-3xl font-extrabold text-sky-400 font-mono-tech glow-cyan">4.8</span>
+                            <span class="text-sm sm:text-base font-bold text-sky-300/90">g/phút</span>
+                        </div>
+                    </div>
+                    <!-- Nhãn đánh giá mức độ -->
+                    <span id="rate-level-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                        Khá nhanh
+                    </span>
+                </div>
+
+                <!-- Đồ thị mini lịch sử tốc độ bay hơi -->
+                <div class="w-full sm:w-64 h-16 bg-slate-900/80 rounded-lg border border-slate-700/70 p-1.5 relative">
+                    <canvas id="chartCanvas" class="w-full h-full block"></canvas>
+                    <span class="absolute top-1 left-2 text-[10px] text-slate-500 font-mono-tech">Biến thiên tốc độ</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CỘT PHẢI: CÁC YẾU TỐ ẢNH HƯỞNG (5 cột trên màn lớn) -->
+        <section class="lg:col-span-5 glass-panel rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm sm:text-base font-bold tracking-wider text-slate-100 uppercase">
+                    CÁC YẾU TỐ ẢNH HƯỞNG
+                </h2>
+                <span class="text-xs text-slate-400">Kéo thanh trượt để thay đổi</span>
+            </div>
+
+            <div class="flex flex-col gap-3.5 flex-grow justify-center">
+                
+                <!-- 1. TỐC ĐỘ GIÓ -->
+                <div class="sub-card rounded-xl p-3.5 transition hover:border-sky-400/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="slider-wind" class="text-xs sm:text-sm font-bold text-slate-100 tracking-wide uppercase flex items-center gap-2">
+                            <i data-lucide="wind" class="w-4 h-4 text-sky-400"></i>
+                            1. TỐC ĐỘ GIÓ
+                        </label>
+                        <div class="px-2.5 py-1 rounded-md bg-slate-900/90 border border-slate-700 text-sky-400 font-mono-tech font-bold text-xs sm:text-sm min-w-[82px] text-center">
+                            <span id="val-wind">5.2</span> m/s
+                        </div>
+                    </div>
+                    <input type="range" id="slider-wind" class="slider-wind my-1" min="0" max="15" step="0.1" value="5.2">
+                    <div class="flex justify-between items-center mt-1.5">
+                        <p id="desc-wind" class="text-xs text-slate-400">Gió mạnh - Đẩy nhanh phân tử hơi nước</p>
+                        <span class="text-[10px] text-slate-500 font-mono-tech">0 - 15 m/s</span>
+                    </div>
+                </div>
+
+                <!-- 2. ÁP SUẤT TRÊN BỀ MẶT -->
+                <div class="sub-card rounded-xl p-3.5 transition hover:border-emerald-400/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="slider-pressure" class="text-xs sm:text-sm font-bold text-slate-100 tracking-wide uppercase flex items-center gap-2">
+                            <i data-lucide="gauge" class="w-4 h-4 text-emerald-400"></i>
+                            2. ÁP SUẤT TRÊN BỀ MẶT
+                        </label>
+                        <div class="px-2.5 py-1 rounded-md bg-slate-900/90 border border-slate-700 text-emerald-400 font-mono-tech font-bold text-xs sm:text-sm min-w-[82px] text-center">
+                            <span id="val-pressure">0.85</span> atm
+                        </div>
+                    </div>
+                    <input type="range" id="slider-pressure" class="slider-pressure my-1" min="0.2" max="2.0" step="0.05" value="0.85">
+                    <div class="flex justify-between items-center mt-1.5">
+                        <p id="desc-pressure" class="text-xs text-slate-400">Áp suất thấp - Dễ bay hơi</p>
+                        <span class="text-[10px] text-slate-500 font-mono-tech">0.2 - 2.0 atm</span>
+                    </div>
+                </div>
+
+                <!-- 3. DIỆN TÍCH MẶT THOÁNG -->
+                <div class="sub-card rounded-xl p-3.5 transition hover:border-blue-400/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="slider-area" class="text-xs sm:text-sm font-bold text-slate-100 tracking-wide uppercase flex items-center gap-2">
+                            <i data-lucide="maximize-2" class="w-4 h-4 text-blue-400"></i>
+                            3. DIỆN TÍCH MẶT THOÁNG
+                        </label>
+                        <div class="px-2.5 py-1 rounded-md bg-slate-900/90 border border-slate-700 text-blue-400 font-mono-tech font-bold text-xs sm:text-sm min-w-[82px] text-center">
+                            <span id="val-area">150</span> cm²
+                        </div>
+                    </div>
+                    <input type="range" id="slider-area" class="slider-area my-1" min="50" max="300" step="5" value="150">
+                    <div class="flex justify-between items-center mt-1.5">
+                        <p id="desc-area" class="text-xs text-slate-400">Bề mặt rộng - Tăng tiếp xúc</p>
+                        <span class="text-[10px] text-slate-500 font-mono-tech">50 - 300 cm²</span>
+                    </div>
+                </div>
+
+                <!-- 4. NHIỆT ĐỘ -->
+                <div class="sub-card rounded-xl p-3.5 transition hover:border-orange-400/40">
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="slider-temp" class="text-xs sm:text-sm font-bold text-slate-100 tracking-wide uppercase flex items-center gap-2">
+                            <i data-lucide="thermometer" class="w-4 h-4 text-orange-400"></i>
+                            4. NHIỆT ĐỘ
+                        </label>
+                        <div class="px-2.5 py-1 rounded-md bg-slate-900/90 border border-slate-700 text-orange-400 font-mono-tech font-bold text-xs sm:text-sm min-w-[82px] text-center">
+                            <span id="val-temp">65</span>°C
+                        </div>
+                    </div>
+                    <input type="range" id="slider-temp" class="slider-temp my-1" min="10" max="100" step="1" value="65">
+                    <div class="flex justify-between items-center mt-1.5">
+                        <p id="desc-temp" class="text-xs text-slate-400">Nhiệt độ cao - Tăng động năng phân tử</p>
+                        <span class="text-[10px] text-slate-500 font-mono-tech">10 - 100°C</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER: KẾT LUẬN KHOA HỌC -->
+    <footer class="glass-panel rounded-2xl p-4 sm:px-6 sm:py-4">
+        <div class="flex items-center gap-2.5 mb-3">
+            <h3 class="text-xs sm:text-sm font-extrabold tracking-wider text-white uppercase">KẾT LUẬN KHOA HỌC</h3>
+            <span class="text-slate-600">|</span>
+            <span class="text-xs font-medium tracking-wider text-slate-400 uppercase">BÁO CÁO THỰC NGHIỆM</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Kết luận 1 -->
+            <div class="sub-card rounded-xl p-3 flex items-center gap-3 border-l-2 border-l-sky-400">
+                <div class="w-10 h-10 rounded-lg bg-sky-500/15 flex items-center justify-center shrink-0 text-sky-400">
+                    <i data-lucide="wind" class="w-5 h-5"></i>
+                </div>
+                <p class="text-xs sm:text-[13px] text-slate-200 leading-snug font-medium">
+                    Gió càng mạnh,<br><span class="text-sky-300 font-semibold">bay hơi càng nhanh.</span>
+                </p>
+            </div>
+
+            <!-- Kết luận 2 -->
+            <div class="sub-card rounded-xl p-3 flex items-center gap-3 border-l-2 border-l-emerald-400">
+                <div class="w-10 h-10 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0 text-emerald-400">
+                    <i data-lucide="gauge" class="w-5 h-5"></i>
+                </div>
+                <p class="text-xs sm:text-[13px] text-slate-200 leading-snug font-medium">
+                    Áp suất càng giảm,<br><span class="text-emerald-300 font-semibold">bay hơi càng nhanh.</span>
+                </p>
+            </div>
+
+            <!-- Kết luận 3 -->
+            <div class="sub-card rounded-xl p-3 flex items-center gap-3 border-l-2 border-l-blue-400">
+                <div class="w-10 h-10 rounded-lg bg-blue-500/15 flex items-center justify-center shrink-0 text-blue-400">
+                    <i data-lucide="scaling" class="w-5 h-5"></i>
+                </div>
+                <p class="text-xs sm:text-[13px] text-slate-200 leading-snug font-medium">
+                    Diện tích mặt thoáng càng lớn,<br><span class="text-blue-300 font-semibold">bay hơi càng nhanh.</span>
+                </p>
+            </div>
+
+            <!-- Kết luận 4 -->
+            <div class="sub-card rounded-xl p-3 flex items-center gap-3 border-l-2 border-l-orange-400">
+                <div class="w-10 h-10 rounded-lg bg-orange-500/15 flex items-center justify-center shrink-0 text-orange-400">
+                    <i data-lucide="thermometer-sun" class="w-5 h-5"></i>
+                </div>
+                <p class="text-xs sm:text-[13px] text-slate-200 leading-snug font-medium">
+                    Nhiệt độ càng cao,<br><span class="text-orange-300 font-semibold">bay hơi càng nhanh.</span>
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- SCRIPT MÔ PHỎNG VẬT LÝ & ĐỒ HỌA -->
+    <script>
+        // Khởi tạo biểu tượng Lucide
+        lucide.createIcons();
+
+        // Trạng thái tham số thí nghiệm (khớp với giá trị ban đầu trong hình)
+        const state = {
+            wind: 5.2,        // m/s (0 - 15)
+            pressure: 0.85,   // atm (0.2 - 2.0)
+            area: 150,        // cm² (50 - 300)
+            temp: 65,         // °C (10 - 100)
+            isRunning: true,
+            soundEnabled: false,
+            fanAngle: 0,
+            time: 0,
+            evapRate: 4.8     // g/phút
+        };
+
+        // Lưu lịch sử tốc độ bay hơi để vẽ đồ thị
+        const rateHistory = new Array(50).fill(4.8);
+
+        // Tham chiếu DOM Elements
+        const simCanvas = document.getElementById('simCanvas');
+        const ctx = simCanvas.getContext('2d');
+        const chartCanvas = document.getElementById('chartCanvas');
+        const chartCtx = chartCanvas.getContext('2d');
+
+        const sliders = {
+            wind: document.getElementById('slider-wind'),
+            pressure: document.getElementById('slider-pressure'),
+            area: document.getElementById('slider-area'),
+            temp: document.getElementById('slider-temp')
+        };
+
+        const displays = {
+            wind: document.getElementById('val-wind'),
+            pressure: document.getElementById('val-pressure'),
+            area: document.getElementById('val-area'),
+            temp: document.getElementById('val-temp'),
+            descWind: document.getElementById('desc-wind'),
+            descPressure: document.getElementById('desc-pressure'),
+            descArea: document.getElementById('desc-area'),
+            descTemp: document.getElementById('desc-temp'),
+            evapRate: document.getElementById('evap-rate-val'),
+            rateBadge: document.getElementById('rate-level-badge')
+        };
+
+        // Cập nhật màu nền tiến trình cho từng thanh trượt
+        function updateSliderTrackFill(slider, color) {
+            const min = parseFloat(slider.min);
+            const max = parseFloat(slider.max);
+            const val = parseFloat(slider.value);
+            const pct = ((val - min) / (max - min)) * 100;
+            slider.style.background = `linear-gradient(to right, ${color} 0%, ${color} ${pct}%, #23384b ${pct}%, #23384b 100%)`;
+            slider.style.borderRadius = '999px';
+            slider.style.height = '7px';
+        }
+
+        // Công thức vật lý tính tốc độ bay hơi (g/phút)
+        // Tỉ lệ thuận với Nhiệt độ (hàm mũ theo áp suất hơi bão hòa), Diện tích mặt thoáng, Tốc độ gió và tỉ lệ nghịch với Áp suất khí quyển
+        function calculateEvaporationRate() {
+            // Hệ số nhiệt độ (10°C -> ~0.35, 65°C -> ~1.55, 100°C -> ~3.1)
+            const tempFactor = 0.25 * Math.exp(0.028 * state.temp);
+            // Hệ số diện tích (chuẩn hóa tại 150 cm² = 1.0)
+            const areaFactor = state.area / 150;
+            // Hệ số gió (0 m/s -> 0.55, 5.2 m/s -> 1.15, 15 m/s -> 2.25)
+            const windFactor = 0.55 + (state.wind * 0.115);
+            // Hệ số áp suất (chuẩn hóa tại 0.85 atm ~ 1.15, áp suất càng thấp bay hơi càng nhanh)
+            const pressureFactor = Math.pow(1.0 / state.pressure, 0.75);
+
+            // Hiệu chỉnh hằng số để tại (5.2 m/s, 0.85 atm, 150 cm², 65°C) đạt đúng ~4.8 g/phút như hình mẫu
+            const rawRate = 2.41 * tempFactor * areaFactor * windFactor * pressureFactor;
+            state.evapRate = Math.max(0.1, Math.min(99.9, rawRate));
+            return state.evapRate;
+        }
+
+        // Cập nhật mô tả trạng thái và giao diện khi kéo thanh trượt
+        function syncUI() {
+            displays.wind.textContent = state.wind.toFixed(1);
+            displays.pressure.textContent = state.pressure.toFixed(2);
+            displays.area.textContent = Math.round(state.area);
+            displays.temp.textContent = Math.round(state.temp);
+
+            // Cập nhật nhận xét động cho từng yếu tố
+            if (state.wind === 0) displays.descWind.textContent = "Không có gió - Hơi nước tích tụ trên mặt thoáng";
+            else if (state.wind < 4) displays.descWind.textContent = "Gió nhẹ - Khuếch tán hơi nước chậm";
+            else if (state.wind < 10) displays.descWind.textContent = "Gió mạnh - Đẩy nhanh phân tử hơi nước";
+            else displays.descWind.textContent = "Gió rất mạnh - Cuốn trôi hơi nước tức thì";
+
+            if (state.pressure < 0.6) displays.descPressure.textContent = "Áp suất rất thấp - Phân tử thoát ra cực dễ";
+            else if (state.pressure <= 1.05) displays.descPressure.textContent = "Áp suất thấp - Dễ bay hơi";
+            else displays.descPressure.textContent = "Áp suất cao - Cản trở phân tử thoát khỏi bề mặt";
+
+            if (state.area < 100) displays.descArea.textContent = "Bề mặt hẹp - Ít phân tử tiếp xúc mặt thoáng";
+            else if (state.area <= 200) displays.descArea.textContent = "Bề mặt rộng - Tăng tiếp xúc";
+            else displays.descArea.textContent = "Bề mặt rất rộng - Tối đa hóa số phân tử thoát";
+
+            if (state.temp < 30) displays.descTemp.textContent = "Nhiệt độ thấp - Phân tử chuyển động chậm";
+            else if (state.temp < 55) displays.descTemp.textContent = "Nhiệt độ trung bình - Động năng tăng dần";
+            else if (state.temp < 85) displays.descTemp.textContent = "Nhiệt độ cao - Tăng động năng phân tử";
+            else displays.descTemp.textContent = "Rất nóng (gần sôi) - Bay hơi mãnh liệt";
+
+            // Cập nhật màu track sliders
+            updateSliderTrackFill(sliders.wind, '#38bdf8');
+            updateSliderTrackFill(sliders.pressure, '#34d399');
+            updateSliderTrackFill(sliders.area, '#60a5fa');
+            updateSliderTrackFill(sliders.temp, '#fb923c');
+
+            // Tính và hiển thị tốc độ bay hơi
+            const rate = calculateEvaporationRate();
+            displays.evapRate.textContent = rate.toFixed(1);
+
+            if (rate < 1.5) {
+                displays.rateBadge.textContent = "Rất chậm";
+                displays.rateBadge.className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700/60 text-slate-300 border border-slate-600";
+            } else if (rate < 4.0) {
+                displays.rateBadge.textContent = "Trung bình";
+                displays.rateBadge.className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-teal-500/20 text-teal-300 border border-teal-400/30";
+            } else if (rate < 8.5) {
+                displays.rateBadge.textContent = "Khá nhanh";
+                displays.rateBadge.className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30";
+            } else {
+                displays.rateBadge.textContent = "Rất nhanh";
+                displays.rateBadge.className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-500/20 text-orange-300 border border-orange-400/30";
+            }
+        }
+
+        // Gắn sự kiện lắng nghe cho các thanh trượt
+        sliders.wind.addEventListener('input', (e) => { state.wind = parseFloat(e.target.value); syncUI(); });
+        sliders.pressure.addEventListener('input', (e) => { state.pressure = parseFloat(e.target.value); syncUI(); });
+        sliders.area.addEventListener('input', (e) => { state.area = parseFloat(e.target.value); syncUI(); });
+        sliders.temp.addEventListener('input', (e) => { state.temp = parseFloat(e.target.value); syncUI(); });
+
+        // Nút Đặt lại
+        document.getElementById('btn-preset').addEventListener('click', () => {
+            state.wind = 5.2;
+            state.pressure = 0.85;
+            state.area = 150;
+            state.temp = 65;
+            sliders.wind.value = state.wind;
+            sliders.pressure.value = state.pressure;
+            sliders.area.value = state.area;
+            sliders.temp.value = state.temp;
+            syncUI();
+        });
+
+        // Nút Bắt đầu / Tạm dừng
+        const btnToggle = document.getElementById('btn-toggle');
+        const iconToggle = document.getElementById('icon-toggle');
+        const textToggle = document.getElementById('text-toggle');
+        const statusBadge = document.getElementById('status-badge');
+
+        btnToggle.addEventListener('click', () => {
+            state.isRunning = !state.isRunning;
+            if (state.isRunning) {
+                textToggle.textContent = "Tạm dừng";
+                iconToggle.setAttribute('data-lucide', 'pause');
+                btnToggle.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-semibold text-sm glow-emerald transition active:scale-95";
+                statusBadge.textContent = "Đang mô phỏng";
+                statusBadge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium";
+            } else {
+                textToggle.textContent = "Tiếp tục";
+                iconToggle.setAttribute('data-lucide', 'play');
+                btnToggle.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-semibold text-sm shadow-lg transition active:scale-95";
+                statusBadge.textContent = "Đã tạm dừng";
+                statusBadge.className = "text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-medium";
+            }
+            lucide.createIcons();
+        });
+
+        // Âm thanh mô phỏng nhẹ nhàng bằng Web Audio API (tùy chọn bật/tắt)
+        let audioCtx = null;
+        let noiseNode = null;
+        let gainNode = null;
+
+        function toggleAudio() {
+            state.soundEnabled = !state.soundEnabled;
+            const iconSound = document.getElementById('icon-sound');
+            if (state.soundEnabled) {
+                iconSound.setAttribute('data-lucide', 'volume-2');
+                iconSound.classList.add('text-sky-400');
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const bufferSize = 2 * audioCtx.sampleRate;
+                    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                    const output = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        output[i] = Math.random() * 2 - 1;
+                    }
+                    noiseNode = audioCtx.createBufferSource();
+                    noiseNode.buffer = noiseBuffer;
+                    noiseNode.loop = true;
+
+                    const filter = audioCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 320;
+
+                    gainNode = audioCtx.createGain();
+                    gainNode.gain.value = 0.02;
+
+                    noiseNode.connect(filter);
+                    filter.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    noiseNode.start(0);
+                } else if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } else {
+                iconSound.setAttribute('data-lucide', 'volume-x');
+                iconSound.classList.remove('text-sky-400');
+                if (audioCtx) audioCtx.suspend();
+            }
+            lucide.createIcons();
+        }
+        document.getElementById('btn-sound').addEventListener('click', toggleAudio);
+
+        // ==========================================
+        // HỆ THỐNG HẠT PHÂN TỬ H2O & KHÓI HƠI NƯỚC
+        // ==========================================
+        const liquidMolecules = [];
+        const vaporMolecules = [];
+        const steamWisps = [];
+        const windLines = [];
+
+        // Khởi tạo phân tử trong lòng chất lỏng
+        for (let i = 0; i < 38; i++) {
+            liquidMolecules.push({
+                rx: Math.random(), // Tọa độ tương đối 0..1 trong bể
+                ry: Math.random(),
+                vx: (Math.random() - 0.5) * 0.015,
+                vy: (Math.random() - 0.5) * 0.015,
+                angle: Math.random() * Math.PI * 2,
+                vAngle: (Math.random() - 0.5) * 0.06
+            });
+        }
+
+        // Khởi tạo các vệt gió
+        for (let i = 0; i < 6; i++) {
+            windLines.push({
+                progress: Math.random(),
+                yOffset: (i - 2.5) * 14,
+                speed: 0.8 + Math.random() * 0.4
+            });
+        }
+
+        // Hàm vẽ một phân tử nước H2O (1 nguyên tử Oxy xanh ngọc + 2 nguyên tử Hydro trắng)
+        function drawWaterMolecule(ctx, x, y, scale, angle, alpha = 1) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.globalAlpha = alpha;
+
+            // Nguyên tử Oxy (O) ở giữa
+            const gradO = ctx.createRadialGradient(-2 * scale, -2 * scale, 1, 0, 0, 6.5 * scale);
+            gradO.addColorStop(0, '#bae6fd');
+            gradO.addColorStop(0.5, '#0284c7');
+            gradO.addColorStop(1, '#0c4a6e');
+            ctx.fillStyle = gradO;
+            ctx.beginPath();
+            ctx.arc(0, 0, 6.2 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hai nguyên tử Hydro (H) góc 104.5 độ
+            const hDist = 6.8 * scale;
+            const hAngle = 0.91; // ~52 độ mỗi bên
+            const positions = [
+                { hx: Math.cos(-hAngle) * hDist, hy: Math.sin(-hAngle) * hDist },
+                { hx: Math.cos(hAngle) * hDist, hy: Math.sin(hAngle) * hDist }
+            ];
+
+            positions.forEach(p => {
+                const gradH = ctx.createRadialGradient(p.hx - 1 * scale, p.hy - 1 * scale, 0.5, p.hx, p.hy, 3.6 * scale);
+                gradH.addColorStop(0, '#ffffff');
+                gradH.addColorStop(0.7, '#cbd5e1');
+                gradH.addColorStop(1, '#64748b');
+                ctx.fillStyle = gradH;
+                ctx.beginPath();
+                ctx.arc(p.hx, p.hy, 3.5 * scale, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.restore();
+        }
+
+        // Xử lý kích thước Canvas sắc nét theo màn hình Retina/HiDPI
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+            
+            const simRect = simCanvas.parentElement.getBoundingClientRect();
+            simCanvas.width = simRect.width * dpr;
+            simCanvas.height = simRect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            const chartRect = chartCanvas.parentElement.getBoundingClientRect();
+            chartCanvas.width = chartRect.width * dpr;
+            chartCanvas.height = chartRect.height * dpr;
+            chartCtx.scale(dpr, dpr);
+        }
+        window.addEventListener('resize', resizeCanvases);
+
+        // Vẽ nhãn thông số dạng hộp kính trên Canvas (giống hình mẫu)
+        function drawCanvasCallout(ctx, x, y, w, h, title, valueText, iconType) {
+            ctx.save();
+            // Nền hộp
+            ctx.fillStyle = 'rgba(15, 28, 42, 0.85)';
+            ctx.strokeStyle = 'rgba(125, 175, 215, 0.35)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            if (iconType === 'pressure') {
+                // Đồng hồ áp kế tròn bên trái
+                const cx = x + 24;
+                const cy = y + h / 2;
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#475569';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Vạch chia áp kế
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1;
+                for (let a = -2.2; a <= 2.2; a += 0.7) {
+                    ctx.beginPath();
+                    ctx.moveTo(cx + Math.sin(a) * 9, cy - Math.cos(a) * 9);
+                    ctx.lineTo(cx + Math.sin(a) * 12, cy - Math.cos(a) * 12);
+                    ctx.stroke();
+                }
+
+                // Kim đồng hồ xoay theo giá trị áp suất
+                const needleAngle = -2.0 + ((state.pressure - 0.2) / 1.8) * 4.0;
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.sin(needleAngle) * 11, cy - Math.cos(needleAngle) * 11);
+                ctx.stroke();
+
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Chữ
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 11px Inter';
+                ctx.fillText(title, x + 46, y + 20);
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '700 13px Inter';
+                ctx.fillText(valueText, x + 46, y + 38);
+            } else if (iconType === 'temp') {
+                // Nhiệt kế bên trái
+                const tx = x + 22;
+                const ty = y + h / 2;
+                // Ống thủy tinh
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(tx - 3.5, ty - 15, 7, 22, 3.5);
+                ctx.stroke();
+
+                // Mức thủy ngân đỏ theo nhiệt độ
+                const fillH = 4 + ((state.temp - 10) / 90) * 16;
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(tx - 2, ty + 7 - fillH, 4, fillH);
+
+                // Bầu nhiệt kế
+                ctx.beginPath();
+                ctx.arc(tx, ty + 10, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 11px Inter';
+                ctx.fillText(title, x + 38, y + 20);
+                ctx.fillStyle = '#fb923c';
+                ctx.font = '800 15px Inter';
+                ctx.fillText(valueText, x + 38, y + 39);
+            } else if (iconType === 'area') {
+                // Nhãn diện tích mặt thoáng bên trái bể
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = '600 11px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(title, x + w / 2, y + 18);
+
+                // Mũi tên hai chiều
+                const ay = y + 33;
+                const leftX = x + 14;
+                const rightX = x + w - 14;
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(leftX, ay);
+                ctx.lineTo(rightX, ay);
+                // Đầu mũi tên trái
+                ctx.moveTo(leftX + 5, ay - 4);
+                ctx.lineTo(leftX, ay);
+                ctx.lineTo(leftX + 5, ay + 4);
+                // Đầu mũi tên phải
+                ctx.moveTo(rightX - 5, ay - 4);
+                ctx.lineTo(rightX, ay);
+                ctx.lineTo(rightX - 5, ay + 4);
+                // Thanh chặn 2 đầu
+                ctx.moveTo(leftX - 3, ay - 6);
+                ctx.lineTo(leftX - 3, ay + 6);
+                ctx.moveTo(rightX + 3, ay - 6);
+                ctx.lineTo(rightX + 3, ay + 6);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // Vòng lặp vẽ và cập nhật vật lý chính
+        function renderSimulation() {
+            const width = simCanvas.width / (window.devicePixelRatio || 1);
+            const height = simCanvas.height / (window.devicePixelRatio || 1);
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Tính toán kích thước bể nước co giãn linh hoạt theo Diện tích mặt thoáng (50 -> 300 cm²)
+            const areaRatio = (state.area - 50) / 250; // 0.0 -> 1.0
+            const minTankW = Math.min(width * 0.34, 155);
+            const maxTankW = Math.min(width * 0.56, 300);
+            const tankW = minTankW + areaRatio * (maxTankW - minTankW);
+            const tankH = Math.min(height * 0.32, 118);
+
+            const centerX = width * 0.52;
+            const tankLeft = centerX - tankW / 2;
+            const tankTop = height * 0.44;
+            const tankBottom = tankTop + tankH;
+            const waterSurfaceY = tankTop + tankH * 0.24;
+
+            if (state.isRunning) {
+                state.time += 0.016;
+                // Tốc độ quay của cánh quạt tỉ lệ với tốc độ gió
+                state.fanAngle += (state.wind * 0.032);
+
+                // Cập nhật âm thanh theo gió & nhiệt độ
+                if (state.soundEnabled && gainNode) {
+                    gainNode.gain.setTargetAtTime(0.008 + (state.wind / 15) * 0.025 + (state.evapRate / 50) * 0.02, audioCtx.currentTime, 0.1);
+                }
+            }
+
+            // 1. VẼ BẾP ĐUN / NGUỒN NHIỆT BÊN DƯỚI BỂ
+            const burnerY = tankBottom + 14;
+            const burnerW = tankW * 0.72;
+            // Đế bếp kim loại
+            const baseGrad = ctx.createLinearGradient(centerX - burnerW / 2, burnerY, centerX + burnerW / 2, burnerY);
+            baseGrad.addColorStop(0, '#1e293b');
+            baseGrad.addColorStop(0.5, '#475569');
+            baseGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = baseGrad;
+            ctx.beginPath();
+            ctx.ellipse(centerX, burnerY + 6, burnerW / 2, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Ngọn lửa gas tỉ lệ theo nhiệt độ (10°C -> tắt/nhỏ, 100°C -> cháy rực)
+            const heatIntensity = Math.max(0, (state.temp - 12) / 88);
+            if (heatIntensity > 0.02) {
+                // Quầng sáng nhiệt dưới đáy bể
+                const glowGrad = ctx.createRadialGradient(centerX, burnerY - 4, 5, centerX, burnerY - 8, burnerW * 0.65);
+                glowGrad.addColorStop(0, `rgba(251, 146, 60, ${0.45 * heatIntensity})`);
+                glowGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+                ctx.fillStyle = glowGrad;
+                ctx.fillRect(centerX - burnerW, burnerY - 45, burnerW * 2, 55);
+
+                const flameCount = 11;
+                for (let i = 0; i < flameCount; i++) {
+                    const ratio = (i / (flameCount - 1)) * 2 - 1; // -1..1
+                    const fx = centerX + ratio * (burnerW * 0.42);
+                    const flicker = Math.sin(state.time * 14 + i * 1.7) * 3 * heatIntensity;
+                    const fh = (10 + heatIntensity * 18) * (1 - Math.abs(ratio) * 0.25) + flicker;
+
+                    const fGrad = ctx.createLinearGradient(fx, burnerY + 2, fx, burnerY - fh);
+                    fGrad.addColorStop(0, '#38bdf8');
+                    fGrad.addColorStop(0.35, '#f97316');
+                    fGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+
+                    ctx.fillStyle = fGrad;
+                    ctx.beginPath();
+                    ctx.moveTo(fx - 7, burnerY + 2);
+                    ctx.quadraticCurveTo(fx, burnerY - fh * 1.3, fx + 7, burnerY + 2);
+                    ctx.fill();
+                }
+            }
+
+            // 2. VẼ QUẠT GIÓ BÊN TRÁI
+            const fanX = Math.max(46, tankLeft - 92);
+            const fanY = waterSurfaceY - 22;
+            const fanR = 26;
+
+            // Vỏ quạt 3D
+            ctx.save();
+            ctx.translate(fanX, fanY);
+            const housingGrad = ctx.createLinearGradient(-fanR, -fanR, fanR, fanR);
+            housingGrad.addColorStop(0, '#64748b');
+            housingGrad.addColorStop(0.5, '#334155');
+            housingGrad.addColorStop(1, '#1e293b');
+            ctx.fillStyle = housingGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, fanR + 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Lồng quạt tối màu
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(0, 0, fanR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 5 cánh quạt xoay
+            ctx.save();
+            ctx.rotate(state.fanAngle);
+            for (let b = 0; b < 5; b++) {
+                ctx.rotate((Math.PI * 2) / 5);
+                ctx.fillStyle = '#94a3b8';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(10, -12, fanR - 3, -4);
+                ctx.quadraticCurveTo(14, 6, 0, 0);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            // Trục tâm quạt
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.arc(0, 0, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Chữ chú thích dưới quạt
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = '700 11px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('Gió:', fanX, fanY + fanR + 22);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '400 10.5px Inter';
+            ctx.fillText('Thổi qua bề mặt', fanX, fanY + fanR + 36);
+
+            // Hiệu ứng luồng gió thổi từ quạt ngang qua mặt nước
+            if (state.wind > 0.2) {
+                const windAlpha = Math.min(0.85, 0.2 + (state.wind / 15) * 0.65);
+                ctx.strokeStyle = `rgba(125, 211, 252, ${windAlpha})`;
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+
+                windLines.forEach((wl, idx) => {
+                    if (state.isRunning) {
+                        wl.progress += (0.008 + state.wind * 0.0022) * wl.speed;
+                        if (wl.progress > 1) wl.progress = 0;
+                    }
+                    const startX = fanX + fanR + 12 + wl.progress * (tankLeft - fanX + 20);
+                    const len = 26 + state.wind * 2.2;
+                    const wy = fanY + wl.yOffset * 0.65 + Math.sin(state.time * 6 + idx) * 2;
+
+                    ctx.beginPath();
+                    ctx.moveTo(startX, wy);
+                    ctx.quadraticCurveTo(startX + len * 0.5, wy - 3, startX + len, wy);
+                    // Mũi tên gió
+                    ctx.lineTo(startX + len - 6, wy - 4);
+                    ctx.moveTo(startX + len, wy);
+                    ctx.lineTo(startX + len - 6, wy + 4);
+                    ctx.stroke();
+                });
+            }
+
+            // 3. VẼ KHỐI NƯỚC TRONG BỂ
+            const waterGrad = ctx.createLinearGradient(0, waterSurfaceY, 0, tankBottom);
+            waterGrad.addColorStop(0, 'rgba(56, 189, 248, 0.52)');
+            waterGrad.addColorStop(0.5, 'rgba(14, 116, 144, 0.62)');
+            waterGrad.addColorStop(1, 'rgba(12, 74, 110, 0.82)');
+
+            ctx.fillStyle = waterGrad;
+            ctx.beginPath();
+            ctx.moveTo(tankLeft + 2, waterSurfaceY);
+            // Gợn sóng nhẹ trên bề mặt nước (sóng mạnh hơn khi gió lớn)
+            const waveAmp = 1.2 + (state.wind / 15) * 3.2;
+            const segments = 24;
+            for (let s = 0; s <= segments; s++) {
+                const sx = tankLeft + 2 + (s / segments) * (tankW - 4);
+                const sy = waterSurfaceY + Math.sin(state.time * (3 + state.wind * 0.4) + s * 0.5) * waveAmp;
+                ctx.lineTo(sx, sy);
+            }
+            ctx.lineTo(tankLeft + tankW - 2, tankBottom - 6);
+            ctx.quadraticCurveTo(tankLeft + tankW - 2, tankBottom, tankLeft + tankW - 8, tankBottom);
+            ctx.lineTo(tankLeft + 8, tankBottom);
+            ctx.quadraticCurveTo(tankLeft + 2, tankBottom, tankLeft + 2, tankBottom - 6);
+            ctx.closePath();
+            ctx.fill();
+
+            // Mặt thoáng elip sáng bóng tạo chiều sâu 3D
+            ctx.fillStyle = 'rgba(186, 230, 253, 0.25)';
+            ctx.beginPath();
+            ctx.ellipse(centerX, waterSurfaceY, tankW / 2 - 2, 7, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.6)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // 4. VẼ CÁC PHÂN TỬ H2O TRONG LÒNG CHẤT LỎNG
+            const thermalAgitation = 0.4 + (state.temp / 100) * 2.4;
+            liquidMolecules.forEach(m => {
+                if (state.isRunning) {
+                    m.rx += m.vx * thermalAgitation;
+                    m.ry += m.vy * thermalAgitation;
+                    m.angle += m.vAngle * thermalAgitation;
+
+                    if (m.rx < 0.06 || m.rx > 0.94) m.vx *= -1;
+                    if (m.ry < 0.08 || m.ry > 0.92) m.vy *= -1;
+                    m.rx = Math.max(0.06, Math.min(0.94, m.rx));
+                    m.ry = Math.max(0.08, Math.min(0.92, m.ry));
+                }
+
+                const mx = tankLeft + 10 + m.rx * (tankW - 20);
+                const my = waterSurfaceY + 8 + m.ry * (tankBottom - waterSurfaceY - 16);
+                drawWaterMolecule(ctx, mx, my, 0.85, m.angle, 0.88);
+            });
+
+            // 5. SINH VÀ VẼ PHÂN TỬ HƠI NƯỚC BAY LÊN + LÀN KHÓI MỜ
+            if (state.isRunning) {
+                // Xác suất sinh phân tử bay hơi tỉ lệ thuận với evapRate
+                const spawnChance = Math.min(0.45, state.evapRate * 0.028);
+                if (Math.random() < spawnChance && vaporMolecules.length < 42) {
+                    vaporMolecules.push({
+                        x: tankLeft + 16 + Math.random() * (tankW - 32),
+                        y: waterSurfaceY - 2,
+                        vy: -(0.7 + (state.temp / 100) * 1.1 + Math.random() * 0.6),
+                        vx: (Math.random() - 0.5) * 0.4,
+                        angle: Math.random() * Math.PI * 2,
+                        vAngle: (Math.random() - 0.5) * 0.05,
+                        life: 1.0
+                    });
+                }
+
+                // Sinh dải khói hơi nước bốc lên
+                if (Math.random() < 0.14 && steamWisps.length < 16) {
+                    steamWisps.push({
+                        x: tankLeft + 25 + Math.random() * (tankW - 50),
+                        y: waterSurfaceY - 5,
+                        vy: -(0.6 + (state.temp / 100) * 0.8),
+                        radius: 14 + Math.random() * 14,
+                        life: 1.0,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            // Vẽ các dải khói hơi nước
+            for (let i = steamWisps.length - 1; i >= 0; i--) {
+                const sw = steamWisps[i];
+                if (state.isRunning) {
+                    sw.y += sw.vy;
+                    // Gió đẩy khói lệch sang phải
+                    sw.x += state.wind * 0.14 + Math.sin(state.time * 3 + sw.phase) * 0.35;
+                    sw.radius += 0.12;
+                    sw.life -= 0.008;
+                }
+                if (sw.life <= 0) {
+                    steamWisps.splice(i, 1);
+                    continue;
+                }
+                const sGrad = ctx.createRadialGradient(sw.x, sw.y, 2, sw.x, sw.y, sw.radius);
+                sGrad.addColorStop(0, `rgba(224, 242, 254, ${sw.life * 0.22})`);
+                sGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+                ctx.fillStyle = sGrad;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Vẽ các mũi tên chỉ hướng hơi nước thoát lên trên mặt thoáng
+            const arrowCount = 3;
+            for (let a = 0; a < arrowCount; a++) {
+                const ax = centerX + (a - 1) * (tankW * 0.24);
+                const ayBase = waterSurfaceY - 12;
+                const shift = (state.time * (18 + state.evapRate * 2)) % 22;
+                const ay = ayBase - shift;
+                const windDrift = state.wind * 1.4;
+
+                ctx.strokeStyle = `rgba(186, 230, 253, ${0.45 * (1 - shift / 22)})`;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(ax, ay + 16);
+                ctx.quadraticCurveTo(ax + windDrift * 0.4, ay + 8, ax + windDrift, ay);
+                ctx.lineTo(ax + windDrift - 4, ay + 5);
+                ctx.moveTo(ax + windDrift, ay);
+                ctx.lineTo(ax + windDrift + 5, ay + 4);
+                ctx.stroke();
+            }
+
+            // Vẽ các phân tử H2O đã thoát ra khỏi bề mặt
+            for (let i = vaporMolecules.length - 1; i >= 0; i--) {
+                const vm = vaporMolecules[i];
+                if (state.isRunning) {
+                    vm.y += vm.vy;
+                    // Gió càng mạnh đẩy phân tử hơi nước bay dạt sang phải càng nhanh
+                    vm.x += vm.vx + (state.wind * 0.22);
+                    vm.angle += vm.vAngle;
+                    vm.life -= 0.0085;
+                }
+                if (vm.life <= 0 || vm.y < 10 || vm.x > width - 10) {
+                    vaporMolecules.splice(i, 1);
+                    continue;
+                }
+                drawWaterMolecule(ctx, vm.x, vm.y, 1.0, vm.angle, Math.min(1, vm.life * 1.4));
+            }
+
+            // 6. VẼ THÀNH BỂ THỦY TINH TRONG SUỐT BAO NGOÀI
+            ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(tankLeft, tankTop, tankW, tankH, 10);
+            ctx.stroke();
+
+            // Viền sáng phản chiếu góc trái bể
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(tankLeft + 5, tankTop + 8);
+            ctx.lineTo(tankLeft + 5, tankBottom - 8);
+            ctx.stroke();
+
+            // 7. VẼ CÁC NHÃN THÔNG SỐ TRỰC QUAN TRÊN CANVAS (GIỐNG HÌNH MẪU)
+            // Nhãn Diện tích mặt thoáng (bên trái bể)
+            const areaBoxW = 104;
+            const areaBoxH = 46;
+            const areaBoxX = Math.max(10, tankLeft - areaBoxW - 18);
+            const areaBoxY = tankTop + tankH * 0.42;
+            // Đường nối từ nhãn vào thành bể
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(areaBoxX + areaBoxW, areaBoxY + areaBoxH / 2);
+            ctx.lineTo(tankLeft, areaBoxY + areaBoxH / 2);
+            ctx.stroke();
+            drawCanvasCallout(ctx, areaBoxX, areaBoxY, areaBoxW, areaBoxH, `Diện tích: ${Math.round(state.area)} cm²`, '', 'area');
+
+            // Nhãn Áp suất (góc trên bên phải bể, có ống đo cắm xuống mặt thoáng)
+            const pressBoxW = 132;
+            const pressBoxH = 50;
+            const pressBoxX = Math.min(width - pressBoxW - 10, tankLeft + tankW + 16);
+            const pressBoxY = tankTop - 36;
+            // Ống dẫn áp kế cắm vào sát mặt thoáng
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(pressBoxX + 24, pressBoxY + pressBoxH);
+            ctx.lineTo(pressBoxX + 24, waterSurfaceY - 4);
+            ctx.lineTo(tankLeft + tankW - 16, waterSurfaceY - 4);
+            ctx.stroke();
+            drawCanvasCallout(ctx, pressBoxX, pressBoxY, pressBoxW, pressBoxH, 'Áp suất:', `P = ${state.pressure.toFixed(2)} atm`, 'pressure');
+
+            // Nhãn Nhiệt độ (góc dưới bên phải bể, nối tới đáy bể)
+            const tempBoxW = 114;
+            const tempBoxH = 50;
+            const tempBoxX = Math.min(width - tempBoxW - 10, tankLeft + tankW + 16);
+            const tempBoxY = tankBottom - 16;
+            ctx.strokeStyle = 'rgba(251, 146, 60, 0.6)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(tempBoxX, tempBoxY + 25);
+            ctx.lineTo(tankLeft + tankW - 8, tankBottom - 4);
+            ctx.stroke();
+            drawCanvasCallout(ctx, tempBoxX, tempBoxY, tempBoxW, tempBoxH, 'Nhiệt độ:', `${Math.round(state.temp)}°C`, 'temp');
+        }
+
+        // Vẽ biểu đồ đường lịch sử tốc độ bay hơi ở góc dưới
+        let frameCounter = 0;
+        function renderChart() {
+            const w = chartCanvas.width / (window.devicePixelRatio || 1);
+            const h = chartCanvas.height / (window.devicePixelRatio || 1);
+
+            if (state.isRunning) {
+                frameCounter++;
+                if (frameCounter % 6 === 0) {
+                    rateHistory.push(state.evapRate);
+                    if (rateHistory.length > 50) rateHistory.shift();
+                }
+            }
+
+            chartCtx.clearRect(0, 0, w, h);
+
+            // Vẽ lưới nền mờ
+            chartCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+            chartCtx.lineWidth = 1;
+            for (let gx = 0; gx < w; gx += 20) {
+                chartCtx.beginPath();
+                chartCtx.moveTo(gx, 0);
+                chartCtx.lineTo(gx, h);
+                chartCtx.stroke();
+            }
+            for (let gy = 0; gy < h; gy += 14) {
+                chartCtx.beginPath();
+                chartCtx.moveTo(0, gy);
+                chartCtx.lineTo(w, gy);
+                chartCtx.stroke();
+            }
+
+            // Tính tỉ lệ trục Y tự động theo giá trị lớn nhất trong lịch sử
+            const maxVal = Math.max(10, ...rateHistory) * 1.15;
+            const stepX = w / (rateHistory.length - 1);
+
+            // Vùng tô gradient dưới đường biểu diễn
+            const areaGrad = chartCtx.createLinearGradient(0, 0, 0, h);
+            areaGrad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+            areaGrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+            chartCtx.beginPath();
+            chartCtx.moveTo(0, h);
+            rateHistory.forEach((val, idx) => {
+                const px = idx * stepX;
+                const py = h - 6 - (val / maxVal) * (h - 14);
+                chartCtx.lineTo(px, py);
+            });
+            chartCtx.lineTo(w, h);
+            chartCtx.closePath();
+            chartCtx.fillStyle = areaGrad;
+            chartCtx.fill();
+
+            // Đường biểu diễn chính
+            chartCtx.beginPath();
+            rateHistory.forEach((val, idx) => {
+                const px = idx * stepX;
+                const py = h - 6 - (val / maxVal) * (h - 14);
+                if (idx === 0) chartCtx.moveTo(px, py);
+                else chartCtx.lineTo(px, py);
+            });
+            chartCtx.strokeStyle = '#38bdf8';
+            chartCtx.lineWidth = 2;
+            chartCtx.stroke();
+
+            // Điểm tròn phát sáng ở cuối đường
+            const lastVal = rateHistory[rateHistory.length - 1];
+            const lastY = h - 6 - (lastVal / maxVal) * (h - 14);
+            chartCtx.fillStyle = '#38bdf8';
+            chartCtx.beginPath();
+            chartCtx.arc(w - 3, lastY, 3.5, 0, Math.PI * 2);
+            chartCtx.fill();
+            chartCtx.strokeStyle = '#ffffff';
+            chartCtx.lineWidth = 1.2;
+            chartCtx.stroke();
+        }
+
+        // Vòng lặp chính
+        function animate() {
+            renderSimulation();
+            renderChart();
+            requestAnimationFrame(animate);
+        }
+
+        // Khởi chạy ứng dụng khi tải trang xong
+        window.onload = function () {
+            resizeCanvases();
+            syncUI();
+            animate();
+        };
+    </script>
+</body>
+</html>
