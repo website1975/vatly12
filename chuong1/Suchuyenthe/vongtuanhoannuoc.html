@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vòng Tuần Hoàn Của Nước - Mô Phỏng Chuyển Pha</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter & Be Vietnam Pro for crisp Vietnamese typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 30%, #f4f9fc 0%, #e2eef6 100%);
+            color: #1e293b;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Custom Range Sliders */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid #2563eb;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -6px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transition: transform 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        /* Temperature Slider Gradient */
+        #tempSlider::-webkit-slider-runnable-track {
+            background: linear-gradient(90deg, #3b82f6 0%, #93c5fd 25%, #fde047 60%, #ef4444 100%);
+        }
+
+        /* Toggle Switch */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #2563eb;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #2563eb;
+        }
+
+        /* Glassmorphism panels */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+        }
+
+        /* Active Phase Button */
+        .phase-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .phase-btn.active {
+            background-color: #dbeafe;
+            border-color: #3b82f6;
+            color: #1e3a8a;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+            transform: translateY(-1px);
+        }
+
+        /* Canvas container */
+        #canvasWrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 520px;
+        }
+
+        @keyframes pulseSlow {
+            0%, 100% { opacity: 0.85; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.03); }
+        }
+        .sun-glow {
+            animation: pulseSlow 4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2 sm:p-4">
+
+    <!-- HEADER SECTION -->
+    <header class="text-center mb-3">
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-[#1a365d] uppercase">
+            VÒNG TUẦN HOÀN CỦA NƯỚC
+        </h1>
+        <p class="text-xs sm:text-sm md:text-base font-medium text-slate-600 mt-0.5">
+            Mô phỏng vật lý chuyển pha (Phase Transitions Simulation)
+        </p>
+    </header>
+
+    <!-- TOP CONTROL BAR -->
+    <div class="max-w-7xl w-full mx-auto glass-panel rounded-2xl p-2.5 sm:p-3 mb-3 z-20">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- Playback & Speed Controls -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="btnPlay" class="flex items-center gap-1.5 bg-[#2b6cb0] hover:bg-[#2c5282] text-white font-semibold px-3.5 py-2 rounded-xl text-xs sm:text-sm shadow-sm transition cursor-pointer">
+                    <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                    <span>BẮT ĐẦU</span>
+                </button>
+                <button id="btnPause" class="flex items-center gap-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold px-3.5 py-2 rounded-xl text-xs sm:text-sm transition cursor-pointer">
+                    <i data-lucide="pause" class="w-4 h-4 fill-current"></i>
+                    <span>TẠM DỪNG</span>
+                </button>
+
+                <!-- Speed Control -->
+                <div class="flex flex-col justify-center px-2 border-l border-slate-300 ml-1">
+                    <div class="flex justify-between items-center text-[11px] font-bold text-slate-600 mb-0.5">
+                        <span>TỐC ĐỘ</span>
+                        <span id="speedValue" class="text-blue-700 ml-1">1x</span>
+                    </div>
+                    <input type="range" id="speedSlider" min="0.2" max="3" step="0.2" value="1" class="w-20 sm:w-24">
+                </div>
+            </div>
+
+            <!-- Phase Transition Filter / Focus Buttons -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 flex-1 justify-start xl:justify-end">
+                <button data-phase="all" class="phase-btn active flex items-center gap-2 border border-slate-300 bg-white/80 hover:bg-slate-50 px-2.5 py-1.5 rounded-xl text-left shrink-0 cursor-pointer">
+                    <div class="p-1.5 bg-blue-100 text-blue-600 rounded-lg">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-800 leading-tight">Toàn bộ chu trình</div>
+                        <div class="text-[10px] text-slate-500 leading-tight">(Full Water Cycle)</div>
+                    </div>
+                </button>
+
+                <button data-phase="evaporation" class="phase-btn flex items-center gap-2 border border-slate-300 bg-white/80 hover:bg-slate-50 px-2.5 py-1.5 rounded-xl text-left shrink-0 cursor-pointer">
+                    <div class="p-1.5 bg-sky-100 text-sky-600 rounded-lg">
+                        <i data-lucide="waves" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-800 leading-tight">Bay hơi</div>
+                        <div class="text-[10px] text-slate-500 leading-tight">(Evaporation: Lỏng &rarr; Khí)</div>
+                    </div>
+                </button>
+
+                <button data-phase="condensation" class="phase-btn flex items-center gap-2 border border-slate-300 bg-white/80 hover:bg-slate-50 px-2.5 py-1.5 rounded-xl text-left shrink-0 cursor-pointer">
+                    <div class="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg">
+                        <i data-lucide="droplet" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-800 leading-tight">Ngưng tụ</div>
+                        <div class="text-[10px] text-slate-500 leading-tight">(Condensation: Khí &rarr; Lỏng)</div>
+                    </div>
+                </button>
+
+                <button data-phase="sublimation" class="phase-btn flex items-center gap-2 border border-slate-300 bg-white/80 hover:bg-slate-50 px-2.5 py-1.5 rounded-xl text-left shrink-0 cursor-pointer">
+                    <div class="p-1.5 bg-rose-100 text-rose-600 rounded-lg">
+                        <i data-lucide="flame" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-800 leading-tight">Thăng hoa & Ngưng kết</div>
+                        <div class="text-[10px] text-slate-500 leading-tight">(Sublimation & Deposition)</div>
+                    </div>
+                </button>
+
+                <button data-phase="freezing" class="phase-btn flex items-center gap-2 border border-slate-300 bg-white/80 hover:bg-slate-50 px-2.5 py-1.5 rounded-xl text-left shrink-0 cursor-pointer">
+                    <div class="p-1.5 bg-cyan-100 text-cyan-600 rounded-lg">
+                        <i data-lucide="snowflake" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-800 leading-tight">Đông đặc</div>
+                        <div class="text-[10px] text-slate-500 leading-tight">(Freezing)</div>
+                    </div>
+                </button>
+
+                <button data-phase="melting" class="phase-btn flex items-center gap-2 border border-slate-300 bg-white/80 hover:bg-slate-50 px-2.5 py-1.5 rounded-xl text-left shrink-0 cursor-pointer">
+                    <div class="p-1.5 bg-orange-100 text-orange-600 rounded-lg">
+                        <i data-lucide="droplets" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-800 leading-tight">Nóng chảy</div>
+                        <div class="text-[10px] text-slate-500 leading-tight">(Melting)</div>
+                    </div>
+                </button>
+
+                <button data-phase="precipitation" class="phase-btn flex items-center gap-2 border border-slate-300 bg-white/80 hover:bg-slate-50 px-2.5 py-1.5 rounded-xl text-left shrink-0 cursor-pointer">
+                    <div class="p-1.5 bg-slate-200 text-slate-700 rounded-lg">
+                        <i data-lucide="cloud-rain" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-800 leading-tight">Mưa / Tuyết</div>
+                        <div class="text-[10px] text-slate-500 leading-tight">(Precipitation)</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN SIMULATION AREA -->
+    <main class="relative max-w-7xl w-full mx-auto flex-1 flex flex-col lg:flex-row items-center justify-center gap-4 my-1">
+        
+        <!-- Interactive Simulation Canvas -->
+        <div id="canvasWrapper" class="w-full h-[520px] sm:h-[600px] lg:h-[640px] rounded-3xl overflow-hidden relative flex items-center justify-center">
+            <canvas id="simCanvas" class="w-full h-full block"></canvas>
+
+            <!-- Floating Bottom Status Bar -->
+            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 w-[92%] sm:w-auto sm:min-w-[440px] glass-panel rounded-2xl px-5 py-2.5 text-center z-10">
+                <!-- Mini Visual Thermometer Bar -->
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mb-1.5 relative">
+                    <div id="statusTempBar" class="h-full transition-all duration-300 rounded-full" style="width: 68%; background: linear-gradient(90deg, #3b82f6, #f59e0b, #ef4444);"></div>
+                </div>
+                <p id="statusText" class="text-xs sm:text-sm font-bold text-slate-800">
+                    Đang diễn ra: Bay hơi & Ngưng tụ | Nhiệt độ TB: 24°C
+                </p>
+            </div>
+        </div>
+
+        <!-- RIGHT FLOATING PARAMETERS PANEL -->
+        <aside class="w-full lg:w-72 lg:absolute lg:right-4 lg:top-4 glass-panel rounded-2xl p-4 z-20 flex flex-col gap-4">
+            
+            <!-- Temperature Control -->
+            <div>
+                <div class="flex justify-between items-center mb-1">
+                    <label for="tempSlider" class="text-xs sm:text-sm font-bold text-slate-800">Nhiệt độ (°C)</label>
+                    <span id="tempDisplay" class="text-xs font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">24°C</span>
+                </div>
+                <input type="range" id="tempSlider" min="-10" max="40" step="1" value="24">
+                <div class="flex justify-between text-[11px] font-semibold text-slate-500 mt-1">
+                    <span>-10°C</span>
+                    <span>15°C</span>
+                    <span>40°C</span>
+                </div>
+            </div>
+
+            <!-- Pressure Control -->
+            <div>
+                <div class="flex justify-between items-center mb-1">
+                    <label for="pressureSlider" class="text-xs sm:text-sm font-bold text-slate-800">Áp suất khí quyển</label>
+                    <span id="pressureDisplay" class="text-xs font-bold text-blue-700">1.0 atm</span>
+                </div>
+                <input type="range" id="pressureSlider" min="0.5" max="1.5" step="0.1" value="1.0">
+                <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                    <span>Thấp (Dễ bay hơi)</span>
+                    <span>Cao</span>
+                </div>
+            </div>
+
+            <!-- Solar Radiation Control -->
+            <div>
+                <div class="flex justify-between items-center mb-1">
+                    <label for="solarSlider" class="text-xs sm:text-sm font-bold text-slate-800">Bức xạ mặt trời</label>
+                    <span id="solarDisplay" class="text-xs font-bold text-orange-600">75%</span>
+                </div>
+                <input type="range" id="solarSlider" min="0" max="100" step="5" value="75">
+            </div>
+
+            <hr class="border-slate-200/80">
+
+            <!-- Toggles -->
+            <div class="flex flex-col gap-3">
+                <!-- Show Molecules Toggle -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-slate-800">Hiện phân tử</div>
+                        <div class="text-[11px] text-slate-500">(Show Molecules H₂O)</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="toggleMolecules" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#2b6cb0]"></div>
+                    </label>
+                </div>
+
+                <!-- Energy Flow Toggle -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-slate-800">Năng lượng</div>
+                        <div class="text-[11px] text-slate-500">(Energy Flow & Arrows)</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="toggleEnergy" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#2b6cb0]"></div>
+                    </label>
+                </div>
+
+                <!-- Dynamics Toggle -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-xs sm:text-sm font-bold text-slate-800">Động học phân tử</div>
+                        <div class="text-[11px] text-slate-500">(Thermal Vibrations)</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="toggleDynamics" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#2b6cb0]"></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Interactive Legend / Info Box -->
+            <div class="bg-blue-50/80 border border-blue-200/80 rounded-xl p-2.5 text-[11px] text-slate-700 leading-relaxed">
+                <span class="font-bold text-blue-900">💡 Mẹo tương tác:</span> Nhấp vào các nút giai đoạn phía trên hoặc thay đổi <b>Nhiệt độ</b> để quan sát sự chuyển đổi giữa mưa, tuyết, băng tan và tốc độ dao động của phân tử H₂O.
+            </div>
+        </aside>
+
+    </main>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        /**
+         * ============================================================================
+         * WATER CYCLE PHASE TRANSITIONS SIMULATION ENGINE
+         * ============================================================================
+         * Renders an interactive 3D-isometric cross-section landscape with:
+         * - Solar radiation & heat transfer arrows
+         * - Ocean evaporation & rising vapor
+         * - Cloud formation & condensation
+         * - Precipitation (Rain vs Snow based on Temperature)
+         * - Mountain snowpack, freezing & melting runoff
+         * - River flow & underground groundwater percolation
+         * - 3 Magnifying Lenses inspecting H2O molecular structures (Liquid, Gas, Solid)
+         */
+
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Simulation State
+        const state = {
+            isPlaying: true,
+            speed: 1.0,
+            temperature: 24,     // -10°C to 40°C
+            pressure: 1.0,       // 0.5 to 1.5 atm
+            solarRadiation: 75,  // 0 to 100%
+            activePhase: 'all',  // 'all', 'evaporation', 'condensation', 'sublimation', 'freezing', 'melting', 'precipitation'
+            showMolecules: true,
+            showEnergy: true,
+            showDynamics: true,
+            time: 0
+        };
+
+        // Particle Systems
+        let vaporParticles = [];
+        let precipParticles = [];
+        let riverParticles = [];
+        let groundwaterParticles = [];
+        let sublimationParticles = [];
+        let clouds = [];
+
+        // Virtual Coordinate Space (1200 x 700) scaled dynamically to canvas
+        const VW = 1200;
+        const VH = 700;
+
+        // UI Elements
+        const btnPlay = document.getElementById('btnPlay');
+        const btnPause = document.getElementById('btnPause');
+        const speedSlider = document.getElementById('speedSlider');
+        const speedValue = document.getElementById('speedValue');
+        const tempSlider = document.getElementById('tempSlider');
+        const tempDisplay = document.getElementById('tempDisplay');
+        const pressureSlider = document.getElementById('pressureSlider');
+        const pressureDisplay = document.getElementById('pressureDisplay');
+        const solarSlider = document.getElementById('solarSlider');
+        const solarDisplay = document.getElementById('solarDisplay');
+        const toggleMolecules = document.getElementById('toggleMolecules');
+        const toggleEnergy = document.getElementById('toggleEnergy');
+        const toggleDynamics = document.getElementById('toggleDynamics');
+        const statusText = document.getElementById('statusText');
+        const statusTempBar = document.getElementById('statusTempBar');
+        const phaseButtons = document.querySelectorAll('.phase-btn');
+
+        // Resize Canvas Properly for Retina / High DPI displays
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvasWrapper');
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Initialize Particles
+        function initParticles() {
+            // Clouds
+            clouds = [
+                { x: 380, y: 185, scale: 1.05, speed: 0.12, darkness: 0.1 },
+                { x: 640, y: 165, scale: 1.15, speed: 0.08, darkness: 0.35 }
+            ];
+
+            // Evaporation Vapor Particles (Ocean -> Cloud 1)
+            vaporParticles = [];
+            for (let i = 0; i < 38; i++) {
+                vaporParticles.push({
+                    x: 180 + Math.random() * 170,
+                    y: 350 + Math.random() * 80,
+                    vx: 0.25 + Math.random() * 0.3,
+                    vy: -0.7 - Math.random() * 0.7,
+                    size: 2.5 + Math.random() * 2.5,
+                    alpha: Math.random(),
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Sublimation Particles (Mountain Peak -> Air)
+            sublimationParticles = [];
+            for (let i = 0; i < 16; i++) {
+                sublimationParticles.push({
+                    x: 780 + Math.random() * 90,
+                    y: 230 + Math.random() * 70,
+                    vx: -0.2 + Math.random() * 0.4,
+                    vy: -0.5 - Math.random() * 0.5,
+                    alpha: Math.random(),
+                    wobble: Math.random() * Math.PI * 2
+                });
+            }
+
+            // Precipitation Particles (Cloud 2 -> Land/Mountain)
+            precipParticles = [];
+            for (let i = 0; i < 75; i++) {
+                precipParticles.push({
+                    x: 560 + Math.random() * 170,
+                    y: 205 + Math.random() * 170,
+                    vy: 2.8 + Math.random() * 2.0,
+                    vx: -0.3 + Math.random() * 0.2,
+                    size: 2 + Math.random() * 2,
+                    offset: Math.random() * 10
+                });
+            }
+
+            // River & Surface Runoff Particles (Mountain -> Valley -> Ocean)
+            riverParticles = [];
+            const riverPath = [
+                {x: 810, y: 290}, {x: 760, y: 330}, {x: 700, y: 365},
+                {x: 620, y: 390}, {x: 540, y: 425}, {x: 450, y: 465}, {x: 370, y: 495}
+            ];
+            for (let i = 0; i < 28; i++) {
+                riverParticles.push({
+                    progress: Math.random(),
+                    speed: 0.002 + Math.random() * 0.002,
+                    offsetY: (Math.random() - 0.5) * 10,
+                    path: riverPath
+                });
+            }
+
+            // Groundwater Percolation Particles (Soil Cross-section -> Ocean)
+            groundwaterParticles = [];
+            const groundPath = [
+                {x: 860, y: 400}, {x: 800, y: 455}, {x: 700, y: 505},
+                {x: 580, y: 560}, {x: 460, y: 615}
+            ];
+            for (let i = 0; i < 20; i++) {
+                groundwaterParticles.push({
+                    progress: Math.random(),
+                    speed: 0.0015 + Math.random() * 0.0015,
+                    offsetY: (Math.random() - 0.5) * 12,
+                    path: groundPath
+                });
+            }
+        }
+
+        // Helper: Interpolate along a polyline path
+        function getPointOnPath(path, t) {
+            const totalSegs = path.length - 1;
+            const scaledT = Math.max(0, Math.min(0.999, t)) * totalSegs;
+            const idx = Math.floor(scaledT);
+            const localT = scaledT - idx;
+            const p1 = path[idx];
+            const p2 = path[idx + 1];
+            return {
+                x: p1.x + (p2.x - p1.x) * localT,
+                y: p1.y + (p2.y - p1.y) * localT
+            };
+        }
+
+        // Helper: Draw a single H2O molecule (1 Oxygen red/blue + 2 Hydrogen white)
+        function drawH2OMolecule(x, y, scale, angle, vibrateAmp = 0) {
+            const vx = vibrateAmp ? (Math.random() - 0.5) * vibrateAmp : 0;
+            const vy = vibrateAmp ? (Math.random() - 0.5) * vibrateAmp : 0;
+
+            ctx.save();
+            ctx.translate(x + vx, y + vy);
+            ctx.rotate(angle);
+            ctx.scale(scale, scale);
+
+            // Bonds
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-9, 7);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(9, 7);
+            ctx.stroke();
+
+            // Oxygen atom (Deep Blue / Cyan-Blue like in reference diagram)
+            const oGrad = ctx.createRadialGradient(-2, -2, 1, 0, 0, 8);
+            oGrad.addColorStop(0, '#60a5fa');
+            oGrad.addColorStop(0.7, '#1d4ed8');
+            oGrad.addColorStop(1, '#1e3a8a');
+            ctx.fillStyle = oGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hydrogen atoms (Crisp White/Light Blue spheres)
+            [-9, 9].forEach(hx => {
+                const hGrad = ctx.createRadialGradient(hx - 1, 6, 0.5, hx, 7, 4.5);
+                hGrad.addColorStop(0, '#ffffff');
+                hGrad.addColorStop(1, '#cbd5e1');
+                ctx.fillStyle = hGrad;
+                ctx.beginPath();
+                ctx.arc(hx, 7, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+            });
+
+            ctx.restore();
+        }
+
+        // Helper: Draw Curved Energy / Process Arrow
+        function drawCurvedArrow(x1, y1, cx, cy, x2, y2, color, width = 12, pulseOffset = 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.quadraticCurveTo(cx, cy, x2, y2);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+
+            // Animated inner flow dash if energy flow is enabled
+            if (state.showEnergy) {
+                ctx.setLineDash([10, 14]);
+                ctx.lineDashOffset = -state.time * 45 + pulseOffset;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.lineWidth = width * 0.35;
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Arrowhead at (x2, y2)
+            const angle = Math.atan2(y2 - cy, x2 - cx);
+            const headLen = width * 1.6;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x2 + Math.cos(angle) * 6, y2 + Math.sin(angle) * 6);
+            ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Helper: Draw Stylized Fluffy Cloud
+        function drawCloud(x, y, scale, darkness) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            // Cloud shadow / base
+            const grad = ctx.createLinearGradient(0, -40, 0, 35);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.65, darkness > 0.2 ? '#cbd5e1' : '#f1f5f9');
+            grad.addColorStop(1, darkness > 0.2 ? '#94a3b8' : '#cbd5e1');
+
+            ctx.fillStyle = grad;
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.12)';
+            ctx.shadowBlur = 15;
+            ctx.shadowOffsetY = 8;
+
+            ctx.beginPath();
+            ctx.arc(-55, 10, 28, 0, Math.PI * 2);
+            ctx.arc(-25, -8, 36, 0, Math.PI * 2);
+            ctx.arc(18, -12, 42, 0, Math.PI * 2);
+            ctx.arc(58, 5, 30, 0, Math.PI * 2);
+            ctx.arc(25, 18, 28, 0, Math.PI * 2);
+            ctx.arc(-22, 18, 28, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // Helper: Draw Pine Tree
+        function drawTree(x, y, scale = 1) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+            // Trunk
+            ctx.fillStyle = '#5c4033';
+            ctx.fillRect(-2, 0, 4, 8);
+            // Foliage layers
+            ctx.fillStyle = '#2d6a4f';
+            ctx.beginPath();
+            ctx.moveTo(0, -22);
+            ctx.lineTo(-10, -6);
+            ctx.lineTo(10, -6);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#40916c';
+            ctx.beginPath();
+            ctx.moveTo(0, -14);
+            ctx.lineTo(-12, 2);
+            ctx.lineTo(12, 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Draw the 3D Isometric Landscape Cross-Section
+        function drawLandscape() {
+            ctx.save();
+
+            // 1. EARTH / SOIL CROSS-SECTION BLOCK (3D Isometric Base)
+            // Front-left ocean water side wall
+            const oceanWallGrad = ctx.createLinearGradient(110, 410, 400, 620);
+            oceanWallGrad.addColorStop(0, '#5fa8d3');
+            oceanWallGrad.addColorStop(1, '#1b4965');
+            ctx.fillStyle = oceanWallGrad;
+            ctx.beginPath();
+            ctx.moveTo(110, 415);
+            ctx.lineTo(400, 580);
+            ctx.lineTo(400, 635);
+            ctx.lineTo(110, 465);
+            ctx.closePath();
+            ctx.fill();
+
+            // Ocean seabed layer under front-left wall
+            ctx.fillStyle = '#8d6e63';
+            ctx.beginPath();
+            ctx.moveTo(110, 465);
+            ctx.lineTo(400, 635);
+            ctx.lineTo(400, 660);
+            ctx.lineTo(110, 488);
+            ctx.closePath();
+            ctx.fill();
+
+            // Front-right cutaway soil/rock cross-section
+            const soilGrad = ctx.createLinearGradient(400, 580, 980, 380);
+            soilGrad.addColorStop(0, '#795548');
+            soilGrad.addColorStop(0.5, '#6d4c41');
+            soilGrad.addColorStop(1, '#4e342e');
+            ctx.fillStyle = soilGrad;
+            ctx.beginPath();
+            ctx.moveTo(400, 580);
+            ctx.lineTo(540, 520);
+            ctx.lineTo(680, 465);
+            ctx.lineTo(830, 400);
+            ctx.lineTo(975, 330);
+            ctx.lineTo(975, 385);
+            ctx.lineTo(400, 660);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sub-soil strata line
+            ctx.strokeStyle = 'rgba(255, 224, 178, 0.2)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(400, 620);
+            ctx.lineTo(975, 358);
+            ctx.stroke();
+
+            // 2. UNDERGROUND AQUIFER / GROUNDWATER CHANNEL
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(890, 375);
+            ctx.quadraticCurveTo(750, 465, 420, 610);
+            ctx.lineTo(420, 628);
+            ctx.quadraticCurveTo(760, 482, 895, 390);
+            ctx.closePath();
+            ctx.fill();
+
+            // 3. TOP SURFACE: OCEAN WATER BODY
+            const oceanSurfGrad = ctx.createLinearGradient(110, 350, 500, 520);
+            oceanSurfGrad.addColorStop(0, '#7dd3fc');
+            oceanSurfGrad.addColorStop(0.5, '#38bdf8');
+            oceanSurfGrad.addColorStop(1, '#0284c7');
+            ctx.fillStyle = oceanSurfGrad;
+            ctx.beginPath();
+            ctx.moveTo(110, 415);
+            ctx.lineTo(520, 265);
+            ctx.lineTo(620, 310);
+            ctx.quadraticCurveTo(470, 395, 440, 460);
+            ctx.quadraticCurveTo(420, 520, 400, 580);
+            ctx.closePath();
+            ctx.fill();
+
+            // Subtle Ocean Ripples
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1.5;
+            for (let i = 0; i < 6; i++) {
+                const rx = 200 + i * 35 + Math.sin(state.time * 2 + i) * 5;
+                const ry = 400 + i * 18;
+                ctx.beginPath();
+                ctx.moveTo(rx, ry);
+                ctx.lineTo(rx + 28, ry - 8);
+                ctx.stroke();
+            }
+
+            // 4. COASTAL LAND, GREEN VALLEY & HILLS
+            const landGrad = ctx.createLinearGradient(350, 350, 850, 320);
+            landGrad.addColorStop(0, '#a3b18a');
+            landGrad.addColorStop(0.4, '#84a98c');
+            landGrad.addColorStop(0.8, '#52796f');
+            landGrad.addColorStop(1, '#6b705c');
+            ctx.fillStyle = landGrad;
+            ctx.beginPath();
+            ctx.moveTo(310, 375); // Sandy shore start
+            ctx.quadraticCurveTo(450, 310, 620, 290);
+            ctx.lineTo(975, 330);
+            ctx.lineTo(830, 400);
+            ctx.lineTo(680, 465);
+            ctx.lineTo(540, 520);
+            ctx.lineTo(400, 580);
+            ctx.quadraticCurveTo(410, 510, 445, 460);
+            ctx.quadraticCurveTo(465, 420, 340, 400);
+            ctx.closePath();
+            ctx.fill();
+
+            // Sandy Beach Strip
+            ctx.fillStyle = '#e9d8a6';
+            ctx.beginPath();
+            ctx.moveTo(305, 378);
+            ctx.quadraticCurveTo(380, 388, 445, 455);
+            ctx.lineTo(432, 465);
+            ctx.quadraticCurveTo(370, 398, 295, 385);
+            ctx.closePath();
+            ctx.fill();
+
+            // 5. WINDING RIVER & HIGHLAND LAKE
+            // Highland Lake
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.ellipse(735, 375, 42, 16, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Winding River from Mountain to Ocean
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(815, 290);
+            ctx.quadraticCurveTo(750, 330, 715, 368);
+            ctx.quadraticCurveTo(640, 380, 580, 415);
+            ctx.quadraticCurveTo(500, 445, 395, 488);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#bae6fd';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // 6. MOUNTAIN RANGE & SNOW CAPS (Top-Right)
+            // Back mountain peak
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath();
+            ctx.moveTo(640, 305);
+            ctx.lineTo(755, 195);
+            ctx.lineTo(860, 315);
+            ctx.closePath();
+            ctx.fill();
+
+            // Main towering mountain peak
+            const mtnLeftGrad = ctx.createLinearGradient(730, 175, 830, 330);
+            mtnLeftGrad.addColorStop(0, '#94a3b8');
+            mtnLeftGrad.addColorStop(1, '#475569');
+            ctx.fillStyle = mtnLeftGrad;
+            ctx.beginPath();
+            ctx.moveTo(710, 325);
+            ctx.lineTo(830, 170);
+            ctx.lineTo(855, 340);
+            ctx.closePath();
+            ctx.fill();
+
+            // Right shaded face of mountain
+            ctx.fillStyle = '#334155';
+            ctx.beginPath();
+            ctx.moveTo(830, 170);
+            ctx.lineTo(975, 330);
+            ctx.lineTo(855, 340);
+            ctx.closePath();
+            ctx.fill();
+
+            // Dynamic Snow Cap / Glacier (shrinks if temperature is very hot > 32°C)
+            const snowCoverage = Math.max(0.35, Math.min(1.2, (38 - state.temperature) / 35));
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(830, 170);
+            ctx.lineTo(830 - 58 * snowCoverage, 170 + 75 * snowCoverage);
+            ctx.lineTo(815, 170 + 55 * snowCoverage);
+            ctx.lineTo(832, 170 + 82 * snowCoverage);
+            ctx.lineTo(850, 170 + 60 * snowCoverage);
+            ctx.lineTo(830 + 68 * snowCoverage, 170 + 75 * snowCoverage);
+            ctx.closePath();
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+            ctx.restore();
+
+            // Secondary peak snow cap
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.moveTo(755, 195);
+            ctx.lineTo(725, 225);
+            ctx.lineTo(745, 220);
+            ctx.lineTo(758, 232);
+            ctx.lineTo(780, 222);
+            ctx.closePath();
+            ctx.fill();
+
+            // Glacier Meltwater Waterfall
+            if (state.temperature > 0) {
+                ctx.strokeStyle = '#e0f2fe';
+                ctx.lineWidth = Math.min(8, 2 + state.temperature * 0.18);
+                ctx.beginPath();
+                ctx.moveTo(825, 245);
+                ctx.quadraticCurveTo(815, 275, 815, 295);
+                ctx.stroke();
+            }
+
+            // 7. FOREST TREES ON HILLS
+            const treeCoords = [
+                [440, 365, 0.85], [460, 355, 0.95], [485, 362, 0.8],
+                [515, 345, 0.9], [535, 338, 1.0], [560, 345, 0.85],
+                [520, 415, 1.0], [542, 410, 1.1], [565, 420, 0.9],
+                [630, 335, 0.85], [655, 325, 0.95], [680, 330, 0.8],
+                [775, 355, 0.85], [795, 362, 0.9]
+            ];
+            treeCoords.forEach(([tx, ty, ts]) => drawTree(tx, ty, ts));
+
+            ctx.restore();
+        }
+
+        // Draw Sun & Solar Radiation Rays
+        function drawSunAndRadiation() {
+            const sunX = 215;
+            const sunY = 145;
+            const intensity = state.solarRadiation / 100;
+
+            ctx.save();
+
+            // Sun Outer Glow
+            const glowRadius = 55 + intensity * 35 + Math.sin(state.time * 3) * 4;
+            const glowGrad = ctx.createRadialGradient(sunX, sunY, 20, sunX, sunY, glowRadius);
+            glowGrad.addColorStop(0, `rgba(253, 224, 71, ${0.4 + intensity * 0.4})`);
+            glowGrad.addColorStop(0.6, `rgba(251, 146, 60, ${0.15 + intensity * 0.2})`);
+            glowGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = glowGrad;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, glowRadius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Sun Rays
+            ctx.strokeStyle = `rgba(250, 204, 21, ${0.45 + intensity * 0.5})`;
+            ctx.lineWidth = 3;
+            for (let i = 0; i < 12; i++) {
+                const angle = (i * Math.PI) / 6 + state.time * 0.25;
+                ctx.beginPath();
+                ctx.moveTo(sunX + Math.cos(angle) * 38, sunY + Math.sin(angle) * 38);
+                ctx.lineTo(sunX + Math.cos(angle) * (48 + intensity * 12), sunY + Math.sin(angle) * (48 + intensity * 12));
+                ctx.stroke();
+            }
+
+            // Sun Core
+            const coreGrad = ctx.createRadialGradient(sunX - 8, sunY - 8, 4, sunX, sunY, 32);
+            coreGrad.addColorStop(0, '#fef08a');
+            coreGrad.addColorStop(0.7, '#facc15');
+            coreGrad.addColorStop(1, '#f59e0b');
+            ctx.fillStyle = coreGrad;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 32, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Solar Heat Waves towards Ocean (if Energy Flow enabled & radiation > 10%)
+            if (state.showEnergy && state.solarRadiation > 10) {
+                const waveAlpha = 0.35 + intensity * 0.65;
+                ctx.strokeStyle = `rgba(234, 88, 12, ${waveAlpha})`;
+                ctx.lineWidth = 3;
+                for (let w = 0; w < 3; w++) {
+                    const startX = 240 + w * 22;
+                    const startY = 180 - w * 8;
+                    ctx.beginPath();
+                    for (let step = 0; step <= 45; step += 3) {
+                        const wx = startX + step * 0.7 + Math.sin(step * 0.25 - state.time * 6) * 4;
+                        const wy = startY + step * 1.4;
+                        if (step === 0) ctx.moveTo(wx, wy);
+                        else ctx.lineTo(wx, wy);
+                    }
+                    ctx.stroke();
+
+                    // Small arrowhead
+                    const endX = startX + 45 * 0.7;
+                    const endY = startY + 45 * 1.4;
+                    ctx.fillStyle = `rgba(234, 88, 12, ${waveAlpha})`;
+                    ctx.beginPath();
+                    ctx.moveTo(endX + 3, endY + 6);
+                    ctx.lineTo(endX - 5, endY - 2);
+                    ctx.lineTo(endX + 6, endY - 3);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Label: Nhiệt lượng mặt trời
+                ctx.fillStyle = '#334155';
+                ctx.font = '600 12px "Be Vietnam Pro", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Nhiệt lượng', 195, 225);
+                ctx.fillText('mặt trời', 195, 240);
+            }
+
+            ctx.restore();
+        }
+
+        // Draw All Particles & Dynamic Flows
+        function updateAndDrawParticles(dt) {
+            const tempFactor = Math.max(0.2, (state.temperature + 15) / 45);
+            const solarFactor = Math.max(0.2, state.solarRadiation / 75);
+            const pressureFactor = 1.5 - (state.pressure - 0.5) * 0.7; // Lower pressure = faster evaporation
+            const evapRate = tempFactor * solarFactor * pressureFactor;
+
+            // 1. EVAPORATION VAPOR RISING FROM OCEAN
+            const highlightEvap = state.activePhase === 'all' || state.activePhase === 'evaporation';
+            ctx.save();
+            vaporParticles.forEach(p => {
+                if (state.isPlaying) {
+                    p.y += p.vy * evapRate * state.speed * dt * 60;
+                    p.x += (p.vx + Math.sin(state.time * 3 + p.wobble) * 0.35) * state.speed * dt * 60;
+                    if (p.y < 220) {
+                        p.y = 365 + Math.random() * 55;
+                        p.x = 180 + Math.random() * 175;
+                    }
+                }
+                const progress = 1 - (p.y - 220) / 190;
+                const alpha = Math.sin(progress * Math.PI) * (highlightEvap ? 0.85 : 0.25);
+                if (alpha > 0.05) {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * (0.8 + progress * 0.6), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            ctx.restore();
+
+            // 2. SUBLIMATION PARTICLES ON MOUNTAIN PEAK
+            const highlightSub = state.activePhase === 'all' || state.activePhase === 'sublimation';
+            ctx.save();
+            sublimationParticles.forEach(p => {
+                if (state.isPlaying) {
+                    p.y += p.vy * state.speed * dt * 50;
+                    p.x += Math.sin(state.time * 2.5 + p.wobble) * 0.3 * state.speed;
+                    if (p.y < 145) {
+                        p.y = 220 + Math.random() * 60;
+                        p.x = 785 + Math.random() * 85;
+                    }
+                }
+                const progress = 1 - (p.y - 145) / 135;
+                const alpha = Math.sin(progress * Math.PI) * (highlightSub ? 0.8 : 0.2);
+                if (alpha > 0.05) {
+                    ctx.fillStyle = `rgba(224, 242, 254, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            ctx.restore();
+
+            // 3. CLOUDS (Condensation)
+            clouds.forEach((c, idx) => {
+                const bobY = Math.sin(state.time * 1.2 + idx) * 3;
+                drawCloud(c.x, c.y + bobY, c.scale, c.darkness);
+            });
+
+            // 4. PRECIPITATION (Rain drops or Snowflakes depending on Temperature!)
+            const isSnowing = state.temperature <= 2;
+            const highlightPrecip = state.activePhase === 'all' || state.activePhase === 'precipitation';
+            ctx.save();
+            precipParticles.forEach(p => {
+                if (state.isPlaying) {
+                    const fallSpeed = isSnowing ? p.vy * 0.45 : p.vy;
+                    p.y += fallSpeed * state.speed * dt * 60;
+                    p.x += (isSnowing ? Math.sin(state.time * 3 + p.offset) * 0.6 : p.vx) * state.speed * dt * 60;
+                    if (p.y > 365) {
+                        p.y = 200;
+                        p.x = 565 + Math.random() * 165;
+                    }
+                }
+
+                ctx.globalAlpha = highlightPrecip ? 0.85 : 0.25;
+                if (isSnowing) {
+                    // Draw Snowflake
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    // Draw Raindrop Streak
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.lineWidth = 1.8;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x - 1.5, p.y + 9);
+                    ctx.stroke();
+                }
+            });
+            ctx.restore();
+
+            // 5. SURFACE RIVER FLOW (Melting & Runoff)
+            if (state.temperature > -4) {
+                const flowSpeedMult = Math.max(0.3, (state.temperature + 10) / 30);
+                ctx.save();
+                riverParticles.forEach(rp => {
+                    if (state.isPlaying) {
+                        rp.progress += rp.speed * flowSpeedMult * state.speed * dt * 60;
+                        if (rp.progress >= 1) rp.progress = 0;
+                    }
+                    const pos = getPointOnPath(rp.path, rp.progress);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                    ctx.beginPath();
+                    ctx.arc(pos.x, pos.y + rp.offsetY * 0.4, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+            }
+
+            // 6. GROUNDWATER PERCOLATION FLOW
+            ctx.save();
+            groundwaterParticles.forEach(gp => {
+                if (state.isPlaying) {
+                    gp.progress += gp.speed * state.speed * dt * 60;
+                    if (gp.progress >= 1) gp.progress = 0;
+                }
+                const pos = getPointOnPath(gp.path, gp.progress);
+                ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y + gp.offsetY * 0.3, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        // Draw Process Flow Arrows & Labels
+        function drawProcessArrowsAndLabels() {
+            ctx.save();
+
+            // 1. Evaporation Wavy Upward Arrows
+            if (state.showEnergy) {
+                const evapColor = (state.activePhase === 'evaporation') ? '#0284c7' : 'rgba(125, 211, 252, 0.85)';
+                for (let i = 0; i < 3; i++) {
+                    const bx = 240 + i * 26;
+                    const by = 365 + i * 6;
+                    ctx.strokeStyle = evapColor;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    for (let y = 0; y <= 55; y += 3) {
+                        const wx = bx + Math.sin(y * 0.18 - state.time * 5 + i) * 4;
+                        const wy = by - y;
+                        if (y === 0) ctx.moveTo(wx, wy);
+                        else ctx.lineTo(wx, wy);
+                    }
+                    ctx.stroke();
+
+                    // Arrowhead
+                    ctx.fillStyle = evapColor;
+                    ctx.beginPath();
+                    ctx.moveTo(bx, by - 62);
+                    ctx.lineTo(bx - 5, by - 52);
+                    ctx.lineTo(bx + 5, by - 52);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // Cloud-to-Cloud Transport Arrow (Condensation -> Precipitation)
+                drawCurvedArrow(565, 130, 610, 115, 650, 135, '#60a5fa', 10, 0);
+
+                // Ocean Evaporation -> Cloud Arrow
+                drawCurvedArrow(290, 275, 300, 235, 335, 215, '#7dd3fc', 10, 15);
+
+                // Transpiration / Inland Evaporation Arrow
+                drawCurvedArrow(475, 345, 455, 295, 455, 245, '#7dd3fc', 9, 30);
+
+                // Precipitation Downward Arrow
+                drawCurvedArrow(525, 310, 525, 345, 525, 385, '#3b82f6', 11, 10);
+
+                // Mountain Snow / Freezing Arrow
+                drawCurvedArrow(745, 175, 775, 185, 795, 205, '#93c5fd', 10, 20);
+
+                // Percolation Downward Arrows into Soil
+                drawCurvedArrow(895, 315, 895, 335, 895, 355, '#0284c7', 5, 5);
+                drawCurvedArrow(925, 300, 925, 320, 925, 340, '#0284c7', 5, 15);
+
+                // Groundwater Flow Arrow inside Aquifer
+                drawCurvedArrow(760, 465, 670, 512, 575, 555, '#0369a1', 8, 25);
+            }
+
+            // TEXT LABELS (Vietnamese + English Subtitles matching reference)
+            ctx.textAlign = 'center';
+
+            // Label 1: BAY HƠI
+            const isEvapFocus = state.activePhase === 'evaporation';
+            ctx.fillStyle = isEvapFocus ? '#0369a1' : '#1e293b';
+            ctx.font = '800 13px "Be Vietnam Pro", sans-serif';
+            ctx.fillText('BAY HƠI', 200, 305);
+            ctx.font = '500 11px "Be Vietnam Pro", sans-serif';
+            ctx.fillStyle = '#475569';
+            ctx.fillText('(Evaporation: Lỏng → Khí)', 200, 320);
+
+            // Label 2: NGƯNG TỤ
+            const isCondFocus = state.activePhase === 'condensation';
+            ctx.fillStyle = isCondFocus ? '#1d4ed8' : '#1e293b';
+            ctx.font = '800 13px "Be Vietnam Pro", sans-serif';
+            ctx.fillText('NGƯNG TỤ', 410, 120);
+            ctx.font = '500 11px "Be Vietnam Pro", sans-serif';
+            ctx.fillStyle = '#475569';
+            ctx.fillText('(Condensation: Khí → Lỏng)', 410, 135);
+
+            // Label 3: MƯA & TUYẾT RƠI
+            const isPrecipFocus = state.activePhase === 'precipitation';
+            ctx.fillStyle = isPrecipFocus ? '#1d4ed8' : '#1e293b';
+            ctx.font = '800 13px "Be Vietnam Pro", sans-serif';
+            ctx.fillText('MƯA & TUYẾT RƠI', 525, 275);
+            ctx.font = '500 11px "Be Vietnam Pro", sans-serif';
+            ctx.fillStyle = '#475569';
+            ctx.fillText('(Precipitation)', 525, 290);
+
+            // Label 4: ĐÔNG ĐẶC / NÓNG CHẢY
+            const isFreezeMeltFocus = state.activePhase === 'freezing' || state.activePhase === 'melting';
+            ctx.fillStyle = isFreezeMeltFocus ? '#0e7490' : '#1e293b';
+            ctx.font = '800 13px "Be Vietnam Pro", sans-serif';
+            ctx.fillText('ĐÔNG ĐẶC / NÓNG CHẢY', 810, 120);
+            ctx.font = '500 11px "Be Vietnam Pro", sans-serif';
+            ctx.fillStyle = '#475569';
+            ctx.fillText('(Freezing & Melting)', 810, 135);
+
+            // Label 5: Tuyết rơi & Băng tan
+            ctx.fillStyle = '#334155';
+            ctx.font = '600 11px "Be Vietnam Pro", sans-serif';
+            ctx.fillText('Tuyết rơi &', 965, 195);
+            ctx.fillText('Băng tan', 965, 209);
+
+            // Label 6: Ngấm & Dòng chảy ngầm (with pointer line)
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(765, 475);
+            ctx.lineTo(800, 525);
+            ctx.lineTo(820, 525);
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#1e293b';
+            ctx.font = '700 12px "Be Vietnam Pro", sans-serif';
+            ctx.fillText('Ngấm & Dòng chảy ngầm', 825, 529);
+
+            ctx.restore();
+        }
+
+        // Draw the 3 Magnifying Molecular Callout Lenses (when Show Molecules is ON)
+        function drawMolecularLenses() {
+            if (!state.showMolecules) return;
+
+            const vibAmp = state.showDynamics ? Math.max(0.5, (state.temperature + 15) / 14) : 0;
+
+            // ------------------------------------------------------------------
+            // LENS 1: OCEAN SURFACE (LIQUID -> GAS ESCAPING MOLECULES)
+            // ------------------------------------------------------------------
+            const l1x = 290, l1y = 485, l1r = 52;
+            ctx.save();
+            // Connector cone to ocean surface
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(l1x + 25, l1y - 45);
+            ctx.lineTo(360, 425);
+            ctx.lineTo(l1x + 48, l1y - 15);
+            ctx.closePath();
+            ctx.fill();
+
+            // Lens Circle Clip
+            ctx.beginPath();
+            ctx.arc(l1x, l1y, l1r, 0, Math.PI * 2);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+
+            // Lower half water inside lens
+            ctx.fillStyle = '#7dd3fc';
+            ctx.fillRect(l1x - l1r, l1y + 2, l1r * 2, l1r);
+
+            // Liquid H2O molecules (closely packed, vibrating)
+            const liquidPos = [
+                [-24, 18], [0, 15], [24, 20],
+                [-14, 34], [12, 35]
+            ];
+            liquidPos.forEach(([ox, oy], idx) => {
+                drawH2OMolecule(l1x + ox, l1y + oy, 0.72, Math.sin(state.time * 2 + idx) * 0.4, vibAmp);
+            });
+
+            // Escaping Gas H2O molecules (moving upward fast)
+            const gasOffset = (state.time * 25 * state.speed) % 30;
+            drawH2OMolecule(l1x - 16, l1y - 12 - gasOffset * 0.5, 0.72, 0.3, vibAmp * 1.4);
+            drawH2OMolecule(l1x + 18, l1y - 18 - gasOffset * 0.4, 0.72, -0.4, vibAmp * 1.4);
+
+            // Red upward kinetic arrows inside lens
+            if (state.showEnergy) {
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 2.2;
+                [-12, 14].forEach(ax => {
+                    ctx.beginPath();
+                    ctx.moveTo(l1x + ax, l1y + 8);
+                    ctx.lineTo(l1x + ax, l1y - 10);
+                    ctx.stroke();
+                    ctx.fillStyle = '#ef4444';
+                    ctx.beginPath();
+                    ctx.moveTo(l1x + ax, l1y - 14);
+                    ctx.lineTo(l1x + ax - 4, l1y - 8);
+                    ctx.lineTo(l1x + ax + 4, l1y - 8);
+                    ctx.closePath();
+                    ctx.fill();
+                });
+            }
+
+            ctx.restore();
+            // Lens Border
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(l1x, l1y, l1r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // ------------------------------------------------------------------
+            // LENS 2: CLOUD CONDENSATION (GAS MOLECULES FORMING LIQUID DROPLET)
+            // ------------------------------------------------------------------
+            const l2x = 525, l2y = 165, l2r = 46;
+            ctx.save();
+            // Connector cone to cloud
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(l2x - 32, l2y + 32);
+            ctx.lineTo(445, 200);
+            ctx.lineTo(l2x - 12, l2y + 44);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(l2x, l2y, l2r, 0, Math.PI * 2);
+            ctx.fillStyle = '#f0f9ff';
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+
+            // Central Condensed Water Droplet
+            const dropGrad = ctx.createRadialGradient(l2x - 4, l2y - 4, 2, l2x, l2y, 18);
+            dropGrad.addColorStop(0, '#bae6fd');
+            dropGrad.addColorStop(0.7, '#38bdf8');
+            dropGrad.addColorStop(1, '#0284c7');
+            ctx.fillStyle = dropGrad;
+            ctx.beginPath();
+            ctx.moveTo(l2x, l2y - 20);
+            ctx.bezierCurveTo(l2x + 16, l2y - 2, l2x + 14, l2y + 18, l2x, l2y + 18);
+            ctx.bezierCurveTo(l2x - 14, l2y + 18, l2x - 16, l2y - 2, l2x, l2y - 20);
+            ctx.fill();
+
+            // Surrounding H2O molecules clustering inward
+            const clusterAngles = [0, 1.1, 2.2, 3.3, 4.4, 5.4];
+            clusterAngles.forEach((ang, i) => {
+                const rad = 28 + Math.sin(state.time * 3 + i) * 3;
+                const mx = l2x + Math.cos(ang + state.time * 0.4) * rad;
+                const my = l2y + Math.sin(ang + state.time * 0.4) * rad;
+                drawH2OMolecule(mx, my, 0.62, ang, vibAmp * 0.8);
+            });
+
+            ctx.restore();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(l2x, l2y, l2r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // ------------------------------------------------------------------
+            // LENS 3: MOUNTAIN PEAK (SNOWFLAKE & ICE CUBE - SOLID STATE)
+            // ------------------------------------------------------------------
+            const l3x = 890, l3y = 200, l3r = 46;
+            ctx.save();
+            // Connector cone to mountain snow
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(l3x - 35, l3y + 28);
+            ctx.lineTo(845, 230);
+            ctx.lineTo(l3x - 15, l3y + 42);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(l3x, l3y, l3r, 0, Math.PI * 2);
+            ctx.fillStyle = '#f0f9ff';
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+
+            // Draw Ice Cube (Isometric)
+            const ix = l3x + 12, iy = l3y + 12;
+            ctx.fillStyle = '#bae6fd';
+            ctx.beginPath();
+            ctx.moveTo(ix, iy - 16);
+            ctx.lineTo(ix + 16, iy - 8);
+            ctx.lineTo(ix, iy);
+            ctx.lineTo(ix - 16, iy - 8);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#7dd3fc';
+            ctx.beginPath();
+            ctx.moveTo(ix - 16, iy - 8);
+            ctx.lineTo(ix, iy);
+            ctx.lineTo(ix, iy + 18);
+            ctx.lineTo(ix - 16, iy + 10);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(ix, iy);
+            ctx.lineTo(ix + 16, iy - 8);
+            ctx.lineTo(ix + 16, iy + 10);
+            ctx.lineTo(ix, iy + 18);
+            ctx.closePath();
+            ctx.fill();
+
+            // Draw Crystalline Snowflake inside Lens 3
+            const sx = l3x - 16, sy = l3y - 10;
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 2;
+            for (let a = 0; a < 3; a++) {
+                const ang = (a * Math.PI) / 3 + state.time * 0.2;
+                ctx.beginPath();
+                ctx.moveTo(sx - Math.cos(ang) * 16, sy - Math.sin(ang) * 16);
+                ctx.lineTo(sx + Math.cos(ang) * 16, sy + Math.sin(ang) * 16);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(l3x, l3y, l3r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // ------------------------------------------------------------------
+            // LENS 4: HEXAGONAL ICE CRYSTAL LATTICE (BOTTOM RIGHT CALLOUT)
+            // ------------------------------------------------------------------
+            const l4x = 875, l4y = 435, l4r = 46;
+            ctx.save();
+            // Connector cone to highland lake/glacier base
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(l4x - 42, l4y - 18);
+            ctx.lineTo(775, 375);
+            ctx.lineTo(l4x - 25, l4y - 38);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(l4x, l4y, l4r, 0, Math.PI * 2);
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fill();
+            ctx.save();
+            ctx.clip();
+
+            // Draw Hexagonal Crystalline Hydrogen-Bond Lattice
+            const hexNodes = [
+                [0, -22], [19, -11], [19, 11], [0, 22], [-19, 11], [-19, -11], [0, 0]
+            ];
+            // Lattice Bonds
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const n1 = hexNodes[i];
+                const n2 = hexNodes[(i + 1) % 6];
+                ctx.moveTo(l4x + n1[0], l4y + n1[1]);
+                ctx.lineTo(l4x + n2[0], l4y + n2[1]);
+                if (i % 2 === 0) {
+                    ctx.moveTo(l4x + n1[0], l4y + n1[1]);
+                    ctx.lineTo(l4x, l4y);
+                }
+            }
+            ctx.stroke();
+
+            // Lattice Water Molecules (Minimal vibration in solid crystal)
+            const solidVib = state.showDynamics ? Math.max(0.2, (state.temperature + 15) / 40) : 0;
+            hexNodes.forEach(([nx, ny], idx) => {
+                drawH2OMolecule(l4x + nx, l4y + ny, 0.55, idx * 0.5, solidVib);
+            });
+
+            ctx.restore();
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(l4x, l4y, l4r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Main Render Loop
+        let lastTimestamp = 0;
+        function animate(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            if (state.isPlaying) {
+                state.time += dt * state.speed;
+            }
+
+            // Clear Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Calculate uniform scaling to fit 1200x700 virtual space cleanly inside responsive canvas
+            // Leave slight room on the right on large screens for the floating control panel
+            const isLargeScreen = window.innerWidth >= 1024;
+            const availableWidth = isLargeScreen ? canvas.width * 0.82 : canvas.width;
+            const scaleX = availableWidth / VW;
+            const scaleY = canvas.height / VH;
+            const scale = Math.min(scaleX, scaleY);
+
+            const offsetX = (availableWidth - VW * scale) / 2;
+            const offsetY = (canvas.height - VH * scale) / 2;
+
+            ctx.save();
+            ctx.translate(offsetX, offsetY);
+            ctx.scale(scale, scale);
+
+            // Render Scene Layers
+            drawLandscape();
+            drawSunAndRadiation();
+            updateAndDrawParticles(dt);
+            drawProcessArrowsAndLabels();
+            drawMolecularLenses();
+
+            ctx.restore();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Update Status Bar Text Dynamically based on Temperature & Selected Phase
+        function updateStatusDisplay() {
+            const t = state.temperature;
+            const pct = ((t - (-10)) / 50) * 100;
+            statusTempBar.style.width = `${pct}%`;
+
+            // Update Temp Badge Color
+            tempDisplay.textContent = `${t}°C`;
+            if (t <= 0) {
+                tempDisplay.className = 'text-xs font-extrabold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800';
+            } else if (t <= 26) {
+                tempDisplay.className = 'text-xs font-extrabold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800';
+            } else {
+                tempDisplay.className = 'text-xs font-extrabold px-2 py-0.5 rounded-md bg-red-100 text-red-800';
+            }
+
+            // Determine active physical phenomena description
+            let processDesc = '';
+            if (state.activePhase !== 'all') {
+                const phaseNames = {
+                    evaporation: 'Bay hơi (Lỏng → Khí)',
+                    condensation: 'Ngưng tụ (Khí → Lỏng)',
+                    sublimation: 'Thăng hoa & Ngưng kết (Rắn ⇄ Khí)',
+                    freezing: 'Đông đặc (Lỏng → Rắn)',
+                    melting: 'Nóng chảy (Rắn → Lỏng)',
+                    precipitation: t <= 2 ? 'Tuyết rơi (Precipitation - Rắn)' : 'Mưa rơi (Precipitation - Lỏng)'
+                };
+                processDesc = phaseNames[state.activePhase];
+            } else {
+                if (t <= 0) {
+                    processDesc = 'Đóng băng, Tuyết rơi & Thăng hoa';
+                } else if (t <= 15) {
+                    processDesc = 'Ngưng tụ, Mưa & Băng tan chậm';
+                } else if (t <= 30) {
+                    processDesc = 'Bay hơi & Ngưng tụ cân bằng';
+                } else {
+                    processDesc = 'Bay hơi mạnh & Băng tan nhanh';
+                }
+            }
+
+            statusText.textContent = `Đang diễn ra: ${processDesc} | Nhiệt độ TB: ${t}°C`;
+        }
+
+        // ============================================================================
+        // EVENT LISTENERS FOR INTERACTIVE CONTROLS
+        // ============================================================================
+        btnPlay.addEventListener('click', () => {
+            state.isPlaying = true;
+            btnPlay.classList.replace('bg-slate-200', 'bg-[#2b6cb0]');
+            btnPlay.classList.replace('text-slate-700', 'text-white');
+            btnPause.classList.replace('bg-[#2b6cb0]', 'bg-slate-200');
+            btnPause.classList.replace('text-white', 'text-slate-700');
+        });
+
+        btnPause.addEventListener('click', () => {
+            state.isPlaying = false;
+            btnPause.classList.replace('bg-slate-200', 'bg-[#2b6cb0]');
+            btnPause.classList.replace('text-slate-700', 'text-white');
+            btnPlay.classList.replace('bg-[#2b6cb0]', 'bg-slate-200');
+            btnPlay.classList.replace('text-white', 'text-slate-700');
+        });
+
+        speedSlider.addEventListener('input', (e) => {
+            state.speed = parseFloat(e.target.value);
+            speedValue.textContent = `${state.speed}x`;
+        });
+
+        tempSlider.addEventListener('input', (e) => {
+            state.temperature = parseInt(e.target.value, 10);
+            updateStatusDisplay();
+        });
+
+        pressureSlider.addEventListener('input', (e) => {
+            state.pressure = parseFloat(e.target.value);
+            pressureDisplay.textContent = `${state.pressure.toFixed(1)} atm`;
+        });
+
+        solarSlider.addEventListener('input', (e) => {
+            state.solarRadiation = parseInt(e.target.value, 10);
+            solarDisplay.textContent = `${state.solarRadiation}%`;
+        });
+
+        toggleMolecules.addEventListener('change', (e) => {
+            state.showMolecules = e.target.checked;
+        });
+
+        toggleEnergy.addEventListener('change', (e) => {
+            state.showEnergy = e.target.checked;
+        });
+
+        toggleDynamics.addEventListener('change', (e) => {
+            state.showDynamics = e.target.checked;
+        });
+
+        // Phase Buttons Selection (also sets helpful realistic temperature presets when clicked)
+        phaseButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                phaseButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const phase = btn.getAttribute('data-phase');
+                state.activePhase = phase;
+
+                // Automatically adjust temperature to demonstrate the chosen phase clearly
+                if (phase === 'freezing') {
+                    state.temperature = -5;
+                    tempSlider.value = -5;
+                } else if (phase === 'melting') {
+                    state.temperature = 14;
+                    tempSlider.value = 14;
+                } else if (phase === 'evaporation') {
+                    state.temperature = 32;
+                    tempSlider.value = 32;
+                } else if (phase === 'sublimation') {
+                    state.temperature = -2;
+                    tempSlider.value = -2;
+                } else if (phase === 'all') {
+                    state.temperature = 24;
+                    tempSlider.value = 24;
+                }
+                updateStatusDisplay();
+            });
+        });
+
+        // Start Application on Window Load
+        window.onload = function() {
+            resizeCanvas();
+            initParticles();
+            updateStatusDisplay();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
