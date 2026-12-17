@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mô phỏng Sóng Mặt Nước - Điểm Tiếp Xúc &amp; 3 Điểm Ngược Pha</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)']],
+        displayMath: [['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-6">
+  <div class="max-w-6xl mx-auto space-y-4">
+    <!-- Header -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <h1 class="text-xl font-bold text-sky-400">
+          Sóng tròn mặt nước: \(OM = 5\lambda\), \(ON = 3\lambda\) và đoạn \(MN\)
+        </h1>
+        <p class="text-sm text-slate-300 mt-1">
+          \(M\) cố định trên vòng đồng pha \(5\lambda\). Kéo thả điểm \(N\) trên vòng đồng pha \(3\lambda\) để quan sát giao điểm và <strong>điểm tiếp xúc (tiếp tuyến)</strong> với các vòng ngược pha \((n + 0{,}5)\lambda\).
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnTangent" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold text-sm transition cursor-pointer">
+          Nhảy đến điểm tiếp xúc
+        </button>
+        <button id="btnFind3" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
+          Tìm vị trí 3 điểm ngược pha
+        </button>
+        <button id="btnReset" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm transition cursor-pointer">
+          Đặt lại
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center justify-center">
+        <canvas id="waveCanvas" width="680" height="620" class="w-full max-w-[680px] h-auto rounded-xl bg-slate-950 cursor-grab active:cursor-grabbing"></canvas>
+      </div>
+
+      <aside class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="space-y-2">
+          <label for="angleSlider" class="block text-sm font-medium text-slate-200">
+            Góc vị trí điểm \(N\) trên vòng \(3\lambda\): <span id="angleLabel" class="text-amber-400 font-mono">0°</span>
+          </label>
+          <input id="angleSlider" type="range" min="-180" max="180" step="0.1" value="35" class="w-full accent-amber-400 cursor-pointer" />
+        </div>
+
+        <label class="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+          <input id="showInPhase" type="checkbox" checked class="rounded accent-sky-400" />
+          Hiển thị đậm vòng tròn cùng pha \(r = k\lambda\)
+        </label>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2 text-sm">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Bán kính \(OM\):</span>
+            <span class="font-mono text-sky-300">5.0\(\lambda\)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Bán kính \(ON\):</span>
+            <span class="font-mono text-amber-300">3.0\(\lambda\)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Độ dài đoạn \(MN\):</span>
+            <span id="mnLength" class="font-mono text-slate-100">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Khoảng cách \(d(O, MN)\):</span>
+            <span id="distO" class="font-mono text-amber-300">-</span>
+          </div>
+          <div class="flex justify-between items-center pt-1 border-t border-slate-800">
+            <span class="text-slate-400">Tổng điểm ngược pha trên \(MN\):</span>
+            <span id="hitCount" class="font-mono text-lg font-bold text-emerald-400">0</span>
+          </div>
+          <div id="tangentAlert" class="hidden text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5"></div>
+          <div id="hitRadii" class="text-xs text-slate-400 font-mono break-words"></div>
+        </div>
+
+        <div class="text-xs text-slate-400 space-y-1.5 leading-relaxed">
+          <p><span class="inline-block w-3 h-3 rounded-full bg-rose-500 mr-1 align-middle"></span> Vòng nét đứt đỏ: ngược pha nguồn \(r = (n + 0{,}5)\lambda\).</p>
+          <p><span class="inline-block w-3 h-3 rounded-full bg-sky-400 mr-1 align-middle"></span> Vòng nét liền xanh đậm: cùng pha nguồn \(r = k\lambda\).</p>
+          <p><span class="inline-block w-3 h-3 rounded-full bg-emerald-400 mr-1 align-middle"></span> Chấm xanh lá: giao điểm cắt qua vòng ngược pha.</p>
+          <p><span class="inline-block w-3 h-3 rounded-full bg-amber-400 mr-1 align-middle"></span> Chấm vàng lớn: <strong>điểm tiếp xúc (tiếp tuyến)</strong> với vòng ngược pha.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d');
+    const slider = document.getElementById('angleSlider');
+    const angleLabel = document.getElementById('angleLabel');
+    const showInPhase = document.getElementById('showInPhase');
+    const mnLengthEl = document.getElementById('mnLength');
+    const distOEl = document.getElementById('distO');
+    const hitCountEl = document.getElementById('hitCount');
+    const tangentAlertEl = document.getElementById('tangentAlert');
+    const hitRadiiEl = document.getElementById('hitRadii');
+    const btnTangent = document.getElementById('btnTangent');
+    const btnFind3 = document.getElementById('btnFind3');
+    const btnReset = document.getElementById('btnReset');
+
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2 + 10;
+    const scale = 44; // pixels per 1 lambda
+
+    const rM = 5.0;
+    const rN = 3.0;
+    const mAngleDeg = -32;
+    let nAngleDeg = Number(slider.value);
+    let isDragging = false;
+    let phaseTime = 0;
+
+    const outOfPhaseRadii = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5];
+    const inPhaseRadii = [1, 2, 3, 4, 5, 6];
+
+    function toXY(rLambda, deg) {
+      const rad = (deg * Math.PI) / 180;
+      return {
+        x: cx + rLambda * scale * Math.cos(rad),
+        y: cy + rLambda * scale * Math.sin(rad)
+      };
+    }
+
+    // Hình chiếu vuông góc H của nguồn O lên đoạn thẳng MN
+    function projectOriginToSegment(A, B) {
+      const dx = B.x - A.x;
+      const dy = B.y - A.y;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return { t: 0, x: A.x, y: A.y, distLambda: Math.hypot(A.x - cx, A.y - cy) / scale };
+      const t = ((cx - A.x) * dx + (cy - A.y) * dy) / lenSq;
+      const hx = A.x + t * dx;
+      const hy = A.y + t * dy;
+      const distLambda = Math.hypot(hx - cx, hy - cy) / scale;
+      return { t, x: hx, y: hy, distLambda };
+    }
+
+    // Tìm cả giao điểm cắt qua và điểm tiếp xúc (tiếp tuyến) của đoạn AB với các vòng ngược pha
+    function computeHits(deg) {
+      const M = toXY(rM, mAngleDeg);
+      const N = toXY(rN, deg);
+      const proj = projectOriginToSegment(M, N);
+      const tangentTol = 0.035; // sai số nhận diện tiếp xúc (theo lambda)
+
+      const crossings = [];
+      const tangents = [];
+
+      const dx = N.x - M.x;
+      const dy = N.y - M.y;
+      const fx = M.x - cx;
+      const fy = M.y - cy;
+      const a = dx * dx + dy * dy;
+
+      for (const rLambda of outOfPhaseRadii) {
+        // Kiểm tra tiếp tuyến trước: H nằm trong đoạn MN và d(O, MN) xấp xỉ rLambda
+        if (proj.t > 0.01 && proj.t < 0.99 && Math.abs(proj.distLambda - rLambda) <= tangentTol) {
+          tangents.push({
+            x: proj.x,
+            y: proj.y,
+            rLambda,
+            isTangent: true
+          });
+          continue;
+        }
+
+        const R = rLambda * scale;
+        const b = 2 * (fx * dx + fy * dy);
+        const c = fx * fx + fy * fy - R * R;
+        let disc = b * b - 4 * a * c;
+
+        if (disc < -1e-6 || a === 0) continue;
+        if (disc < 0) disc = 0;
+        const sqrtDisc = Math.sqrt(disc);
+
+        const t1 = (-b - sqrtDisc) / (2 * a);
+        const t2 = (-b + sqrtDisc) / (2 * a);
+
+        if (Math.abs(t1 - t2) < 0.005) {
+          if (t1 > 0.001 && t1 < 0.999) {
+            tangents.push({ x: M.x + t1 * dx, y: M.y + t1 * dy, rLambda, isTangent: true });
+          }
+        } else {
+          for (const t of [t1, t2]) {
+            if (t > 0.001 && t < 0.999) {
+              crossings.push({ x: M.x + t * dx, y: M.y + t * dy, rLambda, isTangent: false });
+            }
+          }
+        }
+      }
+
+      return { M, N, proj, crossings, tangents, all: [...crossings, ...tangents] };
+    }
+
+    // Tìm góc N sao cho MN tiếp xúc với vòng ngược pha (ví dụ 2.5λ)
+    function findTangentAngle(targetR = 2.5) {
+      let bestAngle = nAngleDeg;
+      let bestDiff = Infinity;
+      for (let a = -180; a <= 180; a += 0.1) {
+        const M = toXY(rM, mAngleDeg);
+        const N = toXY(rN, a);
+        const proj = projectOriginToSegment(M, N);
+        if (proj.t > 0.05 && proj.t < 0.95) {
+          const diff = Math.abs(proj.distLambda - targetR);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestAngle = a;
+          }
+        }
+      }
+      return Math.round(bestAngle * 10) / 10;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Hiệu ứng sóng lan tỏa nhẹ
+      const pulseR = ((phaseTime * 1.4) % 6.5) * scale;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Các vòng tròn đồng pha r = k * lambda (nét liền đậm)
+      if (showInPhase.checked) {
+        for (const k of inPhaseRadii) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, k * scale, 0, Math.PI * 2);
+          const isKeyRing = (k === 5 || k === 3);
+          ctx.strokeStyle = isKeyRing
+            ? 'rgba(56, 189, 248, 0.95)'
+            : 'rgba(56, 189, 248, 0.62)';
+          ctx.lineWidth = isKeyRing ? 2.8 : 2.1;
+          ctx.stroke();
+        }
+      }
+
+      // Các vòng tròn ngược pha r = (n + 0.5) * lambda (nét đứt đỏ)
+      for (const r of outOfPhaseRadii) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * scale, 0, Math.PI * 2);
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.58)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const { M, N, proj, crossings, tangents, all } = computeHits(nAngleDeg);
+
+      // Tia OM và ON
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(M.x, M.y);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(N.x, N.y);
+      ctx.stroke();
+
+      // Vẽ đường vuông góc OH nếu có điểm tiếp xúc
+      if (tangents.length > 0) {
+        const tg = tangents[0];
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(tg.x, tg.y);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Đoạn thẳng MN
+      ctx.beginPath();
+      ctx.moveTo(M.x, M.y);
+      ctx.lineTo(N.x, N.y);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Vẽ giao điểm cắt qua (xanh lá)
+      for (const h of crossings) {
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#34d399';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#064e3b';
+        ctx.stroke();
+      }
+
+      // Vẽ điểm tiếp xúc (vàng lớn có hào quang + nhãn "Tiếp xúc")
+      for (const tg of tangents) {
+        ctx.beginPath();
+        ctx.arc(tg.x, tg.y, 13, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.24)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(tg.x, tg.y, 7.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#78350f';
+        ctx.stroke();
+
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = '#fde68a';
+        ctx.fillText(`Tiếp xúc (${tg.rLambda}λ)`, tg.x + 12, tg.y - 10);
+      }
+
+      // Vẽ O, M, N
+      const drawPoint = (pt, color, label, dx = 8, dy = -8) => {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.font = 'bold 14px sans-serif';
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillText(label, pt.x + dx, pt.y + dy);
+      };
+
+      drawPoint({ x: cx, y: cy }, '#38bdf8', 'O', -18, 18);
+      drawPoint(M, '#60a5fa', 'M (cố định)', 8, -8);
+      drawPoint(N, '#fbbf24', 'N (di chuyển)', 8, 16);
+
+      // Cập nhật thông số bên phải
+      const mnDistLambda = Math.hypot(N.x - M.x, N.y - M.y) / scale;
+      angleLabel.textContent = `${nAngleDeg.toFixed(1)}°`;
+      mnLengthEl.textContent = `${mnDistLambda.toFixed(2)}λ`;
+      distOEl.textContent = `${proj.distLambda.toFixed(2)}λ`;
+      hitCountEl.textContent = `${all.length}`;
+
+      if (tangents.length > 0) {
+        tangentAlertEl.classList.remove('hidden');
+        tangentAlertEl.textContent = `Đang tiếp xúc vòng ngược pha ${tangents.map(t => t.rLambda + 'λ').join(', ')}!`;
+      } else {
+        tangentAlertEl.classList.add('hidden');
+      }
+
+      hitRadiiEl.textContent = all.length
+        ? 'Các vòng có điểm trên MN: ' + all.map(h => `${h.rLambda}λ${h.isTangent ? ' (tiếp xúc)' : ''}`).join(', ')
+        : 'Không có điểm ngược pha trên đoạn MN';
+    }
+
+    function setAngle(deg) {
+      nAngleDeg = Math.max(-180, Math.min(180, Math.round(deg * 10) / 10));
+      slider.value = nAngleDeg;
+      draw();
+    }
+
+    slider.addEventListener('input', () => setAngle(Number(slider.value)));
+    showInPhase.addEventListener('change', draw);
+    btnReset.addEventListener('click', () => setAngle(35));
+
+    btnTangent.addEventListener('click', () => {
+      setAngle(findTangentAngle(2.5));
+    });
+
+    btnFind3.addEventListener('click', () => {
+      for (let a = -180; a <= 180; a += 0.5) {
+        if (computeHits(a).all.length === 3) {
+          setAngle(a);
+          return;
+        }
+      }
+      setAngle(findTangentAngle(2.5));
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const py = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const N = toXY(rN, nAngleDeg);
+      if (Math.hypot(px - N.x, py - N.y) < 30) {
+        isDragging = true;
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * canvas.width;
+      const py = ((e.clientY - rect.top) / rect.height) * canvas.height;
+      const deg = (Math.atan2(py - cy, px - cx) * 180) / Math.PI;
+      setAngle(deg);
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    // Khởi tạo sẵn ở vị trí tiếp xúc 2.5λ để thấy ngay khi mở file
+    setAngle(findTangentAngle(2.5));
+
+    function animate() {
+      phaseTime += 0.016;
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
